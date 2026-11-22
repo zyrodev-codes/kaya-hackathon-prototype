@@ -1,0 +1,194 @@
+{
+  "package_name": "480V Low-Voltage Switchgear Package",
+  "csi_code": "26 24 19",
+  "allocated_budget_usd": 425000.0,
+  "required_on_site_date": "2027-08-15",
+  "target_order_date": "2027-02-15",
+  "bids": [
+    {
+      "vendor_name": "Schneider Electric",
+      "bid_id": "BID-SE-2027-01",
+      "proposal_date": "2027-01-26",
+      "contact_person": "Dave Miller, Senior Commercial Accounts",
+      "contact_email": "dave.miller@se-orders.com",
+      "base_equipment_price_usd": 385000.0,
+      "stated_lead_time_weeks": 20,
+      "lead_time_distribution": {
+        "stated_weeks": 20,
+        "optimistic_min_weeks": 18,
+        "most_likely_mode_weeks": 20,
+        "pessimistic_max_weeks": 23,
+        "expected_duration_pert": 20.17
+      },
+      "electrical_parameters": {
+        "system_voltage": "480Y/277 V, 3PH, 4W",
+        "bus_ampacity": 4000,
+        "interrupting_rating_kAIC": 100,
+        "bus_material": "Silver-plated electrolytic copper",
+        "neutral_bus_rating_percent": 100,
+        "ground_bus_rating_amps": 1000,
+        "enclosure_type": "NEMA 3R walk-in outdoor weatherproof",
+        "space_heaters_included": true,
+        "breaker_type": "Masterpact MTZ2 drawout power circuit breakers",
+        "trip_units": "MicroLogic 6.0A electronic RMS with LSIG protection & Modbus/TCP",
+        "seismic_certification_included": true,
+        "seismic_anchorage_kit_included": true
+      },
+      "commercial_terms": {
+        "freight_terms": "FOB Jobsite Delivered",
+        "warranty_duration_months": 24,
+        "payment_terms": "10% submittal approval, 80% shipping, 10% final acceptance",
+        "commissioning_assistance_days": 3
+      },
+      "scope_adjustments": [],
+      "adjusted_total_usd": 385000.0,
+      "variance_vs_budget_usd": -40000.0,
+      "is_within_budget": true,
+      "is_technically_compliant": true,
+      "compliance_audit": {
+        "overall_compliant": true,
+        "critical_violations": [],
+        "notes": "100% compliant with CSI 26 24 19 technical specifications, 100 kAIC rating, copper bus, and NEMA 3R enclosure."
+      },
+      "citation": {
+        "document_id": "DOC-BID-SE-2027-01",
+        "document_title": "Schneider_Electric_Proposal_P27-0941.pdf",
+        "page_number": 3,
+        "section_code": "Section 2.1 Scope & Pricing",
+        "verbatim_snippet": "Total firm price for complete Masterpact MTZ 4000A 100 kAIC switchgear lineup including NEMA 3R enclosure, IBC seismic anchorage kit, and 2-year warranty: $385,000.00 FOB Jobsite. Lead time: 20 weeks.",
+        "snippet_hash": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+      }
+    },
+    {
+      "vendor_name": "Eaton Electrical",
+      "bid_id": "BID-EATON-2027-02",
+      "proposal_date": "2027-01-24",
+      "contact_person": "Sarah Jenkins, Industrial Quotations",
+      "contact_email": "sarah.jenkins@eaton-commercial.com",
+      "base_equipment_price_usd": 342000.0,
+      "stated_lead_time_weeks": 26,
+      "lead_time_distribution": {
+        "stated_weeks": 26,
+        "optimistic_min_weeks": 24,
+        "most_likely_mode_weeks": 26,
+        "pessimistic_max_weeks": 32,
+        "expected_duration_pert": 26.67
+      },
+      "electrical_parameters": {
+        "system_voltage": "480Y/277 V, 3PH, 4W",
+        "bus_ampacity": 4000,
+        "interrupting_rating_kAIC": 65,
+        "bus_material": "Tin-plated copper",
+        "neutral_bus_rating_percent": 100,
+        "ground_bus_rating_amps": 800,
+        "enclosure_type": "NEMA 3R outdoor enclosure",
+        "space_heaters_included": true,
+        "breaker_type": "Magnum DS drawout circuit breakers",
+        "trip_units": "Digitrip 1150+ with LSIG protection",
+        "seismic_certification_included": true,
+        "seismic_anchorage_kit_included": true
+      },
+      "commercial_terms": {
+        "freight_terms": "FOB Jobsite Delivered",
+        "warranty_duration_months": 12,
+        "payment_terms": "Net 30 days upon delivery",
+        "commissioning_assistance_days": 1
+      },
+      "scope_adjustments": [
+        {
+          "adjustment_title": "Extended 24-Month Warranty",
+          "adjustment_type": "WARRANTY_EXTENSION",
+          "amount_usd": 6000.0,
+          "description": "Addition of 12-month extended warranty to satisfy CSI 26 24 19 Part 1.5 requirement (base proposal only includes 12 months)."
+        }
+      ],
+      "adjusted_total_usd": 348000.0,
+      "variance_vs_budget_usd": -77000.0,
+      "is_within_budget": true,
+      "is_technically_compliant": false,
+      "compliance_audit": {
+        "overall_compliant": false,
+        "critical_violations": [
+          "NON-COMPLIANT INTERRUPTING CAPACITY: Offered 65 kAIC symmetrical interrupting capacity at 480V. CSI 26 24 19 Part 2.2.C explicitly mandates 100 kAIC minimum. Severe life-safety / arc-flash hazard.",
+          "LEAD TIME CRITICAL PATH BREACH: 26 weeks stated lead time (pessimistic 32 weeks) breaches CPM installation milestone date."
+        ],
+        "notes": "Low cost bidder ($342,000 base) but disqualified due to life-safety rating deficit (65 kAIC vs 100 kAIC required)."
+      },
+      "citation": {
+        "document_id": "DOC-BID-EATON-2027-02",
+        "document_title": "Eaton_Magnum_DS_Quotation_E27-4401.pdf",
+        "page_number": 2,
+        "section_code": "Section B Technical Data",
+        "verbatim_snippet": "Bus and breaker interrupting rating: 65 kAIC at 480V. Base price $342,000 FOB Jobsite. Standard Eaton warranty 12 months from startup. Factory lead time: 26 weeks from approved drawings.",
+        "snippet_hash": "2c26b46b68ffc68ff99b453c1d30413413422d706483bfa0f98a5e886266e7ae"
+      }
+    },
+    {
+      "vendor_name": "Siemens Energy",
+      "bid_id": "BID-SIEMENS-2027-03",
+      "proposal_date": "2027-01-28",
+      "contact_person": "Kurt Weber, Solutions Quotation Group",
+      "contact_email": "kurt.weber@siemens-solutions.com",
+      "base_equipment_price_usd": 395000.0,
+      "stated_lead_time_weeks": 18,
+      "lead_time_distribution": {
+        "stated_weeks": 18,
+        "optimistic_min_weeks": 16,
+        "most_likely_mode_weeks": 18,
+        "pessimistic_max_weeks": 22,
+        "expected_duration_pert": 18.33
+      },
+      "electrical_parameters": {
+        "system_voltage": "480Y/277 V, 3PH, 4W",
+        "bus_ampacity": 4000,
+        "interrupting_rating_kAIC": 100,
+        "bus_material": "Silver-plated electrolytic copper",
+        "neutral_bus_rating_percent": 100,
+        "ground_bus_rating_amps": 1000,
+        "enclosure_type": "NEMA 3R walk-in outdoor shelter-clad",
+        "space_heaters_included": true,
+        "breaker_type": "WL Low-Voltage drawout circuit breakers",
+        "trip_units": "ETU76B electronic trip units with LSIG and display",
+        "seismic_certification_included": true,
+        "seismic_anchorage_kit_included": false
+      },
+      "commercial_terms": {
+        "freight_terms": "FOB Factory (Freight Collect)",
+        "warranty_duration_months": 24,
+        "payment_terms": "Milestone progression",
+        "commissioning_assistance_days": 2
+      },
+      "scope_adjustments": [
+        {
+          "adjustment_title": "Factory Seismic Anchorage Kit & Calculation Package",
+          "adjustment_type": "MISSED_SPEC_SCOPE",
+          "amount_usd": 18000.0,
+          "description": "Proposal excludes certified IBC seismic anchorage hardware and calculations specified in CSI 26 24 19 Part 2.3.D."
+        },
+        {
+          "adjustment_title": "Heavy Equipment Freight to Jobsite",
+          "adjustment_type": "FREIGHT_ADDITION",
+          "amount_usd": 7500.0,
+          "description": "Equalization for FOB Factory terms to FOB Jobsite delivery."
+        }
+      ],
+      "adjusted_total_usd": 420500.0,
+      "variance_vs_budget_usd": -4500.0,
+      "is_within_budget": true,
+      "is_technically_compliant": true,
+      "compliance_audit": {
+        "overall_compliant": true,
+        "critical_violations": [],
+        "notes": "Technical electrical specifications are 100% compliant (100 kAIC, copper bus). However, proposal excludes required seismic anchorage kit ($18,000 scope gap) and FOB Jobsite freight ($7,500), raising normalized total from $395k to $420,500."
+      },
+      "citation": {
+        "document_id": "DOC-BID-SIEMENS-2027-03",
+        "document_title": "Siemens_Type_WL_Switchgear_Bid_S27-1092.pdf",
+        "page_number": 4,
+        "section_code": "Section 4 Clarifications & Exclusions",
+        "verbatim_snippet": "Base offering $395,000 FOB Factory. Delivery lead time 18 weeks. Excludes structural foundation anchor bolts, jobsite seismic anchorage kit, and specialized offloading rigging.",
+        "snippet_hash": "4b227777d4dd1fc61c6f884f48641d02b4d121d3fd328cb08b5531fcacdabf8a"
+      }
+    }
+  ]
+}

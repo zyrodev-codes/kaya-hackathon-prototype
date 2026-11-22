@@ -1,0 +1,118 @@
+{
+  "mailbox_owner": "pe-marcus-vance@projectalpha.com",
+  "project_id": "project-alpha",
+  "baseline_virtual_date": "2027-02-01T08:00:00Z",
+  "initial_inbox": [
+    {
+      "message_id": "MSG-001",
+      "timestamp": "2027-01-26T14:15:00Z",
+      "sender_name": "Dave Miller",
+      "sender_email": "dave.miller@se-orders.com",
+      "recipient_email": "pe-marcus-vance@projectalpha.com",
+      "subject": "Proposal P27-0941: 480V Low-Voltage Switchgear Package - Project Alpha",
+      "body": "Marcus,\n\nPlease find attached Schneider Electric's formal proposal for the 480V Low-Voltage Switchgear package. Our bid includes Masterpact MTZ2 drawout circuit breakers rated 100 kAIC at 480V, 4000A silver-plated copper bus, NEMA 3R walk-in outdoor weatherproof enclosure, IBC seismic calculation package with factory anchorage hardware, and our 2-year warranty.\n\nTotal Price: $385,000.00 FOB Jobsite Delivered.\nFactory Lead Time: 20 weeks from approved submittal drawings.\n\nBest regards,\nDave Miller | Senior Commercial Accounts\nSchneider Electric",
+      "attachments": [
+        "Schneider_Electric_Proposal_P27-0941.pdf",
+        "Masterpact_MTZ2_Technical_Catalog.pdf"
+      ],
+      "processed": true
+    },
+    {
+      "message_id": "MSG-002",
+      "timestamp": "2027-01-24T16:30:00Z",
+      "sender_name": "Sarah Jenkins",
+      "sender_email": "sarah.jenkins@eaton-commercial.com",
+      "recipient_email": "pe-marcus-vance@projectalpha.com",
+      "subject": "Eaton Proposal E27-4401: Project Alpha Switchgear Package",
+      "body": "Marcus,\n\nEaton is pleased to submit our commercial quotation E27-4401 for the low-voltage switchgear lineup. We are featuring our Magnum DS drawout breakers with Digitrip 1150+ LSIG trip units, 4000A tin-plated copper bus, rated 65 kAIC at 480V in a NEMA 3R outdoor enclosure.\n\nTotal Price: $342,000.00 FOB Jobsite.\nLead Time: 26 weeks from receipt of approved submittals.\nWarranty: 12 months standard.\n\nNote: We have aggressive pricing on this package to earn your business.\n\nSincerely,\nSarah Jenkins | Industrial Quotations\nEaton Electrical",
+      "attachments": [
+        "Eaton_Magnum_DS_Quotation_E27-4401.pdf"
+      ],
+      "processed": true
+    },
+    {
+      "message_id": "MSG-003",
+      "timestamp": "2027-01-28T11:45:00Z",
+      "sender_name": "Kurt Weber",
+      "sender_email": "kurt.weber@siemens-solutions.com",
+      "recipient_email": "pe-marcus-vance@projectalpha.com",
+      "subject": "Siemens Quotation S27-1092: Type WL Switchgear",
+      "body": "Marcus,\n\nAttached is Siemens quotation S27-1092 for the 480V Type WL Switchgear. Our solution offers 100 kAIC interrupting capacity, 4000A copper bus, ETU76B LSIG trip units, and shelter-clad outdoor construction with a 24-month warranty.\n\nBase Price: $395,000.00 FOB Factory.\nLead Time: 18 weeks.\n\nPlease note our proposal clarifies that concrete foundation anchor bolts and jobsite seismic anchorage kits are by others.\n\nRegards,\nKurt Weber | Solutions Quotation Group\nSiemens Energy",
+      "attachments": [
+        "Siemens_Type_WL_Switchgear_Bid_S27-1092.pdf"
+      ],
+      "processed": true
+    },
+    {
+      "message_id": "MSG-004",
+      "timestamp": "2027-01-30T09:00:00Z",
+      "sender_name": "Robert Chen, PE",
+      "sender_email": "robert.chen@apex-eng.com",
+      "recipient_email": "pe-marcus-vance@projectalpha.com",
+      "subject": "CRITICAL: Spec Section 26 24 19 Mandatory Technical Baselines",
+      "body": "Marcus,\n\nAhead of your bid evaluation for the main switchgear, please be reminded that the available fault current from the utility 13.8kV/480V 3500kVA transformers is 82,400 symmetrical amperes. Consequently, the 100 kAIC minimum interrupting rating in Section 2.2.C is an absolute life-safety requirement. Do not accept any vendor proposal rated at 65 kAIC. Furthermore, copper bus and certified seismic anchorage to ASCE 7-22 are non-negotiable.\n\nThanks,\nRobert Chen, PE | Principal Electrical Engineer of Record",
+      "attachments": [
+        "Short_Circuit_Available_Fault_Current_Memo.pdf"
+      ],
+      "processed": true
+    }
+  ],
+  "simulated_future_events": [
+    {
+      "event_id": "EVT-MAIL-001",
+      "scheduled_virtual_time": "2027-02-03T10:15:00Z",
+      "event_type": "VENDOR_EMAIL_RECEIVED",
+      "sender": "sarah.jenkins@eaton-commercial.com",
+      "subject": "Factory Capacity Notice - Eaton Switchgear Manufacturing Slots",
+      "payload": {
+        "vendor": "Eaton Electrical",
+        "update_type": "LEAD_TIME_WARNING",
+        "stated_lead_time_weeks": 30,
+        "slippage_weeks": 4,
+        "message_body": "Marcus, please be advised that our assembly line in Greenwood, SC is experiencing component shortages for Magnum DS frames. If PO is not released by end of next week, lead time will slip from 26 weeks to 30 weeks.",
+        "critical_path_risk": true
+      }
+    },
+    {
+      "event_id": "EVT-MAIL-002",
+      "scheduled_virtual_time": "2027-02-05T14:30:00Z",
+      "event_type": "VENDOR_EMAIL_RECEIVED",
+      "sender": "dave.miller@se-orders.com",
+      "subject": "Advance Draft: Schneider Masterpact MTZ Submittal Package (SUB-26-001)",
+      "payload": {
+        "vendor": "Schneider Electric",
+        "update_type": "ADVANCE_SUBMITTAL_DRAFT",
+        "submittal_id": "SUB-26-001",
+        "message_body": "Marcus, our engineering team has finalized preliminary drawing package for SUB-26-001. We are ready to upload into Procore immediately once PO-26-01 is officially authorized.",
+        "attachments": ["SUB-26-001_Draft_Drawings.pdf"]
+      }
+    },
+    {
+      "event_id": "EVT-MAIL-003",
+      "scheduled_virtual_time": "2027-02-08T09:00:00Z",
+      "event_type": "VENDOR_EMAIL_RECEIVED",
+      "sender": "kurt.weber@siemens-solutions.com",
+      "subject": "Addendum 1 - Clarification on Siemens Seismic Kit and Freight",
+      "payload": {
+        "vendor": "Siemens Energy",
+        "update_type": "BID_ADDENDUM",
+        "message_body": "Marcus, in response to your procurement inquiry regarding seismic anchorage and FOB terms: Siemens can provide factory seismic calculation package and IBC anchorage hardware for an adder of $18,000. Additionally, freight to jobsite can be prepaid and added for $7,500.",
+        "added_cost_usd": 25500.0,
+        "revised_total_usd": 420500.0
+      }
+    },
+    {
+      "event_id": "EVT-MAIL-004",
+      "scheduled_virtual_time": "2027-02-12T16:00:00Z",
+      "event_type": "MISSING_DOCUMENT_NOTICE",
+      "sender": "system@projectalpha.com",
+      "subject": "Action Required: Upcoming Order Placement Milestone (ACT-120)",
+      "payload": {
+        "activity_id": "ACT-120",
+        "target_date": "2027-02-15",
+        "days_remaining": 3,
+        "message_body": "Switchgear purchase order execution deadline is approaching. Failure to execute PO by 2027-02-15 will erode project buffer and impact ACT-200."
+      }
+    }
+  ]
+}
