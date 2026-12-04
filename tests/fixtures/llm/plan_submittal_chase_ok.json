@@ -1,0 +1,86 @@
+{
+  "cannot_plan": false,
+  "reason": "",
+  "goal_summary": "Chase submittals more than 7 days late and report schedule risk",
+  "parsed_constraints": {
+    "threshold_days": 7
+  },
+  "assumptions": [
+    "Overdue threshold of 7 days taken from the request."
+  ],
+  "missing_context": [],
+  "steps": [
+    {
+      "step_id": "S1",
+      "title": "Find overdue submittals",
+      "tool": "track_submittals",
+      "inputs": {
+        "threshold_days": 7
+      },
+      "depends_on": [],
+      "why": "Compare each submittal's due date with the virtual date and list the ones past the threshold, with row citations."
+    },
+    {
+      "step_id": "S2",
+      "title": "Match vendor replies in the mailbox",
+      "tool": "match_vendor_replies",
+      "inputs": {
+        "overdue_items": {
+          "$from": "S1",
+          "path": "overdue_items"
+        }
+      },
+      "depends_on": [
+        "S1"
+      ],
+      "why": "Some vendors have already answered; do not chase them blindly."
+    },
+    {
+      "step_id": "S3",
+      "title": "Assess schedule risk on the critical path",
+      "tool": "assess_submittal_risk",
+      "inputs": {
+        "overdue_items": {
+          "$from": "S1",
+          "path": "overdue_items"
+        }
+      },
+      "depends_on": [
+        "S1"
+      ],
+      "why": "Tell the human which late submittals actually put the schedule at risk."
+    },
+    {
+      "step_id": "S4",
+      "title": "Draft chase emails",
+      "tool": "draft_chase_emails",
+      "inputs": {
+        "transmittals": {
+          "$from": "S1",
+          "path": "staged_transmittals"
+        }
+      },
+      "depends_on": [
+        "S1",
+        "S2",
+        "S3"
+      ],
+      "why": "Drafts only (reversible); nothing leaves the building yet."
+    },
+    {
+      "step_id": "S5",
+      "title": "Send the chase emails",
+      "tool": "send_email",
+      "inputs": {
+        "message_ids": {
+          "$from": "S4",
+          "path": "drafts[*].message_id"
+        }
+      },
+      "depends_on": [
+        "S4"
+      ],
+      "why": "External communication is irreversible: runs only after a named human approves the drafts."
+    }
+  ]
+}

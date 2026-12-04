@@ -24,8 +24,8 @@ TARGET_FILES = {
     "style_css": PROJECT_ROOT / "amber" / "ui" / "style.css",
     "api_server": PROJECT_ROOT / "amber" / "api" / "server.py",
     "core_service": PROJECT_ROOT / "amber" / "core" / "service.py",
-    "orchestrator": PROJECT_ROOT / "amber" / "conductor" / "orchestrator.py",
-    "planner": PROJECT_ROOT / "amber" / "conductor" / "planner.py",
+    "orchestrator": PROJECT_ROOT / "amber" / "conductor" / "loop.py",
+    "planner": PROJECT_ROOT / "amber" / "conductor" / "llm_planner.py",
 }
 
 # Jargon and technical leak definitions

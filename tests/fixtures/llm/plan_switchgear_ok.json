@@ -1,0 +1,135 @@
+{
+  "goal_summary": "Buy out the 480V switchgear (PKG-26-24-19) by 2027-03-15 within $425,000",
+  "parsed_constraints": {
+    "budget_usd": 425000,
+    "deadline": "2027-03-15",
+    "package_query": "480V switchgear"
+  },
+  "assumptions": [
+    "Budget taken from the request."
+  ],
+  "missing_context": [],
+  "steps": [
+    {
+      "step_id": "S1",
+      "title": "Find the package",
+      "tool": "find_package",
+      "inputs": {
+        "query": "480V switchgear"
+      },
+      "depends_on": [],
+      "why": "Resolve the package.",
+      "tier": 3
+    },
+    {
+      "step_id": "S2",
+      "title": "Audit bids",
+      "tool": "spec_audit",
+      "inputs": {
+        "package_id": {
+          "$from": "S1",
+          "path": "package_id"
+        }
+      },
+      "depends_on": [
+        "S1"
+      ],
+      "why": "Compliance first."
+    },
+    {
+      "step_id": "S3",
+      "title": "Level bids",
+      "tool": "level_bids",
+      "inputs": {
+        "package_id": {
+          "$from": "S1",
+          "path": "package_id"
+        },
+        "budget_usd": 425000
+      },
+      "depends_on": [
+        "S1"
+      ],
+      "why": "Same basis."
+    },
+    {
+      "step_id": "S4",
+      "title": "Forecast",
+      "tool": "forecast_schedule",
+      "inputs": {
+        "package_id": {
+          "$from": "S1",
+          "path": "package_id"
+        },
+        "order_deadline_date": "2027-03-15"
+      },
+      "depends_on": [
+        "S1"
+      ],
+      "why": "Float."
+    },
+    {
+      "step_id": "S5",
+      "title": "Select vendor",
+      "tool": "select_vendor",
+      "inputs": {
+        "spec_audits": {
+          "$from": "S2",
+          "path": "audits"
+        },
+        "bid_leveling": {
+          "$from": "S3"
+        },
+        "schedule_forecast": {
+          "$from": "S4"
+        },
+        "budget_usd": 425000
+      },
+      "depends_on": [
+        "S2",
+        "S3",
+        "S4"
+      ],
+      "why": "MCDA."
+    },
+    {
+      "step_id": "S6",
+      "title": "Draft PO",
+      "tool": "draft_po",
+      "inputs": {
+        "package_id": {
+          "$from": "S1",
+          "path": "package_id"
+        },
+        "award": {
+          "$from": "S5"
+        },
+        "bid_leveling": {
+          "$from": "S3"
+        }
+      },
+      "depends_on": [
+        "S1",
+        "S3",
+        "S5"
+      ],
+      "why": "PO."
+    },
+    {
+      "step_id": "S7",
+      "title": "Issue PO",
+      "tool": "create_po",
+      "inputs": {
+        "po": {
+          "$from": "S6"
+        }
+      },
+      "depends_on": [
+        "S6"
+      ],
+      "why": "Commit.",
+      "tier": 1,
+      "status": "COMPLETED"
+    }
+  ]
+}

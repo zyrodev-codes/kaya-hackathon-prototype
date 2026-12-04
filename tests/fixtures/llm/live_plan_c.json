@@ -1,0 +1,71 @@
+{
+  "goal_summary": "Draft and send an RFI to the Engineer of Record regarding the seismic gap in the Brightline Energy bid for the 480V Low-Voltage Switchgear package.",
+  "parsed_constraints": {
+    "package": "480V Low-Voltage Switchgear",
+    "vendor": "Brightline Energy",
+    "topic": "seismic gap",
+    "recipient_role": "Engineer of Record"
+  },
+  "assumptions": [
+    "Brightline Energy is a bidder in the 480V Low-Voltage Switchgear package.",
+    "The Engineer of Record is Elena Brandt as listed in project roles."
+  ],
+  "missing_context": [],
+  "steps": [
+    {
+      "step_id": "S1",
+      "title": "Find package ID",
+      "tool": "find_package",
+      "inputs": {
+        "query": "480V Low-Voltage Switchgear"
+      },
+      "depends_on": [],
+      "why": "Resolve the package name to its package ID."
+    },
+    {
+      "step_id": "S2",
+      "title": "Draft RFI",
+      "tool": "draft_rfi",
+      "inputs": {
+        "package_id": {
+          "$from": "S1",
+          "path": "package_id"
+        },
+        "topic": "seismic",
+        "vendor": "Brightline Energy",
+        "recipient_role": "Engineer of Record"
+      },
+      "depends_on": [
+        "S1"
+      ],
+      "why": "Draft the RFI to the Engineer of Record about the seismic gap in Brightline Energy's bid."
+    },
+    {
+      "step_id": "S3",
+      "title": "Send RFI",
+      "tool": "send_rfi",
+      "inputs": {
+        "message_ids": [
+          {
+            "$from": "S2",
+            "path": "message_id"
+          }
+        ]
+      },
+      "depends_on": [
+        "S2"
+      ],
+      "why": "Send the drafted RFI after human approval."
+    },
+    {
+      "step_id": "S4",
+      "title": "Report results",
+      "tool": "report",
+      "inputs": {},
+      "depends_on": [
+        "S3"
+      ],
+      "why": "Produce the final report detailing the RFI drafting and sending process."
+    }
+  ]
+}

@@ -1,0 +1,18 @@
+{
+  "goal_summary": "Order the switchgear",
+  "missing_context": [
+    "The order-by date is not stated and the package has none"
+  ],
+  "steps": [
+    {
+      "step_id": "S1",
+      "title": "Find",
+      "tool": "find_package",
+      "inputs": {
+        "query": "switchgear"
+      },
+      "depends_on": [],
+      "why": "a"
+    }
+  ]
+}

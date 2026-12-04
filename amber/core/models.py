@@ -29,6 +29,8 @@ JobStatus = Literal[
     "PLANNING",
     "EXECUTING",
     "WAITING_FOR_APPROVAL",
+    "WAITING_HUMAN",
+    "WAITING_EVENT",
     "COMPLETED",
     "FAILED",
     "CANCELLED",
@@ -38,18 +40,16 @@ StepStatus = Literal[
     "PENDING",
     "RUNNING",
     "COMPLETED",
+    "WAITING_APPROVAL",
+    "WAITING_HUMAN",
+    "WAITING_EVENT",
     "BLOCKED",
     "FAILED",
     "SKIPPED",
 ]
 
-SpecialistName = Literal[
-    "CONDUCTOR",
-    "SUBMITTAL_TRACKER",
-    "SPEC_INSPECTOR",
-    "BID_ANALYST",
-    "SCHEDULE_CPM",
-]
+# Specialist / tool names are free text (the tool registry validates them in Phase 2).
+SpecialistName = str
 
 ActionTier = Literal[1, 2, 3]
 
@@ -65,6 +65,8 @@ ApprovalStatus = Literal[
     "APPROVED",
     "REJECTED",
     "MODIFIED",
+    "EXPIRED",
+    "INVALIDATED",
 ]
 
 RiskLevel = Literal[
@@ -80,20 +82,9 @@ IdempotencyStatus = Literal[
     "FAILED",
 ]
 
-ArtifactType = Literal[
-    "BID_LEVELING_MATRIX",
-    "PURCHASE_ORDER_PACKAGE",
-    "VENDOR_TRANSMITTAL",
-    "CPM_FLOAT_REPORT",
-    "SPEC_COMPLIANCE_MATRIX",
-]
+ArtifactType = str  # validated in Python, not by a DB CHECK
 
-ClockEventType = Literal[
-    "VENDOR_EMAIL_RECEIVED",
-    "SUPPLY_CHAIN_LEAD_TIME_SLIP",
-    "MISSING_DOCUMENT_NOTICE",
-    "SUBMITTAL_VARIANCE_DISCOVERED",
-]
+ClockEventType = str  # extendable event types (see Execution_Plan 4.1/4.2)
 
 
 def current_iso_time() -> str:
@@ -110,9 +101,12 @@ class Job(BaseModel):
 
     job_id: str
     job_prompt: str
+    project_id: str = "project-alpha"
     current_phase: str = "INGESTION"
     status: JobStatus = "PLANNING"
     virtual_clock_date: str = Field(default_factory=current_iso_time)
+    plan_version: int = 1
+    replan_count: int = 0
     total_tokens_consumed: int = 0
     total_cost_usd: float = 0.0
     created_at: str = Field(default_factory=current_iso_time)
@@ -130,12 +124,18 @@ class PlanStep(BaseModel):
     title: str
     description: Optional[str] = None
     assigned_specialist: SpecialistName
+    tool_name: Optional[str] = None
     status: StepStatus = "PENDING"
     dependencies_json: str = "[]"
+    inputs_json: Optional[str] = None
     output_json: Optional[str] = None
     confidence_score: Optional[float] = None
     error_message: Optional[str] = None
     retry_count: int = 0
+    duration_ms: Optional[int] = None
+    summary: Optional[str] = None
+    meta_json: Optional[str] = None
+    started_at: Optional[str] = None
     created_at: str = Field(default_factory=current_iso_time)
     completed_at: Optional[str] = None
 
@@ -164,13 +164,19 @@ class SpecialistExecution(BaseModel):
     """Granular execution trace and citations from a domain specialist."""
 
     execution_id: str
+    job_id: str = ""
     step_id: str
     specialist_name: str
+    tool_name: Optional[str] = None
     input_payload: str
     output_payload: str
     citations_json: str = "[]"
-    confidence_score: float
-    duration_ms: int
+    confidence_score: Optional[float] = None
+    duration_ms: Optional[int] = None
+    model_id: Optional[str] = None
+    input_tokens: int = 0
+    output_tokens: int = 0
+    cost_usd: Optional[float] = None
     created_at: str = Field(default_factory=current_iso_time)
 
     @property

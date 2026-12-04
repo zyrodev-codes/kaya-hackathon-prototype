@@ -48,6 +48,7 @@ class SimulationAdvanceResult(BaseModel):
     advanced_days: int
     dequeued_events: List[SimulatedClockEvent] = Field(default_factory=list)
     re_evaluations_triggered: List[str] = Field(default_factory=list)
+    handled_events: List[Dict[str, Any]] = Field(default_factory=list, description="What each registered handler answered for each event (4.1).")
 
 
 class DiscreteEventSimulator:
@@ -253,6 +254,13 @@ class DiscreteEventSimulator:
                         """,
                         (proc_time, r["event_id"]),
                     )
+                    # the event is logged in the same transaction that marks it processed
+                    cursor.execute(
+                        "INSERT INTO action_audit_log (job_id, event_type, action_tier, actor_type, actor_id, event_data, virtual_date, created_at) "
+                        "VALUES (?, 'EVENT_RECEIVED', 1, 'SYSTEM', 'EVENT_SIMULATOR', ?, ?, ?)",
+                        (job_id, json.dumps({"event_id": r["event_id"], "event_type": r["event_type"], "scheduled_virtual_time": r["scheduled_virtual_time"],
+                                             "payload": p_data}, default=str), new_time_str, proc_time),
+                    )
 
                     # Trigger re-evaluation topics based on event types
                     if r["event_type"] == "VENDOR_EMAIL_RECEIVED":
@@ -284,14 +292,21 @@ class DiscreteEventSimulator:
             # Update in-memory state
             self.current_virtual_time = new_time_str
 
-            # Dispatch registered handlers
+            # Dispatch registered handlers; what they answer is returned to the caller (not a constant list)
+            handled: List[Dict[str, Any]] = []
             for evt in dequeued_events:
                 handlers = self._event_handlers.get(evt.event_type, [])
                 for h in handlers:
                     try:
-                        h(evt)
+                        answer = h(evt)
+                        if isinstance(answer, dict):
+                            handled.append(answer)
                     except Exception as err:
                         logger.error(f"Error executing handler for {evt.event_id}: {err}")
+                        handled.append({"event_id": evt.event_id, "event_type": evt.event_type, "handled": False, "outcome": "ERROR", "summary": str(err)})
+                if not handlers:
+                    handled.append({"event_id": evt.event_id, "event_type": evt.event_type, "handled": False, "outcome": "NO_HANDLER",
+                                    "summary": "no handler is registered for this event type"})
 
             return SimulationAdvanceResult(
                 previous_virtual_time=previous_time_str,
@@ -299,6 +314,7 @@ class DiscreteEventSimulator:
                 advanced_days=days,
                 dequeued_events=dequeued_events,
                 re_evaluations_triggered=list(set(re_evaluations)),
+                handled_events=handled,
             )
         finally:
             if close_after:

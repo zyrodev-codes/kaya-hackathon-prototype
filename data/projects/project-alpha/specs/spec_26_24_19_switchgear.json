@@ -1,0 +1,361 @@
+{
+  "document_id": "DOC-CSI-262419-REV2",
+  "document_title": "Section 26 24 19 Low-Voltage Switchgear.pdf",
+  "csi_code": "26 24 19",
+  "title": "Low-Voltage Switchgear",
+  "revision": "2.0",
+  "release_date": "2026-10-15",
+  "pages_count": 15,
+  "sections": [
+    {
+      "part_number": "PART 1",
+      "part_title": "GENERAL",
+      "articles": [
+        {
+          "article_code": "1.1",
+          "article_title": "RELATED DOCUMENTS",
+          "page_number": 1,
+          "paragraphs": [
+            {
+              "paragraph_index": 1,
+              "text": "Drawings and general provisions of the Contract, including General and Supplementary Conditions and Division 01 Specification Sections, apply to this Section."
+            }
+          ]
+        },
+        {
+          "article_code": "1.2",
+          "article_title": "SUMMARY",
+          "page_number": 2,
+          "paragraphs": [
+            {
+              "paragraph_index": 1,
+              "text": "This Section includes metal-enclosed, low-voltage power circuit-breaker switchgear rated 1000 V and below for use in AC distribution systems."
+            }
+          ]
+        },
+        {
+          "article_code": "1.3",
+          "article_title": "SUBMITTALS",
+          "page_number": 3,
+          "paragraphs": [
+            {
+              "paragraph_index": 1,
+              "text": "Product Data: For each type of switchgear, circuit breaker, accessory, and component indicated. Include dimensions and manufacturer's technical data on features, performance, electrical ratings, characteristics, and finishes."
+            },
+            {
+              "paragraph_index": 2,
+              "text": "Shop Drawings: For each type of switchgear. Include dimensioned plans, elevations, sections, and details. Show tabulations of installed devices, equipment features, and ratings. Detail outline and support assemblies and points of connection to building structural frame."
+            },
+            {
+              "paragraph_index": 3,
+              "text": "Seismic Qualification Certificates: Submit certified manufacturer seismic calculation package and anchorage kit details compliant with IBC 2024 and ASCE 7-22 requirements."
+            }
+          ]
+        },
+        {
+          "article_code": "1.4",
+          "article_title": "QUALITY ASSURANCE",
+          "page_number": 5,
+          "paragraphs": [
+            {
+              "paragraph_index": 1,
+              "text": "Testing Agency Qualifications: Member company of NETA or an NRTL. Comply with UL 1558, ANSI C37.20.1, and NEMA SG 5 standards."
+            }
+          ]
+        },
+        {
+          "article_code": "1.5",
+          "article_title": "WARRANTY",
+          "page_number": 5,
+          "paragraphs": [
+            {
+              "paragraph_index": 1,
+              "text": "Manufacturer's standard warranty shall provide coverage for a minimum period of two (2) years from date of substantial completion including parts and factory authorized field repair labor."
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "part_number": "PART 2",
+      "part_title": "PRODUCTS",
+      "articles": [
+        {
+          "article_code": "2.1",
+          "article_title": "MANUFACTURERS",
+          "page_number": 6,
+          "paragraphs": [
+            {
+              "paragraph_index": 1,
+              "text": "Acceptable Manufacturers: Subject to compliance with requirements, provide products by one of the following: Northgate Power Systems, Halcyon Electric, or Brightline Energy."
+            }
+          ]
+        },
+        {
+          "article_code": "2.2",
+          "article_title": "RATINGS & ELECTRICAL CHARACTERISTICS",
+          "page_number": 6,
+          "paragraphs": [
+            {
+              "paragraph_index": 1,
+              "text": "Main bus shall be rated for 4000 A continuous duty with 100% rated neutral. Nominal system voltage shall be 480Y/277 V, 3-phase, 4-wire, 60 Hz."
+            },
+            {
+              "paragraph_index": 2,
+              "text": "Bus Metallurgy: 100% silver-plated or tin-plated electrolytic copper busbars throughout. Aluminum busbars are strictly prohibited."
+            },
+            {
+              "paragraph_index": 3,
+              "text": "All main and feeder circuit breakers shall have a minimum symmetrical interrupting capacity of 100 kAIC at 480 volts."
+            },
+            {
+              "paragraph_index": 4,
+              "text": "Ground Bus: Continuous bare copper ground bus sized at minimum 1000 A running along full length of lineup."
+            }
+          ]
+        },
+        {
+          "article_code": "2.3",
+          "article_title": "ENCLOSURE & CONSTRUCTION",
+          "page_number": 8,
+          "paragraphs": [
+            {
+              "paragraph_index": 1,
+              "text": "Switchgear construction shall be dead-front, metal-enclosed conforming to UL 1558 and IEEE C37.20.1."
+            },
+            {
+              "paragraph_index": 2,
+              "text": "Enclosure Rating: NEMA 3R walk-in outdoor weatherproof enclosure with front and rear access doors, 3-point latching mechanism, and padlock provisions."
+            },
+            {
+              "paragraph_index": 3,
+              "text": "Environmental Controls: Thermostatically controlled 120V electric space heaters in each vertical section to prevent internal moisture condensation."
+            },
+            {
+              "paragraph_index": 4,
+              "text": "Seismic Anchorage: Furnish certified factory seismic anchorage kit and structural engineering calculations demonstrating compliance with IBC 2024 and ASCE 7-22 for Ss = 1.50g and Ip = 1.5."
+            }
+          ]
+        },
+        {
+          "article_code": "2.4",
+          "article_title": "CIRCUIT BREAKERS & TRIP UNITS",
+          "page_number": 10,
+          "paragraphs": [
+            {
+              "paragraph_index": 1,
+              "text": "Circuit Breakers: True drawout construction with three-position carriage (Connected, Test, Disconnected) with mechanical interlocks and stored-energy two-step closing mechanism."
+            },
+            {
+              "paragraph_index": 2,
+              "text": "Trip Units: Electronic RMS microprocessor trip units with adjustable Long-time, Short-time, Instantaneous, and Ground-fault (LSIG) pickup and delay settings, integral test jack, and Modbus/TCP communications."
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "part_number": "PART 3",
+      "part_title": "EXECUTION",
+      "articles": [
+        {
+          "article_code": "3.1",
+          "article_title": "INSTALLATION",
+          "page_number": 12,
+          "paragraphs": [
+            {
+              "paragraph_index": 1,
+              "text": "Anchor switchgear assembly to concrete housekeeping pad using manufacturer-provided seismic anchorage kit and specified torque ratings."
+            }
+          ]
+        },
+        {
+          "article_code": "3.2",
+          "article_title": "FIELD QUALITY CONTROL & TESTING",
+          "page_number": 14,
+          "paragraphs": [
+            {
+              "paragraph_index": 1,
+              "text": "Engage a certified independent NETA testing agency to perform post-installation inspection and electrical testing according to NETA Acceptance Testing Specifications (ATS)."
+            }
+          ]
+        }
+      ]
+    }
+  ],
+  "notice": "SYNTHETIC SAMPLE DATA written for the Kaya hackathon. See DATA_SOURCES.md.",
+  "requirements": [
+    {
+      "requirement_id": "REQ-VOLT",
+      "parameter_key": "system_voltage",
+      "label": "System Voltage & Phase",
+      "comparator": "text_rules",
+      "required_all": [
+        "480Y/277"
+      ],
+      "severity_if_failed": "CODE_VIOLATION",
+      "part": "PART 2",
+      "article_code": "2.2",
+      "paragraph_index": 1,
+      "page_number": 6,
+      "quote": "Nominal system voltage shall be 480Y/277 V, 3-phase, 4-wire, 60 Hz."
+    },
+    {
+      "requirement_id": "REQ-AMPS",
+      "parameter_key": "bus_ampacity_a",
+      "label": "Main Bus Continuous Current",
+      "comparator": "min_number",
+      "required_value": 4000,
+      "unit": "A",
+      "severity_if_failed": "LIFE_SAFETY_CRITICAL",
+      "part": "PART 2",
+      "article_code": "2.2",
+      "paragraph_index": 1,
+      "page_number": 6,
+      "quote": "Main bus shall be rated for 4000 A continuous duty with 100% rated neutral."
+    },
+    {
+      "requirement_id": "REQ-BUSMAT",
+      "parameter_key": "bus_material",
+      "label": "Busbar Metallurgy & Plating",
+      "comparator": "text_rules",
+      "required_any": [
+        "copper"
+      ],
+      "prohibited": [
+        "aluminum",
+        "aluminium"
+      ],
+      "severity_if_failed": "LIFE_SAFETY_CRITICAL",
+      "part": "PART 2",
+      "article_code": "2.2",
+      "paragraph_index": 2,
+      "page_number": 6,
+      "quote": "100% silver-plated or tin-plated electrolytic copper busbars throughout. Aluminum busbars are strictly prohibited."
+    },
+    {
+      "requirement_id": "REQ-AIC",
+      "parameter_key": "interrupting_rating_kaic",
+      "label": "Short-Circuit Interrupting Rating (AIC)",
+      "comparator": "min_number",
+      "required_value": 100,
+      "unit": "kAIC",
+      "severity_if_failed": "LIFE_SAFETY_CRITICAL",
+      "part": "PART 2",
+      "article_code": "2.2",
+      "paragraph_index": 3,
+      "page_number": 6,
+      "quote": "minimum symmetrical interrupting capacity of 100 kAIC at 480 volts"
+    },
+    {
+      "requirement_id": "REQ-GND",
+      "parameter_key": "ground_bus_a",
+      "label": "Ground Bus Rating",
+      "comparator": "min_number",
+      "required_value": 1000,
+      "unit": "A",
+      "severity_if_failed": "CODE_VIOLATION",
+      "part": "PART 2",
+      "article_code": "2.2",
+      "paragraph_index": 4,
+      "page_number": 6,
+      "quote": "sized at minimum 1000 A running along full length of lineup"
+    },
+    {
+      "requirement_id": "REQ-ENCL",
+      "parameter_key": "enclosure_type",
+      "label": "Enclosure Rating & Environment",
+      "comparator": "text_rules",
+      "required_all": [
+        "NEMA 3R"
+      ],
+      "severity_if_failed": "CODE_VIOLATION",
+      "part": "PART 2",
+      "article_code": "2.3",
+      "paragraph_index": 2,
+      "page_number": 8,
+      "quote": "NEMA 3R walk-in outdoor weatherproof enclosure"
+    },
+    {
+      "requirement_id": "REQ-HEAT",
+      "parameter_key": "space_heaters_included",
+      "label": "Enclosure Space Heaters",
+      "comparator": "boolean_true",
+      "severity_if_failed": "COMMERCIAL_VARIANCE",
+      "part": "PART 2",
+      "article_code": "2.3",
+      "paragraph_index": 3,
+      "page_number": 8,
+      "quote": "Thermostatically controlled 120V electric space heaters in each vertical section"
+    },
+    {
+      "requirement_id": "REQ-SEISKIT",
+      "parameter_key": "seismic_anchorage_kit_included",
+      "label": "Seismic Anchorage Kit & Calculations",
+      "comparator": "boolean_true",
+      "severity_if_failed": "COMMERCIAL_VARIANCE",
+      "part": "PART 2",
+      "article_code": "2.3",
+      "paragraph_index": 4,
+      "page_number": 8,
+      "quote": "Furnish certified factory seismic anchorage kit and structural engineering calculations"
+    },
+    {
+      "requirement_id": "REQ-BRKR",
+      "parameter_key": "breaker_type",
+      "label": "Breaker Mounting Mechanism",
+      "comparator": "text_rules",
+      "required_all": [
+        "drawout"
+      ],
+      "severity_if_failed": "COMMERCIAL_VARIANCE",
+      "part": "PART 2",
+      "article_code": "2.4",
+      "paragraph_index": 1,
+      "page_number": 10,
+      "quote": "True drawout construction with three-position carriage"
+    },
+    {
+      "requirement_id": "REQ-TRIP",
+      "parameter_key": "trip_units",
+      "label": "Trip Unit Protection Functions",
+      "comparator": "text_rules",
+      "required_all": [
+        "LSIG"
+      ],
+      "severity_if_failed": "COMMERCIAL_VARIANCE",
+      "part": "PART 2",
+      "article_code": "2.4",
+      "paragraph_index": 2,
+      "page_number": 10,
+      "quote": "Ground-fault (LSIG) pickup and delay settings"
+    },
+    {
+      "requirement_id": "REQ-SEISCERT",
+      "parameter_key": "seismic_certification_included",
+      "label": "Seismic Qualification Certificates",
+      "comparator": "boolean_true",
+      "severity_if_failed": "COMMERCIAL_VARIANCE",
+      "part": "PART 1",
+      "article_code": "1.3",
+      "paragraph_index": 3,
+      "page_number": 3,
+      "quote": "Submit certified manufacturer seismic calculation package and anchorage kit details compliant with IBC 2024"
+    },
+    {
+      "requirement_id": "REQ-WARR",
+      "parameter_key": "warranty_months",
+      "label": "Warranty Duration",
+      "comparator": "min_number",
+      "required_value": 24,
+      "unit": "months",
+      "value_note": "spec states two (2) years",
+      "severity_if_failed": "COMMERCIAL_VARIANCE",
+      "part": "PART 1",
+      "article_code": "1.5",
+      "paragraph_index": 1,
+      "page_number": 5,
+      "quote": "minimum period of two (2) years from date of substantial completion"
+    }
+  ]
+}

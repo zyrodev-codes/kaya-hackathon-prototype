@@ -1,0 +1,28 @@
+{
+  "goal_summary": "x",
+  "steps": [
+    {
+      "step_id": "S1",
+      "title": "find",
+      "tool": "find_package",
+      "inputs": {
+        "query": "switchgear"
+      },
+      "depends_on": [],
+      "why": "a"
+    },
+    {
+      "step_id": "S2",
+      "title": "bids",
+      "tool": "read_bids",
+      "inputs": {
+        "package_id": {
+          "$from": "S1",
+          "path": "package_id"
+        }
+      },
+      "depends_on": [],
+      "why": "uses S1 without depending on it"
+    }
+  ]
+}

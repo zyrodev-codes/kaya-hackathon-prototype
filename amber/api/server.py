@@ -218,7 +218,7 @@ service.register_ws_listener(ws_manager.sync_broadcast)
 def standard_envelope(data: Any, status_code: int = 200, virtual_clock: Optional[str] = None) -> JSONResponse:
     """Wrap output in docs/API_CONTRACT.md standard success envelope."""
     now_iso = current_iso_time()
-    v_clock = virtual_clock or service.get_simulation_state().get("current_virtual_time", "2027-02-01T08:00:00Z")
+    v_clock = virtual_clock or service.get_simulation_state().get("current_virtual_time", service._default_virtual_date())
     return JSONResponse(
         status_code=status_code,
         content={
@@ -304,6 +304,15 @@ async def get_job_detail(job_id: str):
     return standard_envelope(job, virtual_clock=job.get("virtual_clock_date"))
 
 
+@app.get("/api/v1/jobs/{job_id}/journal")
+async def get_job_journal(job_id: str, include_thoughts: bool = Query(default=False)):
+    """Everything that was done for the job, in order, read back from SQLite: audit rows, every specialist call (failed ones too) and every model call."""
+    journal = service.get_journal(job_id, include_thoughts=include_thoughts)
+    if journal is None:
+        raise HTTPException(status_code=404, detail=f"Job '{job_id}' not found")
+    return standard_envelope(journal)
+
+
 @app.get("/api/v1/jobs/{job_id}/steps/{step_id}")
 async def get_step_detail(job_id: str, step_id: str):
     """Retrieve detailed step information including verifiable citations."""
@@ -374,32 +383,64 @@ async def advance_simulation(payload: AdvanceTimePayload):
 # =============================================================================
 
 @app.post("/api/v1/jobs/{job_id}/simulate-crash")
-async def simulate_crash(
-    job_id: str,
-    request: Request,
-    allow_sandbox: bool = Query(default=False),
-):
-    """Simulate a server crash to demonstrate mid-execution WAL persistence."""
-    current_env = os.getenv("AMBER_ENV", "production").lower()
-    enable_dev = os.getenv("ENABLE_DEV_TOOLS", "false").lower() in ("true", "1")
-    enforce_prod = request.headers.get("X-Amber-Enforce-Production", "").lower() in ("true", "1")
-    is_test_authorized = (
-        request.headers.get("X-Amber-Test", "").lower() in ("true", "1")
-        or allow_sandbox
-        or (not enforce_prod and os.getenv("PYTEST_CURRENT_TEST") is not None)
-    )
+async def simulate_crash(job_id: str):
+    """Development only: the server process EXITS (os._exit) during the next step of the job, so a real restart can be shown.
 
-    if current_env == "production" and not enable_dev and not is_test_authorized:
+    Refused (403) unless the server was started with AMBER_ENABLE_CRASH_ENDPOINT=1. The connection is usually cut by the crash itself; start the
+    server again on the same database and the interrupted step is picked up from SQLite (`startup_recovery`)."""
+    from amber.core import faults
+
+    if not faults.enabled():
         raise HTTPException(
             status_code=403,
-            detail="Crash simulation is restricted to Developer Sandbox mode or authorized test suites.",
+            detail="Crash simulation is switched off. Start the server with AMBER_ENABLE_CRASH_ENDPOINT=1 (development only) to use it.",
         )
-
     job = service.get_job(job_id)
     if not job:
         raise HTTPException(status_code=404, detail=f"Job '{job_id}' not found")
-    result = service.simulate_crash(job_id)
+    try:
+        result = service.crash_job(job_id)
+    except StateMachineError as exc:
+        raise HTTPException(status_code=409, detail=str(exc))
     return standard_envelope(result)
+
+
+class InjectFailurePayload(BaseModel):
+    tool: str
+    times: int = Field(default=2, ge=1, le=20)
+
+
+@app.post("/api/v1/jobs/{job_id}/inject-failure")
+async def inject_failure(job_id: str, payload: InjectFailurePayload):
+    """Development only: the next `times` calls of `tool` in this job fail (a transient error). The conductor retries with backoff and, when the
+    retries run out, asks a human. Refused (403) unless the server was started with AMBER_ENABLE_CRASH_ENDPOINT=1."""
+    from amber.core import faults
+    from amber.tools import get_registry
+
+    if not faults.enabled():
+        raise HTTPException(
+            status_code=403,
+            detail="Failure injection is switched off. Start the server with AMBER_ENABLE_CRASH_ENDPOINT=1 (development only) to use it.",
+        )
+    if not service.get_job(job_id):
+        raise HTTPException(status_code=404, detail=f"Job '{job_id}' not found")
+    if not get_registry().has(payload.tool):
+        raise HTTPException(status_code=422, detail=f"'{payload.tool}' is not a tool")
+    faults.arm_tool_failure(service.db_path, job_id, payload.tool, payload.times, source="inject-failure endpoint")
+    return standard_envelope({"job_id": job_id, "armed": {"tool": payload.tool, "times": payload.times}})
+
+
+@app.on_event("startup")
+async def recover_interrupted_jobs() -> None:
+    """A server that starts finds the jobs a dead one left behind (steps RUNNING), puts them back in line and carries on (4.5)."""
+    if os.getenv("AMBER_TEST_MODE") == "1":
+        return
+    try:
+        report = service.startup_recovery()
+        if report["jobs"]:
+            logger.info("recovered %d job(s) after start: %s", len(report["jobs"]), [j["job_id"] for j in report["jobs"]])
+    except Exception as exc:   # a broken old job must not stop the server from starting
+        logger.error("startup recovery failed: %s", exc)
 
 
 @app.post("/api/v1/jobs/{job_id}/recover")
@@ -494,6 +535,14 @@ async def get_job_artifacts(job_id: str):
         raise HTTPException(status_code=400, detail="Invalid job_id: Path traversal characters not permitted")
     artifacts = service.get_artifacts(job_id)
     return standard_envelope(artifacts)
+
+
+@app.get("/api/v1/tools")
+async def list_tools():
+    """Read-only catalogue of everything the agent can do: name, safety tier, description, input schema, output fields."""
+    from amber.tools import get_registry
+
+    return standard_envelope({"tools": get_registry().describe_all()})
 
 
 @app.get("/api/v1/benchmark/{dataset_name}")

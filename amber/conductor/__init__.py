@@ -1,35 +1,23 @@
-"""Conductor Orchestration Subsystem for Amber Computer.
+"""Conductor subsystem for Amber Computer.
 
-Includes:
-- JobPlanner: Dynamic DAG decomposition from plain English directives.
-- MCDAConflictResolver: Lexicographic multi-criteria decision arbitration.
-- AmberConductor: Execution coordinator, Tier 3 action gating, transparent thought traces, and audit logging.
+- ``Planner``: request -> validated plan (LLM, data-driven template, or an honest CANNOT_PLAN).
+- ``Conductor``: the generic loop that runs any plan with all state in SQLite, gating Tier 3 actions behind human approval.
+- ``MCDAConflictResolver``: lexicographic multi-criteria vendor selection (exposed as the ``select_vendor`` tool).
 """
 
-from amber.conductor.planner import JobPlanner, ExecutionPlanDAG, PlanStep
 from amber.conductor.mcda import (
     MCDAConflictResolver,
     ConductorArbitrationOutput,
     VendorDisqualificationRecord,
 )
-from amber.conductor.orchestrator import (
-    AmberConductor,
-    HumanApprovalPacket,
-    HumanEscalationPacket,
-    ThoughtStreamEntry,
-    ActionAuditRecord,
-)
+from amber.conductor.plan_models import PlanSpec, PlanStepSpec, PlanningOutcome, MissingContextItem
 
 __all__ = [
-    "JobPlanner",
-    "ExecutionPlanDAG",
-    "PlanStep",
     "MCDAConflictResolver",
     "ConductorArbitrationOutput",
     "VendorDisqualificationRecord",
-    "AmberConductor",
-    "HumanApprovalPacket",
-    "HumanEscalationPacket",
-    "ThoughtStreamEntry",
-    "ActionAuditRecord",
+    "PlanSpec",
+    "PlanStepSpec",
+    "PlanningOutcome",
+    "MissingContextItem",
 ]

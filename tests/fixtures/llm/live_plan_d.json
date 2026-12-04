@@ -1,0 +1,19 @@
+{
+  "cannot_plan": true,
+  "reason": "The requested package 'generator' is not present in the project facts. The project only contains the '480V Low-Voltage Switchgear' package.",
+  "missing_context": [
+    {
+      "what": "Generator package",
+      "why": "The job asks to order the generator package, but the project data only has the 480V Low-Voltage Switchgear package and no generator package.",
+      "question": "Which package should be ordered, as there is no generator package in the project facts?",
+      "suggested_actions": [
+        "Select the 480V Low-Voltage Switchgear package if that was intended",
+        "Add the generator package to the project facts"
+      ]
+    }
+  ],
+  "assumptions": [],
+  "parsed_constraints": {},
+  "goal_summary": "Order the generator package by next Friday",
+  "steps": []
+}

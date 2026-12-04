@@ -1,0 +1,1 @@
+{"goal_summary": "x", "steps": [{"step_id": "S1", "title": "again", "tool": "read_schedule", "inputs": {}, "depends_on": [], "why": "reuses a finished step id"}]}

@@ -35,6 +35,8 @@ if sys.platform == "win32":
         pass
 
 from amber.api.server import app, service, ws_manager
+from amber.specialists.requirements import evaluate_requirement
+from tests.alpha_data import ALPHA, BID_FULLY_COMPLIANT, BID_LOW_PRICE_UNSAFE, BIDS, PKG, leveled_total
 from amber.core.db import get_db_connection
 from amber.mcp.server import (
     amber_advance_simulation,
@@ -124,14 +126,15 @@ async def test_02_job_lifecycle_rest_endpoints(client):
     job_data = envelope["data"]
     job_id = job_data["job_id"]
     assert "job-project-alpha" in job_id
-    assert job_data["status"] == "PLANNING"
+    assert job_data["status"] == "EXECUTING"            # planned, steps registered, nothing run yet
+    assert job_data["planning"]["status"] == "PLANNED"
 
     # 2. Get Job Detail
     res = await client.get(f"/api/v1/jobs/{job_id}")
     assert res.status_code == 200
     job_detail = res.json()["data"]
     assert job_detail["job_id"] == job_id
-    assert len(job_detail["steps"]) == 7
+    assert len(job_detail["steps"]) == 9        # 7 plan steps + the approval gate + the final report
 
     # 3. List Jobs
     res = await client.get("/api/v1/jobs?limit=10")
@@ -151,13 +154,16 @@ async def test_02_job_lifecycle_rest_endpoints(client):
     appr_packet = res.json()["data"]
     assert appr_packet["approval_token"] is not None
     assert appr_packet["action_tier"] == 3
-    assert "Schneider" in appr_packet["summary"]
+    assert BIDS[BID_FULLY_COMPLIANT]["vendor_name"] in appr_packet["summary"]
+    assert appr_packet["cost_impact_usd"] == leveled_total(BID_FULLY_COMPLIANT)
+    assert appr_packet["budget_allocated_usd"] == 600000.0   # the budget stated in this job's prompt wins over the project default
+    assert appr_packet["verifiable_citations"], "approval card must carry citations from the audit"
 
     # 6. Get Step Detail with Citations
-    res = await client.get(f"/api/v1/jobs/{job_id}/steps/STEP-001")
+    res = await client.get(f"/api/v1/jobs/{job_id}/steps/S1")
     assert res.status_code == 200
     step_1 = res.json()["data"]
-    assert step_1["step_id"] == "STEP-001"
+    assert step_1["step_id"] == "S1"
     assert step_1["status"] == "COMPLETED"
 
     # 7. Attempt Approval with invalid token (must fail with 403)
@@ -211,87 +217,85 @@ async def test_03_time_stepping_and_simulation(client):
     assert adv_res["previous_virtual_time"] != adv_res["current_virtual_time"]
 
 
+@pytest.fixture
+def crash_switch(monkeypatch):
+    """Switch crash injection on and replace only the last instruction (os._exit) by a flag, so the test process survives."""
+    import threading
+
+    from amber.core import faults
+
+    died = threading.Event()
+
+    def pretend_to_die():
+        died.set()
+        raise SystemExit(faults.EXIT_CODE)       # ends the background thread that was running the step, like the exit would end the process
+
+    monkeypatch.setenv("AMBER_ENABLE_CRASH_ENDPOINT", "1")
+    monkeypatch.setattr(faults, "die", pretend_to_die)
+    return died
+
+
 @pytest.mark.asyncio
-async def test_04_crash_simulation_and_recovery(client):
-    """Verify POST /api/v1/jobs/{job_id}/simulate-crash and /api/v1/jobs/{job_id}/recover."""
-    # Create a job
-    res = await client.post("/api/v1/jobs", json={
-        "prompt": "Get 480V switchgear ordered for crash recovery test",
-        "project_id": "project-alpha",
-    })
+async def test_04_crash_simulation_and_recovery(client, crash_switch):
+    """POST /simulate-crash arms a real crash during the next step; POST /recover (what a restarted server does at start) picks the job up from SQLite."""
+    res = await client.post("/api/v1/jobs", json={"prompt": "Get 480V switchgear ordered for crash recovery test", "project_id": "project-alpha"})
     job_id = res.json()["data"]["job_id"]
 
-    # Advance execution
-    await client.post(f"/api/v1/jobs/{job_id}/execute")
-
-    # Simulate abrupt crash
     res = await client.post(f"/api/v1/jobs/{job_id}/simulate-crash")
     assert res.status_code == 200
     crash_data = res.json()["data"]
-    assert crash_data["crashed"] is True
-    assert crash_data["in_memory_state_purged"] is True
+    assert crash_data["armed"] is True and crash_data["will_die_during_step"] == "S1"
+    assert crash_switch.wait(timeout=30), "the step ran and the process would have exited"
+    row = get_db_connection(service.db_path)
+    try:
+        assert row.execute("SELECT status FROM plan_steps WHERE job_id = ? AND step_id = 'S1'", (job_id,)).fetchone()[0] == "RUNNING"
+        assert row.execute("SELECT COUNT(*) FROM action_audit_log WHERE job_id = ? AND event_type = 'CRASH_INJECTED'", (job_id,)).fetchone()[0] == 1
+    finally:
+        row.close()
 
-    # Recover job from SQLite WAL
     res = await client.post(f"/api/v1/jobs/{job_id}/recover")
     assert res.status_code == 200
     rec_data = res.json()["data"]
-    assert rec_data["recovered"] is True
-    assert rec_data["restored_step_count"] > 0
+    assert rec_data["recovered"] is True and rec_data["restored_step_count"] > 0 and rec_data["next_step_id"] == "S1"
 
 
 @pytest.mark.asyncio
-async def test_04b_crash_simulation_sandbox_guard(client, monkeypatch):
-    """Verify simulate-crash is guarded in production mode and permitted only with dev tools or sandbox authorization."""
-    # 1. Setup a test job
-    res = await client.post("/api/v1/jobs", json={
-        "prompt": "Test sandbox guard crash isolation",
-        "project_id": "project-alpha",
-    })
+async def test_04b_crash_endpoint_is_a_development_switch(client, monkeypatch, crash_switch):
+    """Without AMBER_ENABLE_CRASH_ENDPOINT=1 the endpoint is closed (no fake crash is offered); with it, bad requests are refused cleanly."""
+    res = await client.post("/api/v1/jobs", json={"prompt": "Get 480V switchgear ordered for the crash switch test", "project_id": "project-alpha"})
     job_id = res.json()["data"]["job_id"]
 
-    # 2. In production without dev tools or test auth: blocked with 403 Forbidden
-    monkeypatch.setenv("AMBER_ENV", "production")
-    monkeypatch.setenv("ENABLE_DEV_TOOLS", "false")
-    res = await client.post(
-        f"/api/v1/jobs/{job_id}/simulate-crash",
-        headers={"X-Amber-Enforce-Production": "true"},
-    )
-    assert res.status_code == 403
-    err = res.json()
-    assert err["success"] is False
-    assert "restricted" in err["error"]["detail"].lower()
+    monkeypatch.delenv("AMBER_ENABLE_CRASH_ENDPOINT")
+    for headers, query in (({}, ""), ({"X-Amber-Test": "true"}, ""), ({}, "?allow_sandbox=true")):     # the old sandbox overrides no longer open it
+        res = await client.post(f"/api/v1/jobs/{job_id}/simulate-crash{query}", headers=headers)
+        assert res.status_code == 403 and "switched off" in res.json()["error"]["detail"].lower()
 
-    # 3. Allow when allow_sandbox=true query parameter is supplied
-    res = await client.post(
-        f"/api/v1/jobs/{job_id}/simulate-crash?allow_sandbox=true",
-        headers={"X-Amber-Enforce-Production": "true"},
-    )
-    assert res.status_code == 200
-    assert res.json()["data"]["crashed"] is True
+    monkeypatch.setenv("AMBER_ENABLE_CRASH_ENDPOINT", "1")
+    assert (await client.post("/api/v1/jobs/job-does-not-exist/simulate-crash")).status_code == 404
 
-    # 4. Allow when X-Amber-Test header is true
-    res = await client.post(
-        f"/api/v1/jobs/{job_id}/simulate-crash",
-        headers={"X-Amber-Test": "true", "X-Amber-Enforce-Production": "true"},
-    )
-    assert res.status_code == 200
+    await client.post(f"/api/v1/jobs/{job_id}/execute")                         # runs to the approval gate: nothing is ready to run
+    res = await client.post(f"/api/v1/jobs/{job_id}/simulate-crash")
+    assert res.status_code == 409 and "nothing to interrupt" in res.json()["error"]["detail"]
+    assert not crash_switch.is_set()
 
-    # 5. Allow when ENABLE_DEV_TOOLS is true
-    monkeypatch.setenv("ENABLE_DEV_TOOLS", "true")
-    res = await client.post(
-        f"/api/v1/jobs/{job_id}/simulate-crash",
-        headers={"X-Amber-Enforce-Production": "true"},
-    )
-    assert res.status_code == 200
 
-    # 6. Allow when AMBER_ENV is non-production (e.g. development)
-    monkeypatch.setenv("AMBER_ENV", "development")
-    monkeypatch.setenv("ENABLE_DEV_TOOLS", "false")
-    res = await client.post(
-        f"/api/v1/jobs/{job_id}/simulate-crash",
-        headers={"X-Amber-Enforce-Production": "true"},
-    )
+@pytest.mark.asyncio
+async def test_04c_journal_endpoint_returns_the_whole_record(client):
+    """GET /jobs/{id}/journal: ordered audit rows, every specialist call and every model call, read back from SQLite (4.7)."""
+    res = await client.post("/api/v1/jobs", json={"prompt": "Get 480V switchgear ordered for the journal test", "project_id": "project-alpha"})
+    job_id = res.json()["data"]["job_id"]
+    await client.post(f"/api/v1/jobs/{job_id}/execute")
+
+    res = await client.get(f"/api/v1/jobs/{job_id}/journal")
     assert res.status_code == 200
+    journal = res.json()["data"]
+    assert journal["job_id"] == job_id and journal["totals"]["specialist_calls"] == len(journal["specialist_calls"]) > 0
+    assert journal["event_counts"]["PLAN_CREATED"] == 1 and journal["event_counts"]["STEP_STARTED"] >= journal["totals"]["specialist_calls"] - 1
+    assert "THOUGHT" not in journal["event_counts"]
+    with_thoughts = (await client.get(f"/api/v1/jobs/{job_id}/journal?include_thoughts=true")).json()["data"]
+    assert with_thoughts["event_counts"].get("THOUGHT", 0) > 0
+
+    assert (await client.get("/api/v1/jobs/job-does-not-exist-xyz/journal")).status_code == 404
 
 
 @pytest.mark.asyncio
@@ -364,21 +368,25 @@ def test_07_mcp_domain_tools_execution():
     assert sub_out["data"]["overdue_count"] > 0
 
     # 4. amber_audit_spec
-    spec_out = amber_audit_spec(vendor_key="EATON")
+    spec_out = amber_audit_spec(bid_id=BID_LOW_PRICE_UNSAFE)
     assert spec_out["success"] is True
     assert spec_out["data"]["overall_compliant"] is False
-    assert spec_out["data"]["critical_failure_count"] == 3
+    expected_critical = sum(
+        1 for r in ALPHA.requirements(PKG)
+        if r["severity_if_failed"] in ("LIFE_SAFETY_CRITICAL", "CODE_VIOLATION")
+        and not evaluate_requirement(r, BIDS[BID_LOW_PRICE_UNSAFE]).is_compliant
+    )
+    assert spec_out["data"]["critical_failure_count"] == expected_critical >= 2
 
     # 5. amber_level_bids
-    bid_out = amber_level_bids(budget_usd=600000.0)
+    bid_out = amber_level_bids()
     assert bid_out["success"] is True
-    assert bid_out["data"]["best_value_vendor"] == "Schneider Electric"
+    assert bid_out["data"]["best_value_vendor"] == BIDS[BID_FULLY_COMPLIANT]["vendor_name"]
 
     # 6. amber_forecast_schedule
     cpm_out = amber_forecast_schedule(
-        cpm_activity_id="ACT-ELEC-402",
-        planned_order_date="2027-02-15",
-        required_on_site_date="2027-12-06",
+        planned_order_date=PKG["target_order_date"],
+        required_on_site_date=PKG["required_on_site_date"],
     )
     assert cpm_out["success"] is True
     assert len(cpm_out["data"]["vendor_evaluations"]) > 0
@@ -524,7 +532,7 @@ async def test_11_approval_workflow_resumes_and_updates_db(client):
     # 1. Create a job
     create_res = await client.post("/api/v1/jobs", json={
         "prompt": "Evaluate switchgear vendor proposals, check CSI 26 24 19 spec compliance, level bids, and stage purchase order package.",
-        "project_id": "project-approval-test",
+        "project_id": "project-alpha",
     })
     assert create_res.status_code == 202
     job_id = create_res.json()["data"]["job_id"]
@@ -592,11 +600,11 @@ async def test_11_approval_workflow_resumes_and_updates_db(client):
 
 @pytest.mark.asyncio
 async def test_12_approval_rejection_updates_db(client):
-    """Verify approval rejection marks job and target step REJECTED in SQLite and updates get_job."""
+    """Rejecting the gate skips the Tier 3 step (nothing is issued); the job still finishes with its report. The approval row is REJECTED."""
     # 1. Create a job
     create_res = await client.post("/api/v1/jobs", json={
         "prompt": "Evaluate switchgear vendor proposals, check CSI 26 24 19 spec compliance, level bids, and stage purchase order package.",
-        "project_id": "project-reject-test",
+        "project_id": "project-alpha",
     })
     assert create_res.status_code == 202
     job_id = create_res.json()["data"]["job_id"]
@@ -621,8 +629,10 @@ async def test_12_approval_rejection_updates_db(client):
     job_after = await client.get(f"/api/v1/jobs/{job_id}")
     assert job_after.status_code == 200
     job_data = job_after.json()["data"]
-    assert job_data["status"] == "FAILED"
+    assert job_data["status"] == "COMPLETED"
     assert job_data["active_approval_id"] is None
+    by_id = {s["step_id"]: s["status"] for s in job_data["steps"]}
+    assert by_id["GATE-S7"] == "SKIPPED" and by_id["S7"] == "SKIPPED" and by_id["REPORT"] == "COMPLETED"
 
     # 5. Direct inspection of SQLite database
     conn = get_db_connection(service.db_path)
@@ -631,7 +641,8 @@ async def test_12_approval_rejection_updates_db(client):
         cur.execute("SELECT status FROM jobs WHERE job_id = ?", (job_id,))
         job_row = cur.fetchone()
         assert job_row is not None
-        assert job_row["status"] == "FAILED"
+        assert job_row["status"] == "COMPLETED"
+        assert conn.execute("SELECT COUNT(*) FROM purchase_orders WHERE job_id = ?", (job_id,)).fetchone()[0] == 0
 
         cur.execute("SELECT status FROM human_approvals WHERE job_id = ?", (job_id,))
         appr_db = cur.fetchone()
@@ -663,7 +674,7 @@ async def test_13_approval_with_mismatched_job_id_resolves_and_completes_job(cli
     # 1. Create a job
     create_res = await client.post("/api/v1/jobs", json={
         "prompt": "Evaluate switchgear vendor proposals, check CSI 26 24 19 spec compliance, level bids, and stage purchase order package.",
-        "project_id": "project-mismatch-test",
+        "project_id": "project-alpha",
     })
     assert create_res.status_code == 202
     real_job_id = create_res.json()["data"]["job_id"]
@@ -720,7 +731,7 @@ async def test_14_pending_approvals_endpoint_returns_null_when_resolved(client: 
     # 1. Create and advance a job
     create_res = await client.post("/api/v1/jobs", json={
         "prompt": "Evaluate switchgear vendor proposals, check CSI 26 24 19 spec compliance, level bids, and stage purchase order package.",
-        "project_id": "project-pending-null-test",
+        "project_id": "project-alpha",
     })
     job_id = create_res.json()["data"]["job_id"]
     await client.post(f"/api/v1/jobs/{job_id}/execute", json={"auto_approve_tier3": False})
@@ -747,3 +758,23 @@ async def test_14_pending_approvals_endpoint_returns_null_when_resolved(client: 
 
 
 
+
+
+@pytest.mark.asyncio
+async def test_04d_inject_failure_endpoint_arms_failures_the_job_then_retries(client, monkeypatch):
+    """POST /jobs/{id}/inject-failure is a development switch like the crash endpoint; armed failures are retried, then a human is asked (4.3)."""
+    res = await client.post("/api/v1/jobs", json={"prompt": "Get 480V switchgear ordered for the failure injection test", "project_id": "project-alpha"})
+    job_id = res.json()["data"]["job_id"]
+    monkeypatch.delenv("AMBER_ENABLE_CRASH_ENDPOINT", raising=False)
+    res = await client.post(f"/api/v1/jobs/{job_id}/inject-failure", json={"tool": "level_bids", "times": 2})
+    assert res.status_code == 403 and "switched off" in res.json()["error"]["detail"].lower()
+
+    monkeypatch.setenv("AMBER_ENABLE_CRASH_ENDPOINT", "1")
+    assert (await client.post("/api/v1/jobs/job-does-not-exist/inject-failure", json={"tool": "level_bids"})).status_code == 404
+    assert (await client.post(f"/api/v1/jobs/{job_id}/inject-failure", json={"tool": "no_such_tool"})).status_code == 422
+    res = await client.post(f"/api/v1/jobs/{job_id}/inject-failure", json={"tool": "level_bids", "times": 2})
+    assert res.status_code == 200 and res.json()["data"]["armed"] == {"tool": "level_bids", "times": 2}
+
+    await client.post(f"/api/v1/jobs/{job_id}/execute")
+    journal = (await client.get(f"/api/v1/jobs/{job_id}/journal")).json()["data"]
+    assert journal["event_counts"]["FAULT_ARMED"] == 1 and journal["event_counts"]["STEP_RETRY"] == 2 and journal["event_counts"]["FAULT_INJECTED"] == 2

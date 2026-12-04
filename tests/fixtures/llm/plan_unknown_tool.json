@@ -1,0 +1,15 @@
+{
+  "goal_summary": "x",
+  "steps": [
+    {
+      "step_id": "S1",
+      "title": "Order directly",
+      "tool": "order_switchgear_from_vendor",
+      "inputs": {
+        "vendor": "ACME"
+      },
+      "depends_on": [],
+      "why": "invented tool"
+    }
+  ]
+}

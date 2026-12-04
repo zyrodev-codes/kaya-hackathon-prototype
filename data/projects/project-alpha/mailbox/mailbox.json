@@ -1,0 +1,149 @@
+{
+  "mailbox_owner": "pe-marcus-vance@projectalpha.example.com",
+  "project_id": "project-alpha",
+  "baseline_virtual_date": "2027-02-01T08:00:00Z",
+  "initial_inbox": [
+    {
+      "message_id": "MSG-001",
+      "timestamp": "2027-01-26T14:15:00Z",
+      "sender_name": "Dana Whitfield",
+      "sender_email": "dana.whitfield@northgate-power.example.com",
+      "recipient_email": "pe-marcus-vance@projectalpha.example.com",
+      "subject": "Proposal P27-0941: 480V Low-Voltage Switchgear Package - Project Alpha",
+      "body": "Marcus,\n\nPlease find attached Northgate Power Systems' formal proposal for the 480V Low-Voltage Switchgear package. Our bid includes drawout circuit breakers rated 100 kAIC at 480V, 4000A silver-plated copper bus, NEMA 3R walk-in outdoor weatherproof enclosure, IBC seismic calculation package with factory anchorage hardware, and our 2-year warranty.\n\nTotal Price: $385,000.00 FOB Jobsite Delivered.\nFactory Lead Time: 20 weeks from approved submittal drawings.\n\nBest regards,\nDana Whitfield | Senior Commercial Accounts\nNorthgate Power Systems",
+      "attachments": [
+        "Northgate_Power_Systems_Proposal_P27-0941.pdf",
+        "Northgate_Switchgear_Technical_Catalog.pdf"
+      ],
+      "processed": true
+    },
+    {
+      "message_id": "MSG-002",
+      "timestamp": "2027-01-24T16:30:00Z",
+      "sender_name": "Sam Okafor",
+      "sender_email": "sam.okafor@halcyon-electric.example.com",
+      "recipient_email": "pe-marcus-vance@projectalpha.example.com",
+      "subject": "Halcyon Proposal E27-4401: Project Alpha Switchgear Package",
+      "body": "Marcus,\n\nHalcyon is pleased to submit our commercial quotation E27-4401 for the low-voltage switchgear lineup. We are featuring our drawout breakers with electronic LSIG trip units, 4000A tin-plated copper bus, rated 65 kAIC at 480V in a NEMA 3R outdoor enclosure.\n\nTotal Price: $342,000.00 FOB Jobsite.\nLead Time: 26 weeks from receipt of approved submittals.\nWarranty: 12 months standard.\n\nNote: We have aggressive pricing on this package to earn your business.\n\nSincerely,\nSam Okafor | Industrial Quotations\nHalcyon Electric",
+      "attachments": [
+        "Halcyon_Electric_Quotation_H27-4401.pdf"
+      ],
+      "processed": true
+    },
+    {
+      "message_id": "MSG-003",
+      "timestamp": "2027-01-28T11:45:00Z",
+      "sender_name": "Kira Lindqvist",
+      "sender_email": "kira.lindqvist@brightline-energy.example.com",
+      "recipient_email": "pe-marcus-vance@projectalpha.example.com",
+      "subject": "Brightline Quotation S27-1092: Type WL Switchgear",
+      "body": "Marcus,\n\nAttached is Brightline quotation S27-1092 for the 480V Type WL Switchgear. Our solution offers 100 kAIC interrupting capacity, 4000A copper bus, ETU76B LSIG trip units, and shelter-clad outdoor construction with a 24-month warranty.\n\nBase Price: $395,000.00 FOB Factory.\nLead Time: 18 weeks.\n\nPlease note our proposal clarifies that concrete foundation anchor bolts and jobsite seismic anchorage kits are by others.\n\nRegards,\nKira Lindqvist | Solutions Quotation Group\nBrightline Energy",
+      "attachments": [
+        "Brightline_Energy_Bid_B27-1092.pdf"
+      ],
+      "processed": true
+    },
+    {
+      "message_id": "MSG-004",
+      "timestamp": "2027-01-30T09:00:00Z",
+      "sender_name": "Robert Chen, PE",
+      "sender_email": "robert.chen@calder-engineering.example.com",
+      "recipient_email": "pe-marcus-vance@projectalpha.example.com",
+      "subject": "CRITICAL: Spec Section 26 24 19 Mandatory Technical Baselines",
+      "body": "Marcus,\n\nAhead of your bid evaluation for the main switchgear, please be reminded that the available fault current from the utility 13.8kV/480V 3500kVA transformers is 82,400 symmetrical amperes. Consequently, the 100 kAIC minimum interrupting rating in Section 2.2.C is an absolute life-safety requirement. Do not accept any vendor proposal rated at 65 kAIC. Furthermore, copper bus and certified seismic anchorage to ASCE 7-22 are non-negotiable.\n\nThanks,\nRobert Chen, PE | Principal Electrical Engineer of Record",
+      "attachments": [
+        "Short_Circuit_Available_Fault_Current_Memo.pdf"
+      ],
+      "processed": true
+    }
+  ],
+  "simulated_future_events": [
+    {
+      "event_id": "EVT-MAIL-001",
+      "scheduled_virtual_time": "2027-02-03T10:15:00Z",
+      "event_type": "VENDOR_EMAIL_RECEIVED",
+      "sender": "sam.okafor@halcyon-electric.example.com",
+      "subject": "Factory Capacity Notice - Halcyon Switchgear Manufacturing Slots",
+      "payload": {
+        "vendor": "Halcyon Electric",
+        "update_type": "LEAD_TIME_WARNING",
+        "stated_lead_time_weeks": 30,
+        "slippage_weeks": 4,
+        "message_body": "Marcus, please be advised that our assembly line in the factory is experiencing component shortages for breaker frames. If PO is not released by end of next week, lead time will slip from 26 weeks to 30 weeks.",
+        "critical_path_risk": true
+      }
+    },
+    {
+      "event_id": "EVT-MAIL-002",
+      "scheduled_virtual_time": "2027-02-05T14:30:00Z",
+      "event_type": "VENDOR_EMAIL_RECEIVED",
+      "sender": "dana.whitfield@northgate-power.example.com",
+      "subject": "Advance Draft: Northgate Power Systems Submittal Package (SUB-26-001)",
+      "payload": {
+        "vendor": "Northgate Power Systems",
+        "update_type": "ADVANCE_SUBMITTAL_DRAFT",
+        "submittal_id": "SUB-26-001",
+        "message_body": "Marcus, our engineering team has finalized preliminary drawing package for SUB-26-001. We are ready to upload into the submittal portal immediately once PO-26-01 is officially authorized.",
+        "attachments": [
+          "SUB-26-001_Draft_Drawings.pdf"
+        ]
+      }
+    },
+    {
+      "event_id": "EVT-MAIL-003",
+      "scheduled_virtual_time": "2027-02-08T09:00:00Z",
+      "event_type": "VENDOR_EMAIL_RECEIVED",
+      "sender": "kira.lindqvist@brightline-energy.example.com",
+      "subject": "Addendum 1 - Clarification on Brightline Seismic Kit and Freight",
+      "payload": {
+        "vendor": "Brightline Energy",
+        "update_type": "BID_ADDENDUM",
+        "message_body": "Marcus, in response to your procurement inquiry regarding seismic anchorage and FOB terms: Brightline can provide factory seismic calculation package and IBC anchorage hardware for an adder of $18,000. Additionally, freight to jobsite can be prepaid and added for $7,500.",
+        "added_cost_usd": 25500.0,
+        "revised_total_usd": 420500.0
+      }
+    },
+    {
+      "event_id": "EVT-MAIL-004",
+      "scheduled_virtual_time": "2027-02-12T16:00:00Z",
+      "event_type": "MISSING_DOCUMENT_NOTICE",
+      "sender": "system@projectalpha.example.com",
+      "subject": "Action Required: Upcoming Order Placement Milestone (ACT-120)",
+      "payload": {
+        "activity_id": "ACT-120",
+        "target_date": "2027-02-15",
+        "days_remaining": 3,
+        "message_body": "Switchgear purchase order execution deadline is approaching. Failure to execute PO by 2027-02-15 will erode project buffer and impact ACT-200."
+      }
+    },
+    {
+      "event_id": "EVT-MAIL-005",
+      "scheduled_virtual_time": "2027-02-10T11:00:00Z",
+      "event_type": "PRICE_CHANGE_AFTER_QUOTE",
+      "sender": "dana.whitfield@northgate-power.example.com",
+      "subject": "Revised pricing: Proposal P27-0941 (480V Low-Voltage Switchgear)",
+      "payload": {
+        "vendor": "Northgate Power Systems",
+        "bid_id": "BID-NPS-2027-01",
+        "change_pct": 4.0,
+        "new_price_usd": 400400.0,
+        "message_body": "Marcus, copper and silver bus-bar costs have moved since we quoted. We must revise the total firm base price for the complete lineup from $385,000.00 to $400,400.00, a 4% increase. All other terms of Proposal P27-0941 are unchanged."
+      }
+    },
+    {
+      "event_id": "EVT-MAIL-006",
+      "scheduled_virtual_time": "2027-02-11T08:00:00Z",
+      "event_type": "APPROVER_OUT_OF_OFFICE",
+      "sender": "pm-priya-raman@projectalpha.example.com",
+      "subject": "Out of office: Priya Raman, 2027-02-11 to 2027-02-26",
+      "payload": {
+        "person_id": "pm-01",
+        "person_name": "Priya Raman",
+        "from": "2027-02-11",
+        "to": "2027-02-26",
+        "message_body": "I am out of office from 2027-02-11 to 2027-02-26 and will not be able to approve purchase orders or other commitments while I am away."
+      }
+    }
+  ],
+  "notice": "SYNTHETIC SAMPLE DATA written for the Kaya hackathon. See DATA_SOURCES.md."
+}

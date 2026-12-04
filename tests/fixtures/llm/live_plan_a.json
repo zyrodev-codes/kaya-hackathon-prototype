@@ -1,0 +1,177 @@
+{
+  "goal_summary": "Procure and issue a purchase order for the 480V Low-Voltage Switchgear package within budget ($425,000) and ordered by 2027-03-15.",
+  "parsed_constraints": {
+    "package_query": "480 V switchgear",
+    "order_deadline_date": "2027-03-15",
+    "budget_usd": 425000.0
+  },
+  "assumptions": [
+    "Package PKG-26-24-19 corresponds to the requested 480V switchgear.",
+    "Bidding vendors are Northgate Power Systems, Halcyon Electric, and Brightline Energy."
+  ],
+  "missing_context": [],
+  "steps": [
+    {
+      "step_id": "S1",
+      "title": "Find Package",
+      "tool": "find_package",
+      "inputs": {
+        "query": "480V switchgear"
+      },
+      "why": "Resolve the package name to obtain its package ID, budget, and specification/bid document IDs."
+    },
+    {
+      "step_id": "S2",
+      "title": "Read Specification",
+      "tool": "read_spec",
+      "inputs": {
+        "package_id": {
+          "$from": "S1",
+          "path": "package_id"
+        }
+      },
+      "depends_on": [
+        "S1"
+      ],
+      "why": "Retrieve technical specification requirements for the 480V switchgear package."
+    },
+    {
+      "step_id": "S3",
+      "title": "Read Bids",
+      "tool": "read_bids",
+      "inputs": {
+        "package_id": {
+          "$from": "S1",
+          "path": "package_id"
+        }
+      },
+      "depends_on": [
+        "S1"
+      ],
+      "why": "Retrieve vendor commercial proposals and pricing for the switchgear package."
+    },
+    {
+      "step_id": "S4",
+      "title": "Audit Specifications",
+      "tool": "spec_audit",
+      "inputs": {
+        "package_id": {
+          "$from": "S1",
+          "path": "package_id"
+        }
+      },
+      "depends_on": [
+        "S1",
+        "S2",
+        "S3"
+      ],
+      "why": "Audit each vendor bid against contract specification requirements to check for compliance."
+    },
+    {
+      "step_id": "S5",
+      "title": "Level Bids",
+      "tool": "level_bids",
+      "inputs": {
+        "package_id": {
+          "$from": "S1",
+          "path": "package_id"
+        },
+        "budget_usd": 425000.0
+      },
+      "depends_on": [
+        "S1",
+        "S3"
+      ],
+      "why": "Level all vendor bids to a common scope and FOB jobsite, comparing them against the $425,000 budget."
+    },
+    {
+      "step_id": "S6",
+      "title": "Forecast Schedule",
+      "tool": "forecast_schedule",
+      "inputs": {
+        "package_id": {
+          "$from": "S1",
+          "path": "package_id"
+        },
+        "order_deadline_date": "2027-03-15"
+      },
+      "depends_on": [
+        "S1",
+        "S3"
+      ],
+      "why": "Forecast delivery timelines and evaluate schedule feasibility against the required order deadline of 2027-03-15."
+    },
+    {
+      "step_id": "S7",
+      "title": "Select Vendor",
+      "tool": "select_vendor",
+      "inputs": {
+        "spec_audits": {
+          "$from": "S4"
+        },
+        "bid_leveling": {
+          "$from": "S5"
+        },
+        "schedule_forecast": {
+          "$from": "S6"
+        },
+        "budget_usd": 425000.0
+      },
+      "depends_on": [
+        "S4",
+        "S5",
+        "S6"
+      ],
+      "why": "Select the best-value compliant vendor based on spec compliance, schedule float, and leveling cost."
+    },
+    {
+      "step_id": "S8",
+      "title": "Draft Purchase Order",
+      "tool": "draft_po",
+      "inputs": {
+        "package_id": {
+          "$from": "S1",
+          "path": "package_id"
+        },
+        "award": {
+          "$from": "S7"
+        },
+        "bid_leveling": {
+          "$from": "S5"
+        }
+      },
+      "depends_on": [
+        "S1",
+        "S5",
+        "S7"
+      ],
+      "why": "Prepare the purchase order draft for the winning vendor using the leveling and award results."
+    },
+    {
+      "step_id": "S9",
+      "title": "Issue Purchase Order",
+      "tool": "create_po",
+      "inputs": {
+        "po": {
+          "$from": "S8"
+        }
+      },
+      "depends_on": [
+        "S8"
+      ],
+      "why": "Issue the purchase order to the vendor and record it in the PO register."
+    },
+    {
+      "step_id": "S10",
+      "title": "Final Report",
+      "tool": "report",
+      "inputs": {
+        "goal": "Get the 480 V switchgear package for Project Alpha ordered by 2027-03-15 within budget $425k"
+      },
+      "depends_on": [
+        "S9"
+      ],
+      "why": "Summarize the procurement process, vendor selection, PO issuance, and confidence metrics."
+    }
+  ]
+}

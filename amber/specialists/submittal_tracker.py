@@ -1,23 +1,30 @@
 """Submittal Tracker Specialist for Amber Computer.
 
-Audits tabular submittal registers, correlates incoming vendor emails,
-detects overdue shop drawings (>7 days), assesses CPM critical path exposure,
-drafts vendor chase transmittals, and attaches exact row citations.
+Audits the project's submittal log, detects submittals that are more than ``threshold_days`` late, flags those on
+the critical path, drafts vendor chase transmittals, and attaches an exact row citation to every finding.
+The log is read from the project folder; "today" comes from the caller (the virtual clock) and defaults to the
+project's data date, never to a hardcoded date.
 """
 
 from __future__ import annotations
 
-from datetime import datetime
+from datetime import date
 from typing import Any, Dict, List, Literal, Optional
 from pydantic import BaseModel, Field
 
+from amber.core.parsing import parse_date
+from amber.data.project_store import ProjectContext, ProjectDataError, submittal_row_line
 from amber.specialists.base import BaseSpecialist, CitationSpan, ConfidenceBreakdown
+from amber.specialists.confidence import from_signals
+
+# Review statuses that mean the package is already in the reviewer's hands or finished: never chased.
+_NOT_CHASEABLE = {"Approved", "Under_Review", "Approved_As_Noted"}
 
 
 class OverdueSubmittalItem(BaseModel):
     """Detailed record of a delinquent submittal package with citation grounding."""
 
-    submittal_id: str = Field(description="Submittal package ID, e.g. 'SUBM-26-24-19-01'")
+    submittal_id: str = Field(description="Submittal package ID, e.g. 'SUB-26-001'")
     spec_section: str = Field(description="CSI MasterFormat section code, e.g. '26 24 19'")
     description: str = Field(description="Title or scope description of the submittal")
     responsible_vendor: str = Field(description="Responsible subcontractor or manufacturer")
@@ -26,8 +33,9 @@ class OverdueSubmittalItem(BaseModel):
     current_date: str = Field(description="ISO-8601 evaluation date (YYYY-MM-DD)")
     days_overdue: int = Field(description="Calendar days elapsed since scheduled submission")
     current_status: Literal["Pending", "Draft", "Late", "Under_Review", "Revise_Resubmit", "Approved"]
-    critical_path_impact: bool = Field(description="True if delinquent item delays CPM critical path (Float <= 0)")
-    citation: CitationSpan = Field(description="Verbatim source citation from Submittal Register table")
+    critical_path_impact: bool = Field(description="True if the delinquent item is on the critical path")
+    total_float_days: Optional[int] = Field(default=None, description="Float recorded in the submittal log")
+    citation: CitationSpan = Field(description="Verbatim source citation from the submittal log")
 
 
 class SubmittalChaseTransmittal(BaseModel):
@@ -39,6 +47,7 @@ class SubmittalChaseTransmittal(BaseModel):
     submittal_id: str
     subject_line: str
     body_text: str
+    fact_text: str = Field(default="", description="The facts about this one submittal (no greeting or sign-off), used when several are merged into one email.")
     urgency_level: Literal["Normal", "Urgent", "Critical_Path_Alert"]
     requires_tier_3_gate: bool = Field(default=True, description="Enforces mandatory human approval gate")
 
@@ -55,212 +64,136 @@ class SubmittalTrackerOutput(BaseModel):
     confidence_breakdown: ConfidenceBreakdown
 
 
-# Default Project Alpha Submittal Register items for benchmark execution
-DEFAULT_PROJECT_ALPHA_SUBMITTALS = [
-    {
-        "submittal_id": "SUBM-26-24-19-01",
-        "spec_section": "26 24 19",
-        "description": "Low-Voltage Switchgear Shop Drawings & AIC Ratings",
-        "responsible_vendor": "Titan Electrical Systems",
-        "vendor_contact_email": "b.vance@titanelec.com",
-        "date_scheduled": "2027-01-15",
-        "current_status": "Late",
-        "critical_path_impact": True,
-        "row_number": 4,
-    },
-    {
-        "submittal_id": "SUBM-26-24-16-02",
-        "spec_section": "26 24 16",
-        "description": "Lighting & Power Panelboards Product Data",
-        "responsible_vendor": "Apex Power & Control",
-        "vendor_contact_email": "m.chen@apexpower.com",
-        "date_scheduled": "2027-01-22",
-        "current_status": "Late",
-        "critical_path_impact": False,
-        "row_number": 7,
-    },
-    {
-        "submittal_id": "SUBM-26-05-33-01",
-        "spec_section": "26 05 33",
-        "description": "Raceways and Boxes for Electrical Systems Cut-Sheets",
-        "responsible_vendor": "Pacific Conduit Corp",
-        "vendor_contact_email": "orders@pacificconduit.com",
-        "date_scheduled": "2027-01-10",
-        "current_status": "Late",
-        "critical_path_impact": False,
-        "row_number": 11,
-    },
-    {
-        "submittal_id": "SUBM-26-22-00-01",
-        "spec_section": "26 22 00",
-        "description": "Low-Voltage Dry-Type Transformers Submittal",
-        "responsible_vendor": "Pacific Transformer Supply",
-        "vendor_contact_email": "d.miller@pacifictransformer.com",
-        "date_scheduled": "2027-02-25",
-        "current_status": "Pending",
-        "critical_path_impact": False,
-        "row_number": 15,
-    },
-    {
-        "submittal_id": "SUBM-26-24-19-02",
-        "spec_section": "26 24 19",
-        "description": "Switchgear Seismic Restraint & Anchorage Calculations",
-        "responsible_vendor": "Titan Electrical Systems",
-        "vendor_contact_email": "b.vance@titanelec.com",
-        "date_scheduled": "2027-01-20",
-        "current_status": "Late",
-        "critical_path_impact": True,
-        "row_number": 18,
-    },
-]
-
-
 class SubmittalTrackerSpecialist(BaseSpecialist):
     """Specialist agent tracking submittal status, days overdue, and schedule risk."""
 
     name: str = "submittal_tracker"
-    description: str = "Scans submittal registers, correlates mailbox events, detects overdue items (>7 days), and stages chase transmittals."
+    description: str = "Scans the submittal log, detects items more than N days late, and stages chase transmittals."
     output_schema = SubmittalTrackerOutput
+    llm_enabled = False  # answers come only from the project data files (see BaseSpecialist.llm_enabled)
+
+    def __init__(self, force_offline: bool = False, project: Optional[ProjectContext] = None):
+        super().__init__(force_offline=force_offline)
+        self._project = project
+
+    def _ctx(self, input_data: Dict[str, Any]) -> ProjectContext:
+        if self._project is not None:
+            return self._project
+        return ProjectContext.load(input_data.get("project_id"))
 
     def get_system_prompt(self) -> str:
         return (
             "You are the SUBMITTAL TRACKER SPECIALIST for Amber Computer.\n"
-            "Your role is to monitor the project submittal register, track incoming subcontractor correspondence, "
-            "flag overdue shop drawings/cut sheets, and calculate delinquency against scheduled submission milestones.\n\n"
+            "Your role is to monitor the project submittal log and flag overdue packages.\n\n"
             "STRICT OPERATING RULES:\n"
-            "1. Always calculate days_overdue accurately: days_overdue = current_date - date_scheduled.\n"
-            "2. Flag items where days_overdue > 7 as overdue action items.\n"
-            "3. Categorize items into Critical_Path_Late (Float <= 0) vs Delinquent with positive float.\n"
-            "4. Every overdue finding must cite the exact row and column in the Submittal Register.\n"
-            "5. For delinquent items, prepare formal follow-up transmittal drafts addressed to the responsible vendor contact.\n"
+            "1. days_overdue = current_date - date_scheduled, in calendar days.\n"
+            "2. A package is overdue only if days_overdue is STRICTLY GREATER than threshold_days.\n"
+            "3. Only packages not yet submitted are chased. Submitted, approved or under-review packages are not.\n"
+            "4. Every finding must cite the exact submittal log row.\n"
+            "5. Draft a chase transmittal for each overdue package; a human must approve before it is sent.\n"
             "6. Output must strictly conform to the SubmittalTrackerOutput JSON schema."
         )
 
     def deterministic_execute(self, input_data: Dict[str, Any]) -> SubmittalTrackerOutput:
-        current_date_str = str(input_data.get("current_date", "2027-02-08"))
-        try:
-            curr_dt = datetime.strptime(current_date_str[:10], "%Y-%m-%d")
-        except ValueError:
-            curr_dt = datetime(2027, 2, 8)
+        project = self._ctx(input_data)
+        today_raw = input_data.get("current_date") or project.baseline_date
+        today: Optional[date] = parse_date(str(today_raw))
+        if today is None:
+            raise ProjectDataError(f"current_date is not a valid date: {today_raw!r}")
+        threshold = input_data.get("threshold_days")
+        if threshold is None:
+            raise ProjectDataError("threshold_days is required (e.g. 7 for 'more than a week late').")
+        threshold_days = int(threshold)
 
-        threshold_days = int(input_data.get("threshold_days", 7))
-        register_records = input_data.get("submittal_register") or DEFAULT_PROJECT_ALPHA_SUBMITTALS
-        mailbox_events = input_data.get("mailbox_events", [])
+        log_entry = project.submittal_doc_entry()
+        rows = project.submittal_rows()
+        if not rows:
+            raise ProjectDataError("The submittal log has no rows.")
 
         overdue_items: List[OverdueSubmittalItem] = []
-        staged_transmittals: List[SubmittalChaseTransmittal] = []
-        critical_late_count = 0
+        transmittals: List[SubmittalChaseTransmittal] = []
+        critical_late = 0
+        considered = 0   # rows that still have to be chased (not submitted, not already in review)
+        undated = 0      # of those, rows with no readable scheduled date: they cannot be judged late or on time
 
-        for idx, rec in enumerate(register_records, start=1):
-            sub_id = rec.get("submittal_id", f"SUBM-{idx:03d}")
-            sched_str = rec.get("date_scheduled", "2027-01-15")
-            try:
-                sched_dt = datetime.strptime(sched_str[:10], "%Y-%m-%d")
-            except ValueError:
-                sched_dt = curr_dt
+        for idx, row in enumerate(rows, start=1):
+            if row.get("actual_submission_date") or row.get("review_status") in _NOT_CHASEABLE:
+                continue
+            considered += 1
+            scheduled = parse_date(str(row.get("scheduled_submission_date")))
+            if scheduled is None:
+                undated += 1
+                continue
+            days_overdue = (today - scheduled).days
+            if days_overdue <= threshold_days:   # strictly greater than the threshold is overdue
+                continue
 
-            delta_days = (curr_dt - sched_dt).days
-            row_num = rec.get("row_number", idx)
-            is_critical = bool(rec.get("critical_path_impact", False))
+            is_critical = bool(row.get("critical_path_impact"))
+            critical_late += 1 if is_critical else 0
+            status = row.get("review_status", "Late")
+            citation = project.cite(
+                log_entry["doc_id"], submittal_row_line(row), locator=str(row["submittal_id"]), page=1,
+                section_code=str(row.get("spec_section")), table_row_col=f"Row {idx}", title=log_entry["title"],
+            )
+            item = OverdueSubmittalItem(
+                submittal_id=row["submittal_id"],
+                spec_section=str(row.get("spec_section", "")),
+                description=str(row.get("description", "")),
+                responsible_vendor=str(row.get("responsible_vendor", "")),
+                vendor_contact_email=str(row.get("vendor_contact", "")),
+                date_scheduled=scheduled.isoformat(),
+                current_date=today.isoformat(),
+                days_overdue=days_overdue,
+                current_status=status if status in ("Pending", "Draft", "Late", "Under_Review", "Revise_Resubmit", "Approved") else "Late",
+                critical_path_impact=is_critical,
+                total_float_days=row.get("total_float_days"),
+                citation=citation,
+            )
+            overdue_items.append(item)
 
-            if delta_days > 0:
-                status = "Late"
-            elif delta_days == 0:
-                status = "Pending"
-            else:
-                status = rec.get("current_status", "Pending")
-
-            # Check if overdue past threshold
-            if delta_days >= threshold_days:
-                if is_critical:
-                    critical_late_count += 1
-
-                snippet = (
-                    f"Row {row_num} | Submittal ID: {sub_id} | Spec: {rec.get('spec_section')} | "
-                    f"Desc: {rec.get('description')} | Vendor: {rec.get('responsible_vendor')} | "
-                    f"Scheduled: {sched_str} | Status: {status} | CPM Critical: {is_critical}"
+            urgency: Literal["Normal", "Urgent", "Critical_Path_Alert"] = (
+                "Critical_Path_Alert" if is_critical else ("Urgent" if days_overdue > 14 else "Normal")
+            )
+            float_note = (
+                f" The submittal log records only {item.total_float_days} days of float on this package."
+                if is_critical and item.total_float_days is not None else ""
+            )
+            facts = (
+                f"Submittal {item.submittal_id} ({item.description}, Specification Section "
+                f"{item.spec_section}) was scheduled for {item.date_scheduled} and has not been received. "
+                f"As of {today.isoformat()} it is {days_overdue} calendar days late."
+                + (f" This package is on the project critical path.{float_note}" if is_critical else "")
+            )
+            body = (
+                f"Dear {item.responsible_vendor} team,\n\n"
+                f"Our records show submittal {item.submittal_id} ({item.description}, Specification Section "
+                f"{item.spec_section}) was scheduled for {item.date_scheduled} and has not been received. "
+                f"As of {today.isoformat()} it is {days_overdue} calendar days late."
+                + (f" This package is on the project critical path.{float_note}" if is_critical else "")
+                + "\n\nPlease submit the complete package or tell us the date it will arrive.\n\n"
+                "Regards,\nProject Engineering Team"
+            )
+            transmittals.append(
+                SubmittalChaseTransmittal(
+                    transmittal_id=f"TRANS-{today.year}-{len(transmittals) + 1:03d}",
+                    target_vendor=item.responsible_vendor,
+                    recipient_email=item.vendor_contact_email,
+                    submittal_id=item.submittal_id,
+                    subject_line=f"[{urgency.upper()}] Overdue submittal {item.submittal_id}: {days_overdue} days late",
+                    body_text=body,
+                    fact_text=facts,
+                    urgency_level=urgency,
+                    requires_tier_3_gate=True,
                 )
+            )
 
-                citation = CitationSpan.create(
-                    document_id="DOC-SUBM-REG-ALPHA-01",
-                    document_title="Project Alpha Master Submittal Register.csv",
-                    page_number=1,
-                    section_code=rec.get("spec_section"),
-                    table_row_col=f"Row {row_num}, Cols A-H",
-                    verbatim_snippet=snippet,
-                )
-
-                item = OverdueSubmittalItem(
-                    submittal_id=sub_id,
-                    spec_section=str(rec.get("spec_section", "26 00 00")),
-                    description=str(rec.get("description", "Submittal Package")),
-                    responsible_vendor=str(rec.get("responsible_vendor", "Vendor")),
-                    vendor_contact_email=str(rec.get("vendor_contact_email", "vendor@example.com")),
-                    date_scheduled=sched_str,
-                    current_date=current_date_str[:10],
-                    days_overdue=delta_days,
-                    current_status="Late",
-                    critical_path_impact=is_critical,
-                    citation=citation,
-                )
-                overdue_items.append(item)
-
-                # Prepare formal vendor transmittal chase draft
-                urgency: Literal["Normal", "Urgent", "Critical_Path_Alert"] = (
-                    "Critical_Path_Alert" if is_critical else ("Urgent" if delta_days > 14 else "Normal")
-                )
-                transmittal_id = f"TRANS-2027-{len(staged_transmittals) + 1:03d}"
-                subject = (
-                    f"[{urgency.upper()}] Overdue Submittal Notice: {sub_id} - {item.description} ({delta_days} Days Overdue)"
-                )
-                body = (
-                    f"Dear {item.responsible_vendor} Team,\n\n"
-                    f"Project records indicate that submittal package {item.submittal_id} ({item.description}) "
-                    f"under Specification Section {item.spec_section} was scheduled for formal submission on {sched_str}.\n\n"
-                    f"As of today ({current_date_str[:10]}), this package is {delta_days} calendar days delinquent. "
-                    + (
-                        "CRITICAL SCHEDULE ALERT: This package directly controls the Electrical Switchgear release on the "
-                        "Primavera P6 project critical path. Any further delay threatens downstream equipment energization milestones.\n\n"
-                        if is_critical
-                        else "Please provide an immediate status update and anticipated transmission date.\n\n"
-                    )
-                    + f"Please submit complete shop drawings and product cut-sheets immediately.\n\n"
-                    f"Sincerely,\nProject Engineering Team\nAmber Computer Autonomous Workstation"
-                )
-
-                staged_transmittals.append(
-                    SubmittalChaseTransmittal(
-                        transmittal_id=transmittal_id,
-                        target_vendor=item.responsible_vendor,
-                        recipient_email=item.vendor_contact_email,
-                        submittal_id=sub_id,
-                        subject_line=subject,
-                        body_text=body,
-                        urgency_level=urgency,
-                        requires_tier_3_gate=True,
-                    )
-                )
-
-        # Compute Grounding and Confidence Metrics
-        total_scanned = len(register_records)
-        grounding = 1.0 if overdue_items else 0.95
-        consensus = 1.0
-        verification = 1.0
-        ambiguity = 0.0
-
-        confidence = ConfidenceBreakdown.calculate(
-            grounding_ratio=grounding,
-            specialist_consensus=consensus,
-            parameter_verification_ratio=verification,
-            ambiguity_penalty=ambiguity,
-        )
-
+        confidence = from_signals(citations=[i.citation for i in overdue_items], found=considered - undated, required=considered, issues=undated, items=considered)
         return SubmittalTrackerOutput(
-            scanned_count=total_scanned,
+            scanned_count=len(rows),
             overdue_count=len(overdue_items),
-            critical_late_count=critical_late_count,
+            critical_late_count=critical_late,
             overdue_items=overdue_items,
-            staged_transmittals=staged_transmittals,
+            staged_transmittals=transmittals,
             specialist_confidence=confidence.composite_score,
             confidence_breakdown=confidence,
         )

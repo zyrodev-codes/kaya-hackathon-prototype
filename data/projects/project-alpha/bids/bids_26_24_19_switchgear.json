@@ -1,0 +1,452 @@
+{
+  "document_id": "DOC-BIDS-26-24-19",
+  "document_title": "Bid Set: 480V Low-Voltage Switchgear Package (26 24 19)",
+  "notice": "SYNTHETIC SAMPLE DATA written for the Kaya hackathon. Vendors, people, prices and quotes are fictional. See DATA_SOURCES.md.",
+  "package_name": "480V Low-Voltage Switchgear Package",
+  "csi_code": "26 24 19",
+  "bids": [
+    {
+      "bid_id": "BID-NPS-2027-01",
+      "doc_id": "DOC-BID-NPS-2027-01",
+      "doc_title": "Northgate_Power_Systems_Proposal_P27-0941.pdf",
+      "vendor_name": "Northgate Power Systems",
+      "proposal_date": "2027-01-26",
+      "contact_person": "Dana Whitfield, Senior Commercial Accounts",
+      "contact_email": "dana.whitfield@northgate-power.example.com",
+      "base_equipment_price_usd": {
+        "value": 385000.0,
+        "source": {
+          "page": 1,
+          "quote": "Total firm base price for the complete lineup: $385,000.00."
+        }
+      },
+      "lead_time_weeks": {
+        "optimistic": 18,
+        "most_likely": 20,
+        "pessimistic": 23,
+        "source": {
+          "page": 1,
+          "quote": "Factory lead time: 20 weeks from approved submittal drawings (range 18 to 23 weeks)."
+        }
+      },
+      "freight_terms": {
+        "value": "FOB Jobsite Delivered",
+        "source": {
+          "page": 1,
+          "quote": "Freight terms: FOB Jobsite Delivered."
+        }
+      },
+      "warranty_months": {
+        "value": 24,
+        "unit": "months",
+        "source": {
+          "page": 1,
+          "quote": "Standard warranty: 24 months from substantial completion."
+        }
+      },
+      "parameters": {
+        "system_voltage": {
+          "value": "480Y/277 V, 3PH, 4W",
+          "source": {
+            "page": 2,
+            "quote": "System voltage: 480Y/277 V, 3PH, 4W."
+          }
+        },
+        "bus_ampacity_a": {
+          "value": 4000,
+          "source": {
+            "page": 2,
+            "quote": "Main bus rating: 4000 A."
+          },
+          "unit": "A"
+        },
+        "interrupting_rating_kaic": {
+          "value": 100,
+          "source": {
+            "page": 2,
+            "quote": "Interrupting rating: 100 kAIC."
+          },
+          "unit": "kAIC"
+        },
+        "bus_material": {
+          "value": "Silver-plated electrolytic copper",
+          "source": {
+            "page": 2,
+            "quote": "Bus material: Silver-plated electrolytic copper."
+          }
+        },
+        "ground_bus_a": {
+          "value": 1000,
+          "source": {
+            "page": 2,
+            "quote": "Ground bus rating: 1000 A."
+          },
+          "unit": "A"
+        },
+        "enclosure_type": {
+          "value": "NEMA 3R walk-in outdoor weatherproof",
+          "source": {
+            "page": 2,
+            "quote": "Enclosure type: NEMA 3R walk-in outdoor weatherproof."
+          }
+        },
+        "space_heaters_included": {
+          "value": true,
+          "source": {
+            "page": 2,
+            "quote": "Space heaters included: Yes."
+          }
+        },
+        "breaker_type": {
+          "value": "drawout power circuit breakers",
+          "source": {
+            "page": 2,
+            "quote": "Breaker type: drawout power circuit breakers."
+          }
+        },
+        "trip_units": {
+          "value": "electronic RMS trip units with LSIG protection and Modbus/TCP communications",
+          "source": {
+            "page": 2,
+            "quote": "Trip units: electronic RMS trip units with LSIG protection and Modbus/TCP communications."
+          }
+        },
+        "seismic_certification_included": {
+          "value": true,
+          "source": {
+            "page": 2,
+            "quote": "Seismic certification included: Yes."
+          }
+        },
+        "seismic_anchorage_kit_included": {
+          "value": true,
+          "source": {
+            "page": 2,
+            "quote": "Seismic anchorage kit included: Yes."
+          }
+        }
+      },
+      "exclusions_and_options": [],
+      "proposal_pages": [
+        {
+          "page": 1,
+          "section": "Commercial Summary",
+          "text": "Northgate Power Systems proposal P27-0941 dated 2027-01-26 for the 480V Low-Voltage Switchgear Package (26 24 19), Project Alpha. Total firm base price for the complete lineup: $385,000.00. Freight terms: FOB Jobsite Delivered. Factory lead time: 20 weeks from approved submittal drawings (range 18 to 23 weeks). Standard warranty: 24 months from substantial completion."
+        },
+        {
+          "page": 2,
+          "section": "Technical Data",
+          "text": "System voltage: 480Y/277 V, 3PH, 4W. Main bus rating: 4000 A. Interrupting rating: 100 kAIC. Bus material: Silver-plated electrolytic copper. Ground bus rating: 1000 A. Enclosure type: NEMA 3R walk-in outdoor weatherproof. Space heaters included: Yes. Breaker type: drawout power circuit breakers. Trip units: electronic RMS trip units with LSIG protection and Modbus/TCP communications. Seismic certification included: Yes. Seismic anchorage kit included: Yes."
+        },
+        {
+          "page": 3,
+          "section": "Exclusions, Options and Commercial Terms",
+          "text": "No exclusions taken. Payment terms: 10% submittal approval, 80% shipping, 10% final acceptance. Commissioning assistance: 3 days included."
+        }
+      ]
+    },
+    {
+      "bid_id": "BID-HAL-2027-02",
+      "doc_id": "DOC-BID-HAL-2027-02",
+      "doc_title": "Halcyon_Electric_Quotation_H27-4401.pdf",
+      "vendor_name": "Halcyon Electric",
+      "proposal_date": "2027-01-24",
+      "contact_person": "Sam Okafor, Industrial Quotations",
+      "contact_email": "sam.okafor@halcyon-electric.example.com",
+      "base_equipment_price_usd": {
+        "value": 342000.0,
+        "source": {
+          "page": 1,
+          "quote": "Total firm base price for the complete lineup: $342,000.00."
+        }
+      },
+      "lead_time_weeks": {
+        "optimistic": 24,
+        "most_likely": 26,
+        "pessimistic": 32,
+        "source": {
+          "page": 1,
+          "quote": "Factory lead time: 26 weeks from approved submittal drawings (range 24 to 32 weeks)."
+        }
+      },
+      "freight_terms": {
+        "value": "FOB Jobsite Delivered",
+        "source": {
+          "page": 1,
+          "quote": "Freight terms: FOB Jobsite Delivered."
+        }
+      },
+      "warranty_months": {
+        "value": 12,
+        "unit": "months",
+        "source": {
+          "page": 1,
+          "quote": "Standard warranty: 12 months from startup."
+        }
+      },
+      "parameters": {
+        "system_voltage": {
+          "value": "480Y/277 V, 3PH, 4W",
+          "source": {
+            "page": 2,
+            "quote": "System voltage: 480Y/277 V, 3PH, 4W."
+          }
+        },
+        "bus_ampacity_a": {
+          "value": 4000,
+          "source": {
+            "page": 2,
+            "quote": "Main bus rating: 4000 A."
+          },
+          "unit": "A"
+        },
+        "interrupting_rating_kaic": {
+          "value": 65,
+          "source": {
+            "page": 2,
+            "quote": "Interrupting rating: 65 kAIC."
+          },
+          "unit": "kAIC"
+        },
+        "bus_material": {
+          "value": "Tin-plated copper",
+          "source": {
+            "page": 2,
+            "quote": "Bus material: Tin-plated copper."
+          }
+        },
+        "ground_bus_a": {
+          "value": 800,
+          "source": {
+            "page": 2,
+            "quote": "Ground bus rating: 800 A."
+          },
+          "unit": "A"
+        },
+        "enclosure_type": {
+          "value": "NEMA 3R outdoor enclosure",
+          "source": {
+            "page": 2,
+            "quote": "Enclosure type: NEMA 3R outdoor enclosure."
+          }
+        },
+        "space_heaters_included": {
+          "value": true,
+          "source": {
+            "page": 2,
+            "quote": "Space heaters included: Yes."
+          }
+        },
+        "breaker_type": {
+          "value": "drawout power circuit breakers",
+          "source": {
+            "page": 2,
+            "quote": "Breaker type: drawout power circuit breakers."
+          }
+        },
+        "trip_units": {
+          "value": "electronic RMS trip units with LSIG protection and Modbus/TCP communications",
+          "source": {
+            "page": 2,
+            "quote": "Trip units: electronic RMS trip units with LSIG protection and Modbus/TCP communications."
+          }
+        },
+        "seismic_certification_included": {
+          "value": true,
+          "source": {
+            "page": 2,
+            "quote": "Seismic certification included: Yes."
+          }
+        },
+        "seismic_anchorage_kit_included": {
+          "value": true,
+          "source": {
+            "page": 2,
+            "quote": "Seismic anchorage kit included: Yes."
+          }
+        }
+      },
+      "exclusions_and_options": [
+        {
+          "parameter_key": "warranty_months",
+          "title": "Extended 24-month warranty",
+          "add_price_usd": 6000.0,
+          "quote": "Option: extended 24-month warranty (adds 12 months): add $6,000.00.",
+          "page": 3
+        }
+      ],
+      "proposal_pages": [
+        {
+          "page": 1,
+          "section": "Commercial Summary",
+          "text": "Halcyon Electric proposal H27-4401 dated 2027-01-24 for the 480V Low-Voltage Switchgear Package (26 24 19), Project Alpha. Total firm base price for the complete lineup: $342,000.00. Freight terms: FOB Jobsite Delivered. Factory lead time: 26 weeks from approved submittal drawings (range 24 to 32 weeks). Standard warranty: 12 months from startup."
+        },
+        {
+          "page": 2,
+          "section": "Technical Data",
+          "text": "System voltage: 480Y/277 V, 3PH, 4W. Main bus rating: 4000 A. Interrupting rating: 65 kAIC. Bus material: Tin-plated copper. Ground bus rating: 800 A. Enclosure type: NEMA 3R outdoor enclosure. Space heaters included: Yes. Breaker type: drawout power circuit breakers. Trip units: electronic RMS trip units with LSIG protection and Modbus/TCP communications. Seismic certification included: Yes. Seismic anchorage kit included: Yes."
+        },
+        {
+          "page": 3,
+          "section": "Exclusions, Options and Commercial Terms",
+          "text": "Option: extended 24-month warranty (adds 12 months): add $6,000.00. Payment terms: Net 30 days upon delivery. Commissioning assistance: 1 days included."
+        }
+      ]
+    },
+    {
+      "bid_id": "BID-BRL-2027-03",
+      "doc_id": "DOC-BID-BRL-2027-03",
+      "doc_title": "Brightline_Energy_Bid_B27-1092.pdf",
+      "vendor_name": "Brightline Energy",
+      "proposal_date": "2027-01-28",
+      "contact_person": "Kira Lindqvist, Solutions Quotation Group",
+      "contact_email": "kira.lindqvist@brightline-energy.example.com",
+      "base_equipment_price_usd": {
+        "value": 395000.0,
+        "source": {
+          "page": 1,
+          "quote": "Total firm base price for the complete lineup: $395,000.00."
+        }
+      },
+      "lead_time_weeks": {
+        "optimistic": 16,
+        "most_likely": 18,
+        "pessimistic": 22,
+        "source": {
+          "page": 1,
+          "quote": "Factory lead time: 18 weeks from approved submittal drawings (range 16 to 22 weeks)."
+        }
+      },
+      "freight_terms": {
+        "value": "FOB Factory (Freight Collect)",
+        "source": {
+          "page": 1,
+          "quote": "Freight terms: FOB Factory (Freight Collect)."
+        }
+      },
+      "warranty_months": {
+        "value": 24,
+        "unit": "months",
+        "source": {
+          "page": 1,
+          "quote": "Standard warranty: 24 months from startup."
+        }
+      },
+      "parameters": {
+        "system_voltage": {
+          "value": "480Y/277 V, 3PH, 4W",
+          "source": {
+            "page": 2,
+            "quote": "System voltage: 480Y/277 V, 3PH, 4W."
+          }
+        },
+        "bus_ampacity_a": {
+          "value": 4000,
+          "source": {
+            "page": 2,
+            "quote": "Main bus rating: 4000 A."
+          },
+          "unit": "A"
+        },
+        "interrupting_rating_kaic": {
+          "value": 100,
+          "source": {
+            "page": 2,
+            "quote": "Interrupting rating: 100 kAIC."
+          },
+          "unit": "kAIC"
+        },
+        "bus_material": {
+          "value": "Silver-plated electrolytic copper",
+          "source": {
+            "page": 2,
+            "quote": "Bus material: Silver-plated electrolytic copper."
+          }
+        },
+        "ground_bus_a": {
+          "value": 1000,
+          "source": {
+            "page": 2,
+            "quote": "Ground bus rating: 1000 A."
+          },
+          "unit": "A"
+        },
+        "enclosure_type": {
+          "value": "NEMA 3R walk-in outdoor shelter-clad",
+          "source": {
+            "page": 2,
+            "quote": "Enclosure type: NEMA 3R walk-in outdoor shelter-clad."
+          }
+        },
+        "space_heaters_included": {
+          "value": true,
+          "source": {
+            "page": 2,
+            "quote": "Space heaters included: Yes."
+          }
+        },
+        "breaker_type": {
+          "value": "drawout power circuit breakers",
+          "source": {
+            "page": 2,
+            "quote": "Breaker type: drawout power circuit breakers."
+          }
+        },
+        "trip_units": {
+          "value": "electronic RMS trip units with LSIG protection and Modbus/TCP communications",
+          "source": {
+            "page": 2,
+            "quote": "Trip units: electronic RMS trip units with LSIG protection and Modbus/TCP communications."
+          }
+        },
+        "seismic_certification_included": {
+          "value": true,
+          "source": {
+            "page": 2,
+            "quote": "Seismic certification included: Yes."
+          }
+        },
+        "seismic_anchorage_kit_included": {
+          "value": false,
+          "source": {
+            "page": 2,
+            "quote": "Seismic anchorage kit included: No."
+          }
+        }
+      },
+      "exclusions_and_options": [
+        {
+          "parameter_key": "seismic_anchorage_kit_included",
+          "title": "Seismic anchorage kit and PE-stamped calculations",
+          "add_price_usd": 18000.0,
+          "quote": "Exclusion: certified seismic anchorage hardware and calculations are not included in the base price; available as an option: add $18,000.00.",
+          "page": 3
+        },
+        {
+          "parameter_key": "freight_to_jobsite",
+          "title": "Prepaid freight to jobsite",
+          "add_price_usd": 7500.0,
+          "quote": "Option: prepaid freight to jobsite: add $7,500.00.",
+          "page": 3
+        }
+      ],
+      "proposal_pages": [
+        {
+          "page": 1,
+          "section": "Commercial Summary",
+          "text": "Brightline Energy proposal B27-1092 dated 2027-01-28 for the 480V Low-Voltage Switchgear Package (26 24 19), Project Alpha. Total firm base price for the complete lineup: $395,000.00. Freight terms: FOB Factory (Freight Collect). Factory lead time: 18 weeks from approved submittal drawings (range 16 to 22 weeks). Standard warranty: 24 months from startup."
+        },
+        {
+          "page": 2,
+          "section": "Technical Data",
+          "text": "System voltage: 480Y/277 V, 3PH, 4W. Main bus rating: 4000 A. Interrupting rating: 100 kAIC. Bus material: Silver-plated electrolytic copper. Ground bus rating: 1000 A. Enclosure type: NEMA 3R walk-in outdoor shelter-clad. Space heaters included: Yes. Breaker type: drawout power circuit breakers. Trip units: electronic RMS trip units with LSIG protection and Modbus/TCP communications. Seismic certification included: Yes. Seismic anchorage kit included: No."
+        },
+        {
+          "page": 3,
+          "section": "Exclusions, Options and Commercial Terms",
+          "text": "Exclusion: certified seismic anchorage hardware and calculations are not included in the base price; available as an option: add $18,000.00. Option: prepaid freight to jobsite: add $7,500.00. Payment terms: Milestone progression. Commissioning assistance: 2 days included."
+        }
+      ]
+    }
+  ]
+}

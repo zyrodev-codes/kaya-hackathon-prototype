@@ -1,0 +1,16 @@
+{
+  "cannot_plan": true,
+  "reason": "Project Alpha has no chiller package, bids or specification.",
+  "missing_context": [
+    {
+      "what": "Chiller package documents",
+      "why": "Nothing to order from.",
+      "question": "Upload the chiller specification and bids, or draft an RFQ?",
+      "suggested_actions": [
+        "Upload chiller bids",
+        "Draft an RFQ"
+      ]
+    }
+  ],
+  "steps": []
+}

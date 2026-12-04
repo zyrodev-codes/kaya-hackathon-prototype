@@ -98,8 +98,10 @@ class CPMEngine:
         """Load schedule activities from parsed master_cpm_schedule.json dict."""
         if "project_start_date" in schedule_dict:
             self.base_start_date = schedule_dict["project_start_date"].split("T")[0]
-        if "must_finish_by_date" in schedule_dict:
-            self.target_finish_date = schedule_dict["must_finish_by_date"].split("T")[0]
+        # Float is measured against the schedule's own target finish; the contractual outside date is only the fallback anchor.
+        anchor = schedule_dict.get("target_finish_date") or schedule_dict.get("must_finish_by_date")
+        if anchor:
+            self.target_finish_date = str(anchor).split("T")[0]
 
         for act_raw in schedule_dict.get("activities", []):
             self.add_activity(
@@ -108,6 +110,13 @@ class CPMEngine:
                 duration_days=int(act_raw.get("duration_days", 0)),
                 predecessors=act_raw.get("predecessors", []),
             )
+
+    def set_duration(self, activity_id: str, duration_days: int) -> None:
+        """Change one activity's duration (a what-if). Call solve() again to see the effect."""
+        if activity_id not in self.activities:
+            raise KeyError(f"Activity '{activity_id}' not found in schedule")
+        self.activities[activity_id].duration_days = int(duration_days)
+        self.graph.nodes[activity_id]["duration"] = int(duration_days)
 
     def _day_to_date(self, day_offset: int) -> str:
         """Convert day offset from base_start_date into 'YYYY-MM-DD'."""

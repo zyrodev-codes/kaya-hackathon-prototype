@@ -1,0 +1,99 @@
+{
+  "project_id": "project-alpha",
+  "project_name": "Project Alpha Hyperscale Facility",
+  "notice": "SYNTHETIC SAMPLE DATA written for the Kaya hackathon. See DATA_SOURCES.md.",
+  "baseline_virtual_date": "2027-02-01T08:00:00Z",
+  "documents": [
+    {
+      "doc_id": "DOC-CSI-262419-REV2",
+      "type": "spec",
+      "title": "Section 26 24 19 Low-Voltage Switchgear.pdf",
+      "path": "specs/spec_26_24_19_switchgear.json"
+    },
+    {
+      "doc_id": "DOC-BIDS-26-24-19",
+      "type": "bid_set",
+      "title": "Bid Set: 480V Low-Voltage Switchgear Package (26 24 19)",
+      "path": "bids/bids_26_24_19_switchgear.json"
+    },
+    {
+      "doc_id": "DOC-SUBM-LOG-ALPHA",
+      "type": "submittal_log",
+      "title": "Project Alpha Master Submittal Log",
+      "path": "submittals/submittal_log.json"
+    },
+    {
+      "doc_id": "DOC-CPM-ALPHA-R4",
+      "type": "schedule",
+      "title": "Project Alpha Master CPM Schedule - Rev 4",
+      "path": "schedule/master_cpm_schedule.json"
+    },
+    {
+      "doc_id": "DOC-MAILBOX-ALPHA",
+      "type": "mailbox",
+      "title": "Project Alpha Mailbox",
+      "path": "mailbox/mailbox.json"
+    }
+  ],
+  "packages": [
+    {
+      "package_id": "PKG-26-24-19",
+      "name": "480V Low-Voltage Switchgear",
+      "aliases": [
+        "switchgear",
+        "480v switchgear",
+        "480 v switchgear",
+        "low-voltage switchgear",
+        "low voltage switchgear",
+        "lv switchgear"
+      ],
+      "csi_code": "26 24 19",
+      "spec_doc_id": "DOC-CSI-262419-REV2",
+      "bid_doc_id": "DOC-BIDS-26-24-19",
+      "budget_usd": 425000.0,
+      "required_on_site_date": "2027-08-15",
+      "target_order_date": "2027-02-15",
+      "cpm_order_activity_id": "ACT-120",
+      "cpm_fabrication_activity_id": "ACT-200",
+      "cpm_delivery_activity_id": "ACT-210"
+    }
+  ],
+  "people": [
+    {
+      "person_id": "pe-01",
+      "role": "Project Engineer",
+      "name": "Marcus Vance",
+      "email": "pe-marcus-vance@projectalpha.example.com",
+      "approval_limit_usd": 100000,
+      "out_of_office": []
+    },
+    {
+      "person_id": "pm-01",
+      "role": "Project Manager",
+      "name": "Priya Raman",
+      "email": "pm-priya-raman@projectalpha.example.com",
+      "approval_limit_usd": 2000000,
+      "out_of_office": []
+    },
+    {
+      "person_id": "dir-01",
+      "role": "Director of Construction",
+      "name": "Daniel Okoro",
+      "email": "dir-daniel-okoro@projectalpha.example.com",
+      "approval_limit_usd": 5000000,
+      "out_of_office": []
+    },
+    {
+      "person_id": "eor-01",
+      "role": "Engineer of Record",
+      "name": "Elena Brandt",
+      "email": "eor-elena-brandt@brandt-engineering.example.com",
+      "approval_limit_usd": 0,
+      "out_of_office": []
+    }
+  ],
+  "policies": {
+    "submittal_overdue_threshold_days": 7,
+    "note": "Used only when a job does not state its own threshold. 'More than a week late' means strictly greater than 7 days."
+  }
+}

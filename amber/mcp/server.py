@@ -26,6 +26,7 @@ from amber.core.db import get_db_connection
 from amber.core.models import current_iso_time
 from amber.core.service import get_amber_service
 from amber.core.state_machine import StateMachineError
+from amber.data.project_store import ProjectContext, ProjectDataError
 from amber.specialists.bid_analyst import BidLevelingSpecialist
 from amber.specialists.schedule_forecaster import ScheduleForecasterSpecialist
 from amber.specialists.spec_inspector import SpecComplianceSpecialist
@@ -46,7 +47,7 @@ mcp_server = FastMCP(
 # 9 Required Amber MCP Tools
 # =============================================================================
 
-@mcp_server.tool(name="amber_plan_job", description="Ingest plain English construction goal and generate dynamic ExecutionPlanDAG")
+@mcp_server.tool(name="amber_plan_job", description="Ingest a plain English construction goal and plan it (LLM planner or built-in template); returns the plan, or what is missing")
 def amber_plan_job(
     prompt: str,
     project_id: str = "project-alpha",
@@ -86,74 +87,108 @@ def amber_execute_step(
     }
 
 
+def _tool_error(exc: Exception) -> Dict[str, Any]:
+    """Uniform error for tools that could not answer from the project data: a human has to supply or fix something."""
+    return {
+        "success": False,
+        "error_type": "MISSING_CONTEXT_OR_DATA",
+        "error": str(exc),
+        "human_handoff": "Amber could not answer from the project files. Provide the missing input or correct the data, then retry.",
+    }
+
+
+def _run_specialist(specialist: Any, payload: Dict[str, Any]) -> Dict[str, Any]:
+    try:
+        output = specialist.run(payload)
+    except ProjectDataError as exc:
+        return _tool_error(exc)
+    return {"success": True, "data": output.model_dump()}
+
+
+@mcp_server.tool(name="amber_list_tools", description="List every tool the agent can use with its safety tier (1 read, 2 reversible, 3 needs human approval)")
+def amber_list_tools() -> Dict[str, Any]:
+    """Read-only catalogue of the tool registry."""
+    from amber.tools import get_registry
+
+    tools = get_registry().describe_all()
+    return {"success": True, "data": {"count": len(tools), "tools": tools}}
+
+
 @mcp_server.tool(name="amber_track_submittals", description="Queries submittal log & mailbox, identifies overdue packages & schedule risks")
 def amber_track_submittals(
-    current_date: str = "2027-02-08",
-    threshold_days: int = 7,
+    current_date: Optional[str] = None,
+    threshold_days: Optional[int] = None,
     division: Optional[str] = None,
+    project_id: Optional[str] = None,
 ) -> Dict[str, Any]:
-    """Queries submittal log & mailbox, identifies overdue packages & schedule risks."""
-    specialist = SubmittalTrackerSpecialist(force_offline=True)
-    output = specialist.run({
-        "current_date": current_date,
-        "threshold_days": threshold_days,
-    })
-    return {
-        "success": True,
-        "data": output.model_dump(),
-    }
+    """Overdue means MORE than threshold_days late. Defaults: today = the project's data date, threshold = the project policy."""
+    try:
+        project = ProjectContext.load(project_id)
+    except ProjectDataError as exc:
+        return _tool_error(exc)
+    if threshold_days is None:
+        threshold_days = project.manifest.get("policies", {}).get("submittal_overdue_threshold_days")
+    if threshold_days is None:
+        return _tool_error(ProjectDataError("threshold_days was not given and the project has no default policy."))
+    specialist = SubmittalTrackerSpecialist(force_offline=True, project=project)
+    return _run_specialist(specialist, {"current_date": current_date, "threshold_days": threshold_days})
 
 
-@mcp_server.tool(name="amber_audit_spec", description="Audits vendor cuts/quotes against CSI Div 26 spec with exact span citations")
+@mcp_server.tool(name="amber_audit_spec", description="Audits one vendor bid against the project specification with exact span citations")
 def amber_audit_spec(
-    vendor_key: str = "EATON",
-    spec_code: str = "26 24 19",
+    bid_id: Optional[str] = None,
+    vendor_key: Optional[str] = None,
+    spec_code: Optional[str] = None,
+    project_id: Optional[str] = None,
 ) -> Dict[str, Any]:
-    """Audits vendor cuts/quotes against CSI Div 26 spec with exact span citations."""
-    inspector = SpecComplianceSpecialist(force_offline=True)
-    output = inspector.run({
-        "vendor_key": vendor_key.upper().strip(),
-    })
-    return {
-        "success": True,
-        "data": output.model_dump(),
-    }
+    """Pass the bid id (or exact vendor name as vendor_key). spec_code selects the package by CSI code if given."""
+    try:
+        project = ProjectContext.load(project_id)
+        package = project.get_package(spec_code) if spec_code else project.get_package(None)
+    except ProjectDataError as exc:
+        return _tool_error(exc)
+    inspector = SpecComplianceSpecialist(force_offline=True, project=project)
+    return _run_specialist(inspector, {"package_id": package["package_id"], "bid_id": bid_id, "vendor_name": vendor_key})
 
 
 @mcp_server.tool(name="amber_level_bids", description="Normalizes bids to FOB Jobsite, quantifies scope exclusions, scores commercial value")
 def amber_level_bids(
-    budget_usd: float = 600000.0,
-    package_name: str = "480V Low-Voltage Switchgear Package S-01",
+    budget_usd: Optional[float] = None,
+    package_name: Optional[str] = None,
+    bid_ids: Optional[List[str]] = None,
+    project_id: Optional[str] = None,
 ) -> Dict[str, Any]:
-    """Normalizes bids to FOB Jobsite, quantifies scope exclusions, scores commercial value."""
-    analyst = BidLevelingSpecialist(force_offline=True)
-    output = analyst.run({
-        "budget_usd": budget_usd,
-        "package_name": package_name,
-    })
-    return {
-        "success": True,
-        "data": output.model_dump(),
-    }
+    """Budget defaults to the package budget in project.json; package_name selects the package (id, CSI code or name)."""
+    try:
+        project = ProjectContext.load(project_id)
+        package = project.get_package(package_name)
+    except ProjectDataError as exc:
+        return _tool_error(exc)
+    analyst = BidLevelingSpecialist(force_offline=True, project=project)
+    return _run_specialist(analyst, {"package_id": package["package_id"], "budget_usd": budget_usd, "bid_ids": bid_ids})
 
 
 @mcp_server.tool(name="amber_forecast_schedule", description="Computes PERT 3-point lead times and calculates CPM total float & critical path slippage")
 def amber_forecast_schedule(
-    cpm_activity_id: str = "ACT-ELEC-402",
-    planned_order_date: str = "2027-02-15",
-    required_on_site_date: str = "2027-12-06",
+    cpm_activity_id: Optional[str] = None,
+    planned_order_date: Optional[str] = None,
+    required_on_site_date: Optional[str] = None,
+    package_id: Optional[str] = None,
+    project_id: Optional[str] = None,
 ) -> Dict[str, Any]:
-    """Computes PERT 3-point lead times and calculates CPM total float & critical path slippage."""
-    forecaster = ScheduleForecasterSpecialist(force_offline=True)
-    output = forecaster.run({
+    """Anything not given is read from the project's package record and schedule."""
+    try:
+        project = ProjectContext.load(project_id)
+        package = project.get_package(package_id)
+    except ProjectDataError as exc:
+        return _tool_error(exc)
+    forecaster = ScheduleForecasterSpecialist(force_offline=True, project=project)
+    return _run_specialist(forecaster, {
+        "package_id": package["package_id"],
         "cpm_activity_id": cpm_activity_id,
         "planned_order_date": planned_order_date,
         "required_on_site_date": required_on_site_date,
     })
-    return {
-        "success": True,
-        "data": output.model_dump(),
-    }
 
 
 @mcp_server.tool(name="amber_advance_simulation", description="Advances virtual clock by N days, delivers delayed vendor emails")
@@ -178,7 +213,7 @@ def amber_approve_action(
     step_id: Optional[str] = None,
     action: str = "APPROVE",
     user_id: str = "pe-marcus-vance",
-    decision_reason: str = "Approved. Schneider meets all Div 26 technical requirements and fits schedule buffer.",
+    decision_reason: str = "",
 ) -> Dict[str, Any]:
     """Submits cryptographic token to approve/reject Tier 3 gated actions."""
     service = get_amber_service()
@@ -205,8 +240,7 @@ def amber_get_job_status(job_id: str) -> Dict[str, Any]:
     artifacts = service.get_artifacts(job_id)
 
     # Fetch thought traces and audit records
-    conductor = service._conductors.get(job_id)
-    thoughts = [t.model_dump() for t in conductor.thought_stream] if conductor else []
+    thoughts = service.get_thoughts(job_id)
 
     return {
         "success": True,
@@ -227,7 +261,7 @@ def parse_spec_section(
     target_parameters: Optional[List[str]] = None,
 ) -> Dict[str, Any]:
     service = get_amber_service()
-    data = service.get_benchmark_dataset("spec_26_24_19_switchgear")
+    data = service.get_benchmark_dataset("spec")
     return {
         "spec_code": spec_code,
         "clauses_extracted": data.get("sections", []),
@@ -245,13 +279,12 @@ def query_submittal_log(
 
 @mcp_server.tool(name="evaluate_spec_compliance", description="Audits a vendor equipment proposal against MasterFormat technical specifications")
 def evaluate_spec_compliance(spec_code: str, vendor_bid_id: str) -> Dict[str, Any]:
-    vendor_key = "EATON" if "eaton" in vendor_bid_id.lower() else ("SIEMENS" if "siemens" in vendor_bid_id.lower() else "SCHNEIDER")
-    return amber_audit_spec(vendor_key=vendor_key, spec_code=spec_code)
+    return amber_audit_spec(bid_id=vendor_bid_id, spec_code=spec_code)
 
 
 @mcp_server.tool(name="level_vendor_bids", description="Normalizes divergent vendor proposals, equalizes freight and warranty, and computes budget variance")
 def level_vendor_bids(bid_ids: List[str], budget_allocated_usd: float) -> Dict[str, Any]:
-    return amber_level_bids(budget_usd=budget_allocated_usd)
+    return amber_level_bids(budget_usd=budget_allocated_usd, bid_ids=bid_ids or None)
 
 
 @mcp_server.tool(name="calculate_schedule_slack", description="Solves CPM forward/backward passes to evaluate lead time impact on project milestones")
@@ -319,22 +352,6 @@ def _resolve_approval(
     finally:
         conn.close()
 
-    # 6. Check active conductors in memory
-    for jid, conductor in service._conductors.items():
-        for sid, appr in conductor.pending_approvals.items():
-            if (
-                (clean_token and appr.approval_token.strip().upper() == clean_token.upper())
-                or appr.approval_id == entity_id
-                or sid == entity_id
-            ):
-                return {
-                    "approval_id": appr.approval_id,
-                    "job_id": jid,
-                    "step_id": sid,
-                    "action_type": appr.action_type,
-                    "approval_token": appr.approval_token,
-                    "status": appr.status,
-                }
     return None
 
 
@@ -369,7 +386,7 @@ def draft_vendor_transmittal(
                 job_id = jrow["job_id"]
 
             # Ensure step exists in plan_steps to satisfy foreign key constraint
-            cursor.execute("SELECT step_id FROM plan_steps WHERE step_id = ?", (transmittal_id,))
+            cursor.execute("SELECT step_id FROM plan_steps WHERE job_id = ? AND step_id = ?", (job_id, transmittal_id))
             if not cursor.fetchone():
                 conn.execute(
                     """
@@ -484,7 +501,7 @@ def draft_purchase_order(
                 job_id = jrow["job_id"]
 
             # Ensure step exists in plan_steps to satisfy foreign key constraint
-            cursor.execute("SELECT step_id FROM plan_steps WHERE step_id = ?", (po_draft_id,))
+            cursor.execute("SELECT step_id FROM plan_steps WHERE job_id = ? AND step_id = ?", (job_id, po_draft_id))
             if not cursor.fetchone():
                 conn.execute(
                     """
@@ -545,6 +562,11 @@ def execute_purchase_order(po_draft_id: str, approval_token: str) -> Dict[str, A
     job_id = appr_info.get("job_id", "project-alpha")
     step_id = appr_info.get("step_id")
 
+    try:
+        committed_amount = json.loads(appr_info.get("proposed_payload_json") or "{}").get("total_amount_usd")
+    except (TypeError, ValueError):
+        committed_amount = None
+
     res = service.approve_action(
         job_id=job_id,
         approval_id=approval_id,
@@ -561,7 +583,7 @@ def execute_purchase_order(po_draft_id: str, approval_token: str) -> Dict[str, A
         "approval_id": res.get("approval_id", approval_id),
         "approval_token": approval_token,
         "idempotency_key": res.get("idempotency_key"),
-        "financial_commitment_usd": 542000.0,
+        "financial_commitment_usd": committed_amount,
         "committed_at": res.get("committed_at", current_iso_time()),
         "audit_log_id": res.get("audit_log_id"),
         "data": res,
@@ -600,21 +622,21 @@ def get_audit_log_resource(job_id: str) -> str:
 @mcp_server.resource("amber://submittals", description="Project submittal log and tracking register")
 def get_submittals_resource() -> str:
     service = get_amber_service()
-    data = service.get_benchmark_dataset("submittal_log_project_alpha")
+    data = service.get_benchmark_dataset("submittal_log")
     return json.dumps(data, indent=2)
 
 
 @mcp_server.resource("amber://spec/262419", description="CSI Division 26 Spec Section 26 24 19 Low-Voltage Switchgear")
 def get_spec_resource() -> str:
     service = get_amber_service()
-    data = service.get_benchmark_dataset("spec_26_24_19_switchgear")
+    data = service.get_benchmark_dataset("spec")
     return json.dumps(data, indent=2)
 
 
 @mcp_server.resource("amber://bids", description="Switchgear vendor bids and proposals dataset")
 def get_bids_resource() -> str:
     service = get_amber_service()
-    data = service.get_benchmark_dataset("vendor_bids_switchgear")
+    data = service.get_benchmark_dataset("bid_set")
     return json.dumps(data, indent=2)
 
 
@@ -641,7 +663,11 @@ def get_system_state_resource() -> str:
 
 def run_stdio_server() -> None:
     """Run FastMCP server using stdio transport for CLI clients (Claude Desktop)."""
+    from amber.config import load_env, startup_line
+
+    load_env()  # variables already in the environment win over .env
     logger.info("Starting Amber Computer FastMCP Server in stdio mode...")
+    logger.info(startup_line())
     mcp_server.run(transport="stdio")
 
 

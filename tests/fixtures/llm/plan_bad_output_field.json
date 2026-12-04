@@ -1,0 +1,30 @@
+{
+  "goal_summary": "x",
+  "steps": [
+    {
+      "step_id": "S1",
+      "title": "find",
+      "tool": "find_package",
+      "inputs": {
+        "query": "switchgear"
+      },
+      "depends_on": [],
+      "why": "a"
+    },
+    {
+      "step_id": "S2",
+      "title": "bids",
+      "tool": "read_bids",
+      "inputs": {
+        "package_id": {
+          "$from": "S1",
+          "path": "pkg_identifier"
+        }
+      },
+      "depends_on": [
+        "S1"
+      ],
+      "why": "field does not exist"
+    }
+  ]
+}

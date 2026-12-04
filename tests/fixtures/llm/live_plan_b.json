@@ -1,0 +1,105 @@
+{
+  "goal_summary": "Find submittals more than a week late, check vendor replies, update the submittal log, assess schedule risks, draft chase emails, send them, and report.",
+  "parsed_constraints": {
+    "threshold_days": 7
+  },
+  "assumptions": [
+    "Project policy threshold of 7 days is used for 'more than a week late'."
+  ],
+  "missing_context": [],
+  "steps": [
+    {
+      "step_id": "S1",
+      "title": "Track overdue submittals",
+      "tool": "track_submittals",
+      "inputs": {
+        "threshold_days": 7
+      },
+      "depends_on": [],
+      "why": "Find submittals more than 7 days overdue and generate chase transmittals."
+    },
+    {
+      "step_id": "S2",
+      "title": "Read mailbox for vendor replies",
+      "tool": "read_mailbox",
+      "inputs": {},
+      "depends_on": [],
+      "why": "Read incoming project messages to check for vendor responses."
+    },
+    {
+      "step_id": "S3",
+      "title": "Match vendor replies",
+      "tool": "match_vendor_replies",
+      "inputs": {
+        "overdue_items": {
+          "$from": "S1",
+          "path": "overdue_items"
+        }
+      },
+      "depends_on": [
+        "S1",
+        "S2"
+      ],
+      "why": "Match mailbox messages to the vendors of overdue submittals."
+    },
+    {
+      "step_id": "S4",
+      "title": "Assess submittal schedule risk",
+      "tool": "assess_submittal_risk",
+      "inputs": {
+        "overdue_items": {
+          "$from": "S1",
+          "path": "overdue_items"
+        }
+      },
+      "depends_on": [
+        "S1"
+      ],
+      "why": "Identify which overdue submittals put the critical path or float at risk."
+    },
+    {
+      "step_id": "S5",
+      "title": "Draft chase emails",
+      "tool": "draft_chase_emails",
+      "inputs": {
+        "transmittals": {
+          "$from": "S1",
+          "path": "staged_transmittals"
+        }
+      },
+      "depends_on": [
+        "S1"
+      ],
+      "why": "Prepare draft chase emails for the overdue submittals."
+    },
+    {
+      "step_id": "S6",
+      "title": "Send chase emails",
+      "tool": "send_email",
+      "inputs": {
+        "message_ids": {
+          "$from": "S5",
+          "path": "drafts[*].message_id"
+        }
+      },
+      "depends_on": [
+        "S5"
+      ],
+      "why": "Send the drafted chase emails to vendors after human approval."
+    },
+    {
+      "step_id": "S7",
+      "title": "Generate final report",
+      "tool": "report",
+      "inputs": {
+        "goal": "Chase every submittal more than a week late, update the log as vendors reply, and tell me which ones put the schedule at risk"
+      },
+      "depends_on": [
+        "S3",
+        "S4",
+        "S6"
+      ],
+      "why": "Produce the final structured report of the submittal tracking and chasing results."
+    }
+  ]
+}

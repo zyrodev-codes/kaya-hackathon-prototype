@@ -25,6 +25,11 @@ from unittest.mock import MagicMock
 
 import pytest
 
+from tests.alpha_data import (
+    ALPHA, BID_FULLY_COMPLIANT, BID_LOW_PRICE_UNSAFE, BID_SEISMIC_EXCLUDED, BIDS, PKG,
+    PROMPT_PROCUREMENT, base_price, leveled_total, option_price,
+)
+
 # Patch Windows Proactor self-pipe socket for sandboxed execution
 if sys.platform == "win32":
     try:
@@ -45,8 +50,8 @@ if sys.platform == "win32":
         pass
 
 from amber.conductor.mcda import MCDAConflictResolver
-from amber.conductor.orchestrator import AmberConductor
-from amber.conductor.planner import ExecutionPlanDAG, JobPlanner, PlanStep
+from amber.conductor.llm_planner import Planner
+from amber.conductor.loop import Conductor
 from amber.core.confidence import (
     ConfidenceThreshold,
     calculate_composite_confidence,
@@ -106,6 +111,15 @@ from amber.specialists.submittal_tracker import (
 )
 
 
+from flow_helpers import approval_card, make_job, q, statuses, tool_output  # noqa: E402
+from llm_fakes import FakeLLM, NoLLM  # noqa: E402
+
+
+def plan_of(prompt):
+    out = Planner.plan(prompt, project=ALPHA, llm=NoLLM())
+    return out
+
+
 @pytest.fixture
 def isolated_db(tmp_path):
     """Fixture providing an isolated SQLite database path configured with WAL mode."""
@@ -123,74 +137,48 @@ class TestBDDRequirementsAudit:
     """Verifies all 25 Functional Requirements via exact BDD Acceptance Scenarios."""
 
     def test_ac_01_plain_english_job_parsing_and_fallback(self):
-        """FR-01: AC-01.1 & AC-01.2: Job Parsing, Entity Extraction, and Default Fallback."""
+        """FR-01: AC-01.1 & AC-01.2: Job Parsing, Entity Extraction, and an honest refusal instead of invented defaults."""
         t0 = time.perf_counter()
-        # AC-01.1: Standard procurement prompt
-        plan = JobPlanner.plan(
-            "Get the 480 V switchgear package for Project Alpha ordered by 2027-03-15 within budget $600,000."
-        )
+        outcome = plan_of(PROMPT_PROCUREMENT)
         elapsed_ms = (time.perf_counter() - t0) * 1000.0
         assert elapsed_ms < 1500.0, f"Parsing exceeded 1.5s latency limit: {elapsed_ms:.1f}ms"
-        assert plan.total_budget_allocated_usd == 600000.0
-        assert plan.total_steps == 7
-        assert plan.steps[0].assigned_specialist == "spec_inspector"
+        plan = outcome.plan
+        by_tool = {s.tool: s for s in plan.steps}
+        assert by_tool["level_bids"].inputs["budget_usd"] == 425000.0
+        assert by_tool["forecast_schedule"].inputs["order_deadline_date"] == "2027-03-15"
+        assert plan.steps[0].tool == "find_package"
+        assert [s.tool for s in plan.steps if s.tier == 3 and s.kind == "tool"] == ["create_po"]
 
-        # AC-01.2: Ambiguous prompt fallback
-        ambiguous_plan = JobPlanner.plan("Look into the electrical gear package.")
-        assert ambiguous_plan.total_budget_allocated_usd == 600000.0  # Project baseline default
-        assert ambiguous_plan.total_steps >= 5
-        assert ambiguous_plan.steps[0].assigned_specialist == "spec_inspector"
+        # AC-01.2: a vague prompt: nothing is invented and the planner says what it needs (the old code assumed the only package)
+        vague = plan_of("Look into the electrical gear package.")
+        assert vague.status == "CANNOT_PLAN" and vague.plan is None
+        assert vague.needed and vague.needed[0].key == "llm_planner"
 
     def test_ac_02_execution_dag_generation_and_task_decomposition(self):
         """FR-02: AC-02.1: Execution DAG Generation & Upstream Dependencies."""
-        plan = JobPlanner.plan(
-            "Get the 480 V switchgear package for Project Alpha ordered by 2027-03-15 within budget $600,000."
-        )
-        # Must have 7 distinct sequential & parallel steps
-        assert plan.total_steps == 7
+        plan = plan_of("Get the 480 V switchgear package for Project Alpha ordered by 2027-03-15 within budget $600,000.").plan
         step_map = {s.step_id: s for s in plan.steps}
 
-        # Step 6 (Human Approval Gate) must depend on Step 5 (PO Package Staging)
-        assert "STEP-005" in step_map["STEP-006"].dependencies
-        assert step_map["STEP-006"].action_tier == "TIER_3_GATE"
-        assert step_map["STEP-006"].requires_human_approval is True
+        # Every step depends on something real; the plan is a DAG ending in the report
+        for s in plan.steps:
+            assert all(d in step_map for d in s.depends_on)
+        # The PO draft precedes the approval gate, which precedes the PO itself
+        assert "S6" in step_map["GATE-S7"].depends_on
+        assert step_map["GATE-S7"].tier == 3 and step_map["GATE-S7"].kind == "approval_gate" and step_map["GATE-S7"].gate_for == "S7"
+        assert "GATE-S7" in step_map["S7"].depends_on and step_map["S7"].tier == 3
+        assert plan.steps[-1].tool == "report"
 
-        # Step 7 (PO Transmission) must depend on Step 6
-        assert "STEP-006" in step_map["STEP-007"].dependencies
-        assert step_map["STEP-007"].action_tier == "TIER_3_GATE"
-
-    def test_ac_03_in_flight_plan_mutation_upon_vendor_delay(self):
-        """FR-03: AC-03.1: In-Flight Plan Mutation upon Vendor Delay Reply."""
-        conductor = AmberConductor(force_offline=True)
-        plan = conductor.plan_job(
-            "Chase every submittal more than a week late, update the log as vendors reply, and tell me which ones put the schedule at risk"
-        )
-        # Execute Step 1 and Step 2
-        conductor.step()
-        conductor.step()
-        assert plan.steps[0].status == "COMPLETED"
-        assert plan.steps[1].status == "COMPLETED"
-
-        # Simulate dynamic in-flight mutation upon unexpected lead time slip
-        plan.replan_count += 1
-        remediation_step = PlanStep(
-            step_id="STEP-002b",
-            step_index=2,
-            title="Evaluate Alternate Vendor Stock",
-            description="Titan Power lead time slipped by 8 weeks. Inspect secondary distributor inventory.",
-            assigned_specialist="bid_procurement_analyst",
-            action_tier="TIER_1_READ",
-            dependencies=["STEP-002"],
-            status="PENDING",
-        )
-        plan.steps.insert(2, remediation_step)
-        plan.total_steps = len(plan.steps)
-
-        # Completed steps remain completed
-        assert plan.steps[0].status == "COMPLETED"
-        assert plan.steps[1].status == "COMPLETED"
-        assert plan.replan_count == 1
-        assert any(s.title == "Evaluate Alternate Vendor Stock" for s in plan.steps)
+    def test_ac_03_in_flight_plan_mutation_upon_vendor_delay(self, isolated_db):
+        """FR-03: AC-03.1: In-flight plan mutation: when the plan cannot continue the pending steps are replaced, finished steps stay."""
+        cond = make_job(isolated_db, "Get the 480 V switchgear package ordered by 2027-03-15 within budget $300,000.",
+                        llm=FakeLLM("replan_after_no_award"))
+        run = cond.run_until_blocked("JOB-1")
+        st = statuses(cond)
+        assert all(st[s] == "COMPLETED" for s in ("S1", "S2", "S3", "S4", "S5"))      # completed steps remain completed
+        assert q(isolated_db, "SELECT replan_count FROM jobs")[0][0] == 1
+        assert any(s.title == "Create a re-bid follow-up task" for s in cond.steps("JOB-1"))
+        assert "S7" not in st                                                        # the old pending purchase-order steps are gone
+        assert run.job_status == "COMPLETED"
 
     def test_ac_04_sqlite_wal_mode_and_schema_integrity(self, isolated_db):
         """FR-04: AC-04.1: SQLite WAL Mode and Schema Integrity."""
@@ -320,7 +308,7 @@ class TestBDDRequirementsAudit:
 
     def test_ac_09_cpm_delay_injection_and_ripple_shockwave(self):
         """FR-09: AC-09.1: Downstream Float Ripple Shockwave from Vendor Delay."""
-        sched_path = Path("data/benchmark_data/master_cpm_schedule.json")
+        sched_path = ALPHA.root / "schedule" / "master_cpm_schedule.json"
         with open(sched_path, "r", encoding="utf-8") as f:
             sched_data = json.load(f)
 
@@ -336,74 +324,73 @@ class TestBDDRequirementsAudit:
     def test_ac_10_submittal_log_audit_and_transmittal_drafting(self):
         """FR-10: AC-10.1: Submittal Log Audit & Tiered Follow-Up Drafting."""
         tracker = SubmittalTrackerSpecialist(force_offline=True)
-        res = tracker.run({"current_date": "2027-02-08", "threshold_days": 7})
+        res = tracker.run({"current_date": ALPHA.baseline_date, "threshold_days": 7})
 
         assert isinstance(res, SubmittalTrackerOutput)
-        # Submittal 26-24-19-01 (17 days late) must be flagged with critical path impact
-        switchgear_sub = next(i for i in res.overdue_items if "26-24-19" in i.submittal_id)
+        assert {i.submittal_id for i in res.overdue_items} == {"SUB-26-001", "SUB-26-002", "SUB-26-004", "SUB-26-009", "SUB-26-014"}
+        # SUB-26-005 is exactly 7 days late at the baseline date: "more than a week" excludes it
+        assert "SUB-26-005" not in {i.submittal_id for i in res.overdue_items}
+        switchgear_sub = next(i for i in res.overdue_items if i.submittal_id == "SUB-26-001")
         assert switchgear_sub.days_overdue > 14
         assert switchgear_sub.critical_path_impact is True
 
-        # Transmittals drafted with Tier 3 Human Gate flag
-        assert len(res.staged_transmittals) > 0
+        assert len(res.staged_transmittals) == len(res.overdue_items)
         assert any(t.requires_tier_3_gate for t in res.staged_transmittals)
 
     def test_ac_11_spec_compliance_audit_flagging_eaton_failure(self):
-        """FR-11: AC-11.1: Spec Compliance Audit Flagging 65 kAIC Non-Conformance."""
+        """FR-11: AC-11.1: Spec Compliance Audit flags the 65 kAIC non-conformance (numbers read from the data)."""
         inspector = SpecComplianceSpecialist(force_offline=True)
-        eaton_audit = inspector.run({"vendor_key": "EATON"})
+        audit = inspector.run({"bid_id": BID_LOW_PRICE_UNSAFE})
 
-        assert isinstance(eaton_audit, SpecComplianceAuditOutput)
-        assert eaton_audit.overall_compliant is False
-        assert eaton_audit.critical_failure_count >= 2
+        assert isinstance(audit, SpecComplianceAuditOutput)
+        assert audit.overall_compliant is False
+        assert audit.critical_failure_count >= 2
 
-        # Verify exact 65 kAIC vs 100 kAIC rating failure
-        aic_param = next(p for p in eaton_audit.parameter_evaluations if "Interrupting" in p.parameter_name)
+        offered = BIDS[BID_LOW_PRICE_UNSAFE]["parameters"]["interrupting_rating_kaic"]["value"]
+        req = next(r for r in ALPHA.requirements(PKG) if r["parameter_key"] == "interrupting_rating_kaic")
+        aic_param = next(p for p in audit.parameter_evaluations if "Interrupting" in p.parameter_name)
         assert aic_param.is_compliant is False
-        assert "65 kAIC" in aic_param.vendor_offered
-        assert "100 kAIC" in aic_param.spec_requirement
-        assert aic_param.spec_citation.section_code == "Part 2.2.C"
-        assert aic_param.spec_citation.page_number == 7
+        assert f"{offered:g} kAIC" in aic_param.vendor_offered
+        assert f"{req['required_value']:g} kAIC" in aic_param.spec_requirement
+        assert aic_param.spec_citation.section_code == f"Part {req['part']}, Article {req['article_code']}"
+        assert aic_param.spec_citation.page_number == req["page_number"]
 
     def test_ac_12_multi_vendor_bid_leveling_and_freight_equalization(self):
         """FR-12: AC-12.1: Multi-Vendor Bid Leveling & Freight Equalization."""
         analyst = BidLevelingSpecialist(force_offline=True)
-        res = analyst.run({"budget_usd": 600000.0})
+        res = analyst.run({})
 
         assert isinstance(res, BidLevelingOutput)
-        assert res.bids_evaluated_count == 3
+        assert res.bids_evaluated_count == len(BIDS)
 
-        # Verify Eaton freight adjustment ($14,000)
-        eaton = next(b for b in res.normalized_bids if "Eaton" in b.vendor_name)
-        freight_adj = next(a for a in eaton.scope_adjustments if "Freight" in a.adjustment_title)
-        assert freight_adj.amount_usd == 14000.0
+        # Freight-collect bid: the priced freight option is added
+        freight_bid = next(b for b in res.normalized_bids if b.bid_id == BID_SEISMIC_EXCLUDED)
+        freight_adj = next(a for a in freight_bid.scope_adjustments if "freight" in a.adjustment_title.lower())
+        assert freight_adj.amount_usd == option_price(BID_SEISMIC_EXCLUDED, "freight_to_jobsite")
 
-        # Verify Siemens seismic exclusion ($18,000)
-        siemens = next(b for b in res.normalized_bids if "Siemens" in b.vendor_name)
-        seismic_adj = next(a for a in siemens.scope_adjustments if "Seismic" in a.adjustment_title)
-        assert seismic_adj.amount_usd == 18000.0
+        # Seismic exclusion is priced from the bid's own page
+        seismic_adj = next(a for a in freight_bid.scope_adjustments if "seismic" in a.adjustment_title.lower())
+        assert seismic_adj.amount_usd == option_price(BID_SEISMIC_EXCLUDED, "seismic_anchorage_kit_included")
 
-        # Best value must be Schneider ($542k, within budget)
-        assert res.best_value_vendor == "Schneider Electric"
+        # Best value = lowest leveled total among bids with no unpriced gaps
+        assert res.best_value_vendor == BIDS[BID_FULLY_COMPLIANT]["vendor_name"]
+        assert leveled_total(BID_FULLY_COMPLIANT) <= res.allocated_budget_usd
 
     def test_ac_13_cpm_float_calculation_for_compliant_proposals(self):
-        """FR-13: AC-13.1: CPM Float Calculation for Compliant Proposals."""
+        """FR-13: AC-13.1: CPM Float Calculation, from the bids' lead times and the package dates."""
         forecaster = ScheduleForecasterSpecialist(force_offline=True)
-        res = forecaster.run({
-            "planned_order_date": "2027-02-15",
-            "required_on_site_date": "2027-12-06",
-        })
+        res = forecaster.run({})
 
         assert isinstance(res, ScheduleForecastOutput)
-        # Schneider (40-44 wks) has positive float
-        schneider = next(e for e in res.vendor_evaluations if "Schneider" in e.vendor_name)
-        assert schneider.total_float_remaining_days > 0
-        assert schneider.schedule_feasibility in ("FEASIBLE", "NEAR_CRITICAL_RISK")
+        ok = next(e for e in res.vendor_evaluations if e.vendor_name == BIDS[BID_FULLY_COMPLIANT]["vendor_name"])
+        assert ok.total_float_remaining_days > 0
+        assert ok.schedule_feasibility in ("FEASIBLE", "NEAR_CRITICAL_RISK")
 
-        # Eaton (52-56 wks) breaches critical path with negative float
-        eaton = next(e for e in res.vendor_evaluations if "Eaton" in e.vendor_name)
-        assert eaton.total_float_remaining_days < 0
-        assert eaton.schedule_feasibility == "CRITICAL_PATH_DELAY"
+        # Ordering later pushes the slowest bid into negative float
+        late = forecaster.run({"planned_order_date": "2027-06-01"})
+        slowest = max(late.vendor_evaluations, key=lambda e: e.lead_time_distribution.most_likely_mode_weeks)
+        assert slowest.total_float_remaining_days < 0
+        assert slowest.schedule_feasibility == "CRITICAL_PATH_DELAY"
 
     def test_ac_14_conductor_conflict_resolution(self):
         """FR-14: AC-14.1: Conductor Conflict Resolution (Cost vs Spec vs Schedule)."""
@@ -411,59 +398,42 @@ class TestBDDRequirementsAudit:
         analyst = BidLevelingSpecialist(force_offline=True)
         forecaster = ScheduleForecasterSpecialist(force_offline=True)
 
-        spec_audits = {
-            "SCHNEIDER": inspector.run({"vendor_key": "SCHNEIDER"}),
-            "EATON": inspector.run({"vendor_key": "EATON"}),
-            "SIEMENS": inspector.run({"vendor_key": "SIEMENS"}),
-        }
-        bids = analyst.run({"budget_usd": 600000.0})
+        spec_audits = {b: inspector.run({"bid_id": b}) for b in BIDS}
+        bids = analyst.run({})
         sched = forecaster.run({})
 
-        arb = MCDAConflictResolver.resolve_tradeoffs(
-            spec_audits=spec_audits,
-            bid_leveling=bids,
-            schedule_forecast=sched,
-            budget_usd=600000.0,
-        )
+        arb = MCDAConflictResolver.resolve_tradeoffs(spec_audits=spec_audits, bid_leveling=bids, schedule_forecast=sched)
 
-        assert arb.winning_vendor == "Schneider Electric"
-        assert arb.total_approved_amount_usd == 542000.0
-        # Disqualifications
-        disq_vendors = {d.vendor_name: d for d in arb.disqualified_candidates}
-        assert any("Eaton" in k for k in disq_vendors)
-        assert any("Siemens" in k for k in disq_vendors)
+        assert arb.award_status == "AWARDED"
+        assert arb.winning_bid_id == BID_FULLY_COMPLIANT
+        assert arb.total_approved_amount_usd == leveled_total(BID_FULLY_COMPLIANT)
+        disq = {d.bid_id: d for d in arb.disqualified_candidates}
+        assert BID_LOW_PRICE_UNSAFE in disq           # cheapest bid fails life-safety
 
-    def test_ac_15_action_safety_classification_enforcement(self):
+    def test_ac_15_action_safety_classification_enforcement(self, isolated_db):
         """FR-15: AC-15.1: Action Safety Classification Enforcement."""
-        plan = JobPlanner.plan("Get the 480 V switchgear package ordered")
-        # Step 6 is Tier 3 and requires human approval
-        step_6 = plan.steps[5]
-        assert step_6.action_tier == "TIER_3_GATE"
-        assert step_6.requires_human_approval is True
+        plan = plan_of("Get the 480 V switchgear package ordered").plan
+        # Tiers come from the registry, and the Tier 3 step sits behind a system-inserted approval gate
+        tier3 = [s for s in plan.steps if s.tier == 3 and s.kind == "tool"]
+        assert [s.tool for s in tier3] == ["create_po"]
+        assert plan.step("GATE-" + tier3[0].step_id).kind == "approval_gate"
 
-        # Attempting to execute Step 6 in Conductor without token halts execution
-        conductor = AmberConductor(force_offline=True)
-        conductor.active_plan = plan
-        # Mark steps 0-4 as completed
-        for i in range(5):
-            plan.steps[i].status = "COMPLETED"
+        # Running the job halts at the gate: one pending approval, the Tier 3 step has not run
+        cond = make_job(isolated_db, "Get the 480 V switchgear package ordered")
+        cond.run_until_blocked("JOB-1")
+        st = statuses(cond)
+        assert st["GATE-S7"] == "WAITING_APPROVAL" and st["S7"] == "PENDING"
+        assert q(isolated_db, "SELECT COUNT(*) FROM human_approvals WHERE status = 'PENDING'")[0][0] == 1
 
-        res_step = conductor.step()
-        assert res_step.status == "WAITING_APPROVAL"
-        assert len(conductor.pending_approvals) == 1
-
-    def test_ac_16_human_approval_gate_halting_for_purchase_order(self):
+    def test_ac_16_human_approval_gate_halting_for_purchase_order(self, isolated_db):
         """FR-16: AC-16.1: Human Approval Gate Halting for Purchase Order."""
-        conductor = AmberConductor(force_offline=True)
-        conductor.plan_job("Get the 480 V switchgear package ordered within budget $600,000")
-        conductor.execute_all(auto_approve_tier3=False)
-
-        status = conductor.get_status()
-        assert status["status"] == "WAITING_FOR_APPROVAL"
-        assert status["pending_approvals"] == 1
-        appr_packet = list(conductor.pending_approvals.values())[0]
-        assert appr_packet.action_type == "COMMIT_PURCHASE_ORDER"
-        assert len(appr_packet.approval_token) >= 16
+        cond = make_job(isolated_db, "Get the 480 V switchgear package ordered within budget $600,000")
+        run = cond.run_until_blocked("JOB-1")
+        assert run.job_status == "WAITING_FOR_APPROVAL"
+        rows = q(isolated_db, "SELECT action_type, approval_token FROM human_approvals WHERE status = 'PENDING'")
+        assert len(rows) == 1
+        assert rows[0][0] == "create_po"
+        assert len(rows[0][1]) >= 16
 
     def test_ac_17_user_rejection_with_feedback_and_plan_rerouting(self, isolated_db):
         """FR-17: AC-17.1: User Rejection with Feedback and Plan Rerouting."""
@@ -542,25 +512,28 @@ class TestBDDRequirementsAudit:
     def test_ac_20_strict_pydantic_json_contract_validation(self):
         """FR-20: AC-20.1: Strict Pydantic JSON Contract Validation."""
         inspector = SpecComplianceSpecialist(force_offline=True)
-        output = inspector.run({"vendor_key": "SCHNEIDER"})
+        output = inspector.run({"bid_id": BID_FULLY_COMPLIANT})
         json_data = output.model_dump_json()
 
-        # Validate through Pydantic v2
         re_validated = SpecComplianceAuditOutput.model_validate_json(json_data)
-        assert "SCHNEIDER" in re_validated.vendor_name.upper()
+        assert re_validated.vendor_name == BIDS[BID_FULLY_COMPLIANT]["vendor_name"]
         assert re_validated.overall_compliant is True
 
     def test_ac_21_fastmcp_tool_execution(self):
         """FR-21: AC-21.1: FastMCP Tool Execution via stdio and SSE."""
-        # Query spec compliance via FastMCP tool
-        res = amber_audit_spec(vendor_key="SCHNEIDER", spec_code="26 24 19")
+        res = amber_audit_spec(bid_id=BID_FULLY_COMPLIANT, spec_code="26 24 19")
         assert res["success"] is True
         assert res["data"]["overall_compliant"] is True
 
-        # Query submittal log via FastMCP tool
         sub_res = amber_track_submittals(current_date="2027-02-08", threshold_days=7)
         assert sub_res["success"] is True
         assert sub_res["data"]["overdue_count"] > 0
+
+        # Missing / unknown input is a hand-off to a human, not a guess
+        missing = amber_audit_spec()
+        assert missing["success"] is False and missing["human_handoff"]
+        unknown = amber_audit_spec(bid_id="BID-DOES-NOT-EXIST")
+        assert unknown["success"] is False
 
     def test_ac_22_mcp_resource_retrieval(self):
         """FR-22: AC-22.1: MCP Resource Retrieval."""
@@ -599,14 +572,16 @@ class TestBDDRequirementsAudit:
     def test_ac_24_pert_lead_time_uncertainty_envelope(self):
         """FR-24: AC-24.1: PERT Lead Time Uncertainty Envelope Output."""
         pert = calculate_pert_duration(40, 44, 50)
-        # (40 + 4*44 + 50) / 6 = (40 + 176 + 50) / 6 = 266 / 6 = 44.33
+        # (40 + 4*44 + 50) / 6 = 266 / 6 = 44.33
         assert pert == 44.33
 
         forecaster = ScheduleForecasterSpecialist(force_offline=True)
         res = forecaster.run({})
-        schneider = next(e for e in res.vendor_evaluations if "Schneider" in e.vendor_name)
-        assert schneider.lead_time_distribution.stated_weeks == 40
-        assert schneider.lead_time_distribution.expected_duration_pert > 0
+        for ev in res.vendor_evaluations:
+            lt = next(b for b in BIDS.values() if b["vendor_name"] == ev.vendor_name)["lead_time_weeks"]
+            assert ev.lead_time_distribution.stated_weeks == lt["most_likely"]
+            assert ev.lead_time_distribution.expected_duration_pert == round(
+                (lt["optimistic"] + 4 * lt["most_likely"] + lt["pessimistic"]) / 6.0, 2)
 
     def test_ac_25_engineering_workstation_ui_anti_slop(self):
         """FR-25: AC-25.1 & AC-25.2: Anti-Slop UI Standards and Fluid Zoom."""
@@ -633,47 +608,35 @@ class TestBDDRequirementsAudit:
 class TestScenario1SubmittalChaseE2E:
     """End-to-End Scenario 1: Submittal chase, delinquency calculation, overdue transmittal generation, schedule impact detection."""
 
-    def test_submittal_chase_full_flow(self):
+    def test_submittal_chase_full_flow(self, isolated_db):
         prompt = (
             "Chase every submittal more than a week late, update the log as vendors reply, "
             "and tell me which ones put the schedule at risk."
         )
-        conductor = AmberConductor(force_offline=True)
-        plan = conductor.plan_job(prompt)
+        cond = make_job(isolated_db, prompt)
+        plan_tools = [s.tool for s in cond.steps("JOB-1")]
+        assert plan_tools[0] == "track_submittals"
+        assert "assess_submittal_risk" in plan_tools and "draft_chase_emails" in plan_tools
 
-        assert plan.total_steps == 5
-        assert plan.steps[0].assigned_specialist == "submittal_tracker"
-        assert plan.steps[2].assigned_specialist == "cpm_schedule_forecaster"
-        assert plan.steps[4].action_tier == "TIER_3_GATE"
+        run = cond.run_until_blocked("JOB-1")
+        assert run.job_status == "WAITING_FOR_APPROVAL"
+        assert q(isolated_db, "SELECT COUNT(*) FROM human_approvals WHERE status = 'PENDING'")[0][0] == 1
+        assert statuses(cond)["GATE-S5"] == "WAITING_APPROVAL"
 
-        # Advance execution
-        conductor.execute_all(auto_approve_tier3=False)
+        sub_out = tool_output(cond, "track_submittals")
+        assert sub_out["scanned_count"] == len(ALPHA.submittal_doc()["submittals"])
+        assert sub_out["overdue_count"] > 0
+        assert sub_out["critical_late_count"] > 0
 
-        # Conductor must halt at Step 5 (Human Approval Gate for transmittal dispatch)
-        status = conductor.get_status()
-        assert status["status"] == "WAITING_FOR_APPROVAL"
-        assert status["pending_approvals"] == 1
+        switchgear = next(i for i in sub_out["overdue_items"] if i["submittal_id"] == "SUB-26-001")
+        assert switchgear["days_overdue"] > 14
+        assert switchgear["critical_path_impact"] is True
 
-        step_5 = plan.get_step("STEP-005")
-        assert step_5.status == "WAITING_APPROVAL"
-
-        # Verify submittal tracker output cached in Conductor
-        sub_out: SubmittalTrackerOutput = conductor.context_cache.get("submittal_output")
-        assert sub_out is not None
-        assert sub_out.scanned_count >= 5
-        assert sub_out.overdue_count > 0
-        assert sub_out.critical_late_count > 0
-
-        # Switchgear submittal 26-24-19-01 flagged with critical path impact
-        switchgear = next(i for i in sub_out.overdue_items if "26-24-19" in i.submittal_id)
-        assert switchgear.days_overdue > 20
-        assert switchgear.critical_path_impact is True
-
-        # Approve and commit
-        appr_packet = conductor.pending_approvals["STEP-005"]
-        assert appr_packet.action_type == "SEND_VENDOR_TRANSMITTAL"
-        assert conductor.approve_step("STEP-005", appr_packet.approval_token) is True
-        assert step_5.status == "COMPLETED"
+        assert q(isolated_db, "SELECT action_type FROM human_approvals")[0][0] == "send_email"
+        assert q(isolated_db, "SELECT COUNT(*) FROM outbox_messages WHERE status = 'SENT'")[0][0] == 0
+        cond.approve("JOB-1", run.pending_approval_id, "APPROVE", "Marcus Vance")
+        assert cond.run_until_blocked("JOB-1").job_status == "COMPLETED"
+        assert statuses(cond)["S5"] == "COMPLETED"
 
 
 class TestScenario2SwitchgearProcurementE2E:
@@ -681,69 +644,87 @@ class TestScenario2SwitchgearProcurementE2E:
     3-bid leveling matrix, PERT lead-time forecast, Lexicographic MCDA winner selection, Tier 3 action gating, and PO package generation.
     """
 
-    def test_switchgear_procurement_full_flow(self):
-        prompt = "Get the 480 V switchgear package for Project Alpha ordered by 2027-03-15 within budget $600,000."
-        conductor = AmberConductor(force_offline=True)
-        plan = conductor.plan_job(prompt)
+    def test_switchgear_procurement_full_flow(self, isolated_db):
+        cond = make_job(isolated_db, PROMPT_PROCUREMENT)
+        run = cond.run_until_blocked("JOB-1")
+        assert run.job_status == "WAITING_FOR_APPROVAL"
 
-        assert plan.total_steps == 7
-        assert plan.total_budget_allocated_usd == 600000.0
+        # 1. Spec compliance: the unsafe bid fails, the compliant bid passes
+        spec_audits = tool_output(cond, "spec_audit")["audits"]
+        assert spec_audits[BID_LOW_PRICE_UNSAFE]["overall_compliant"] is False
+        assert any("Interrupting Rating" in p["parameter_name"] and not p["is_compliant"]
+                   for p in spec_audits[BID_LOW_PRICE_UNSAFE]["parameter_evaluations"])
+        assert spec_audits[BID_FULLY_COMPLIANT]["overall_compliant"] is True
 
-        # Step through execution until Human Approval Gate
-        conductor.execute_all(auto_approve_tier3=False)
+        # 2. Bid leveling matrix
+        bid_out = tool_output(cond, "level_bids")
+        assert bid_out["bids_evaluated_count"] == len(BIDS)
+        assert bid_out["best_value_vendor"] == BIDS[BID_FULLY_COMPLIANT]["vendor_name"]
 
-        # 1. Spec compliance check: Eaton variance detected
-        spec_audits = conductor.context_cache.get("spec_audits")
-        assert spec_audits is not None
-        eaton_audit = spec_audits["EATON"]
-        assert eaton_audit.overall_compliant is False
-        assert any("Interrupting Rating" in p.parameter_name and not p.is_compliant for p in eaton_audit.parameter_evaluations)
-        schneider_audit = spec_audits["SCHNEIDER"]
-        assert schneider_audit.overall_compliant is True
+        # 3. Schedule: float is positive for the winner
+        sched_out = tool_output(cond, "forecast_schedule")
+        winner_sched = next(e for e in sched_out["vendor_evaluations"] if e["vendor_name"] == BIDS[BID_FULLY_COMPLIANT]["vendor_name"])
+        assert winner_sched["total_float_remaining_days"] > 0
 
-        # 2. 3-Bid Leveling matrix verified
-        bid_out: BidLevelingOutput = conductor.context_cache.get("bid_leveling")
-        assert bid_out is not None
-        assert bid_out.bids_evaluated_count == 3
-        assert bid_out.best_value_vendor == "Schneider Electric"
+        # 4. MCDA
+        arb = tool_output(cond, "select_vendor")
+        assert arb["award_status"] == "AWARDED"
+        assert arb["winning_vendor"] == BIDS[BID_FULLY_COMPLIANT]["vendor_name"]
+        assert arb["total_approved_amount_usd"] == leveled_total(BID_FULLY_COMPLIANT)
 
-        # 3. Schedule forecaster: Eaton causes negative float
-        sched_out: ScheduleForecastOutput = conductor.context_cache.get("schedule_forecast")
-        assert sched_out is not None
-        eaton_sched = next(e for e in sched_out.vendor_evaluations if "Eaton" in e.vendor_name)
-        assert eaton_sched.total_float_remaining_days < 0
-        schneider_sched = next(e for e in sched_out.vendor_evaluations if "Schneider" in e.vendor_name)
-        assert schneider_sched.total_float_remaining_days > 0
+        # 5. PO draft built from the winning bid's own price (no invented line items)
+        po_pkg = tool_output(cond, "draft_po")
+        assert po_pkg["vendor"] == arb["winning_vendor"]
+        assert po_pkg["total_amount_usd"] == arb["total_approved_amount_usd"]
+        assert po_pkg["line_items"][0]["price"] == base_price(BID_FULLY_COMPLIANT)
+        assert po_pkg["source_bid_document"] == BIDS[BID_FULLY_COMPLIANT]["doc_title"]
 
-        # 4. Lexicographic MCDA: Schneider Electric selected
-        arb = conductor.context_cache.get("arbitration")
-        assert arb is not None
-        assert arb.winning_vendor == "Schneider Electric"
-        assert arb.total_approved_amount_usd == 542000.0
-
-        # 5. PO Package staged
-        po_pkg = conductor.context_cache.get("staged_po")
-        assert po_pkg is not None
-        assert po_pkg["vendor"] == "Schneider Electric"
-        assert po_pkg["total_amount_usd"] == 542000.0
-        assert "NEMA 3R" in po_pkg["line_items"][1]["item"]
-
-        # 6. Gated at Step 6
-        step_6 = plan.get_step("STEP-006")
-        assert step_6.status == "WAITING_APPROVAL"
-        appr_packet = conductor.pending_approvals["STEP-006"]
-        assert appr_packet.action_type == "COMMIT_PURCHASE_ORDER"
+        # 6. Gated before the Tier 3 step
+        assert statuses(cond)["GATE-S7"] == "WAITING_APPROVAL"
+        assert q(isolated_db, "SELECT action_type FROM human_approvals")[0][0] == "create_po"
 
         # 7. Approve and commit
-        approved = conductor.approve_step("STEP-006", appr_packet.approval_token)
-        assert approved is True
-        assert step_6.status == "COMPLETED"
+        cond.approve("JOB-1", run.pending_approval_id, "APPROVE", "Priya Raman")
+        assert statuses(cond)["GATE-S7"] == "COMPLETED"
 
-        # 8. Complete final transmission step
-        conductor.execute_all(auto_approve_tier3=True)
-        step_7 = plan.get_step("STEP-007")
-        assert step_7.status == "COMPLETED"
-        assert len(conductor.idempotency_ledger) >= 1
+        # 8. The Tier 3 step runs once
+        assert cond.run_until_blocked("JOB-1").job_status == "COMPLETED"
+        assert statuses(cond)["S7"] == "COMPLETED"
+        assert q(isolated_db, "SELECT COUNT(*) FROM idempotency_ledger")[0][0] >= 1
+        assert q(isolated_db, "SELECT COUNT(*) FROM purchase_orders")[0][0] == 1
+
+    def test_mutation_changing_a_price_in_the_data_changes_every_output(self, tmp_path, monkeypatch):
+        """Checklist 1.2 acceptance test: change one price in a COPY of the project and every output follows it."""
+        import shutil
+        shutil.copytree(ALPHA.root, tmp_path / "project-alpha")
+        bids_file = tmp_path / "project-alpha" / "bids" / "bids_26_24_19_switchgear.json"
+        data = json.loads(bids_file.read_text(encoding="utf-8"))
+        winner = next(b for b in data["bids"] if b["bid_id"] == BID_FULLY_COMPLIANT)
+        old_price = winner["base_equipment_price_usd"]["value"]
+        new_price = 399000.0
+        winner["base_equipment_price_usd"]["value"] = new_price
+        # keep the cited page text consistent with the changed number
+        quote_old = winner["base_equipment_price_usd"]["source"]["quote"]
+        quote_new = quote_old.replace(f"${old_price:,.2f}", f"${new_price:,.2f}")
+        assert quote_old != quote_new
+        winner["base_equipment_price_usd"]["source"]["quote"] = quote_new
+        for page in winner["proposal_pages"]:
+            page["text"] = page["text"].replace(quote_old, quote_new)
+        bids_file.write_text(json.dumps(data, indent=2), encoding="utf-8")
+        monkeypatch.setenv("AMBER_PROJECTS_DIR", str(tmp_path))
+
+        db = str(tmp_path / "mutation.db")
+        cond = make_job(db, PROMPT_PROCUREMENT)
+        cond.run_until_blocked("JOB-1")
+
+        bid_out = tool_output(cond, "level_bids")
+        assert next(b for b in bid_out["normalized_bids"] if b["bid_id"] == BID_FULLY_COMPLIANT)["adjusted_total_usd"] == new_price
+        assert tool_output(cond, "select_vendor")["total_approved_amount_usd"] == new_price
+        assert tool_output(cond, "draft_po")["total_amount_usd"] == new_price
+        card = approval_card(db)
+        assert card["total_amount_usd"] == new_price
+        assert card["budget_variance_usd"] == new_price - 425000.0
+        assert "399" in json.dumps(card) and "385000" not in json.dumps(card)
 
 
 class TestScenario3CrashRecoveryAndIdempotencyE2E:
@@ -759,12 +740,9 @@ class TestScenario3CrashRecoveryAndIdempotencyE2E:
         exec_res = service.execute_job(job_id=job_id, auto_approve_tier3=False)
         assert exec_res["status"] == "WAITING_FOR_APPROVAL"
 
-        # Simulate abrupt crash (flush WAL, purge in-memory state)
-        crash_res = service.simulate_crash(job_id=job_id)
-        assert crash_res["crashed"] is True
-        assert crash_res["in_memory_state_purged"] is True
-
-        # Rehydrate from SQLite WAL
+        # A restarted process has no memory of the first one (the real kill-and-restart is tests/test_crash_restart.py)
+        del service
+        service = AmberService(db_path=isolated_db, force_offline=True)
         rec_res = service.recover_job(job_id=job_id)
         assert rec_res["recovered"] is True
         assert rec_res["status"] == "WAITING_FOR_APPROVAL"
@@ -800,17 +778,17 @@ class TestScenario4FastMCPToolInvocationsE2E:
         assert s_res["data"]["scanned_count"] > 0
 
         # 3. amber_audit_spec
-        a_res = amber_audit_spec(vendor_key="EATON")
+        a_res = amber_audit_spec(bid_id=BID_LOW_PRICE_UNSAFE)
         assert a_res["success"] is True
         assert a_res["data"]["overall_compliant"] is False
 
         # 4. amber_level_bids
-        b_res = amber_level_bids(budget_usd=600000.0)
+        b_res = amber_level_bids()
         assert b_res["success"] is True
-        assert b_res["data"]["best_value_vendor"] == "Schneider Electric"
+        assert b_res["data"]["best_value_vendor"] == BIDS[BID_FULLY_COMPLIANT]["vendor_name"]
 
         # 5. amber_forecast_schedule
-        f_res = amber_forecast_schedule(cpm_activity_id="ACT-ELEC-402")
+        f_res = amber_forecast_schedule()
         assert f_res["success"] is True
         assert len(f_res["data"]["vendor_evaluations"]) == 3
 

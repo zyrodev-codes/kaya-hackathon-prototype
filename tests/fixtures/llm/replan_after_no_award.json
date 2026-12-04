@@ -1,0 +1,24 @@
+{
+  "goal_summary": "No bid can be awarded within the budget; record a re-bid task for the project manager instead of ordering",
+  "assumptions": [],
+  "missing_context": [],
+  "steps": [
+    {
+      "step_id": "S8",
+      "title": "Create a re-bid follow-up task",
+      "tool": "create_followup_task",
+      "inputs": {
+        "title": "Re-bid switchgear package",
+        "description": "No compliant bid fits the budget and schedule; decide on a re-bid or a budget change.",
+        "owner_role": "Project Manager",
+        "related_ids": [
+          "PKG-26-24-19"
+        ]
+      },
+      "depends_on": [
+        "S5"
+      ],
+      "why": "A person has to decide how to resolve the shortfall; make that visible as a task."
+    }
+  ]
+}

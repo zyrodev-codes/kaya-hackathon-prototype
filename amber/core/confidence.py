@@ -28,10 +28,10 @@ class ConfidenceThreshold(str, Enum):
 
 
 def calculate_composite_confidence(
-    grounding_ratio: float = 1.0,
-    specialist_consensus: float = 1.0,
-    parameter_verification_ratio: float = 1.0,
-    ambiguity_penalty: float = 0.0,
+    grounding_ratio: float,
+    specialist_consensus: float,
+    parameter_verification_ratio: float,
+    ambiguity_penalty: float,
     action_tier: int = 1,
 ) -> ConfidenceBreakdown:
     """Calculate mathematically grounded confidence score and operational threshold.

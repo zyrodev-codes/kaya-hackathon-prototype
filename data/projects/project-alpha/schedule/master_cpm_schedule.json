@@ -1,0 +1,280 @@
+{
+  "project_id": "project-alpha",
+  "schedule_title": "Project Alpha Master CPM Schedule - Rev 4",
+  "data_date": "2027-02-01",
+  "calendar_type": "7-day continuous / standard workweek",
+  "project_start_date": "2027-02-01",
+  "must_finish_by_date": "2027-11-30",
+  "target_finish_date": "2027-10-29",
+  "activities": [
+    {
+      "activity_id": "ACT-100",
+      "activity_name": "Project Phase 2 Notice to Proceed",
+      "wbs_code": "1.1",
+      "duration_days": 0,
+      "predecessors": [],
+      "successors": [
+        "ACT-110",
+        "ACT-300"
+      ],
+      "early_start": "2027-02-01",
+      "early_finish": "2027-02-01",
+      "late_start": "2027-02-09",
+      "late_finish": "2027-02-09",
+      "total_float": 8,
+      "is_critical": true
+    },
+    {
+      "activity_id": "ACT-110",
+      "activity_name": "Finalize Switchgear Specification & Equalize Vendor Bids",
+      "wbs_code": "1.2.1",
+      "duration_days": 14,
+      "predecessors": [
+        "ACT-100"
+      ],
+      "successors": [
+        "ACT-120"
+      ],
+      "early_start": "2027-02-01",
+      "early_finish": "2027-02-15",
+      "late_start": "2027-02-09",
+      "late_finish": "2027-02-23",
+      "total_float": 8,
+      "is_critical": true
+    },
+    {
+      "activity_id": "ACT-120",
+      "activity_name": "Issue Switchgear Purchase Order (PO-26-01)",
+      "wbs_code": "1.2.2",
+      "duration_days": 7,
+      "predecessors": [
+        "ACT-110"
+      ],
+      "successors": [
+        "ACT-130"
+      ],
+      "early_start": "2027-02-15",
+      "early_finish": "2027-02-22",
+      "late_start": "2027-02-23",
+      "late_finish": "2027-03-02",
+      "total_float": 8,
+      "is_critical": true
+    },
+    {
+      "activity_id": "ACT-130",
+      "activity_name": "Vendor Switchgear Shop Drawings & Engineering Submittal",
+      "wbs_code": "1.2.3",
+      "duration_days": 14,
+      "predecessors": [
+        "ACT-120"
+      ],
+      "successors": [
+        "ACT-140"
+      ],
+      "early_start": "2027-02-22",
+      "early_finish": "2027-03-08",
+      "late_start": "2027-03-02",
+      "late_finish": "2027-03-16",
+      "total_float": 8,
+      "is_critical": true
+    },
+    {
+      "activity_id": "ACT-140",
+      "activity_name": "Engineer of Record (EOR) Submittal Review & Approval",
+      "wbs_code": "1.2.4",
+      "duration_days": 14,
+      "predecessors": [
+        "ACT-130"
+      ],
+      "successors": [
+        "ACT-200"
+      ],
+      "early_start": "2027-03-08",
+      "early_finish": "2027-03-22",
+      "late_start": "2027-03-16",
+      "late_finish": "2027-03-30",
+      "total_float": 8,
+      "is_critical": true
+    },
+    {
+      "activity_id": "ACT-200",
+      "activity_name": "Switchgear Factory Fabrication & Assembly (Baseline: Northgate 20 Wks)",
+      "wbs_code": "2.1.1",
+      "duration_days": 140,
+      "predecessors": [
+        "ACT-140"
+      ],
+      "successors": [
+        "ACT-210"
+      ],
+      "early_start": "2027-03-22",
+      "early_finish": "2027-08-09",
+      "late_start": "2027-03-30",
+      "late_finish": "2027-08-17",
+      "total_float": 8,
+      "is_critical": true
+    },
+    {
+      "activity_id": "ACT-210",
+      "activity_name": "Switchgear Transit & Jobsite Offload",
+      "wbs_code": "2.1.2",
+      "duration_days": 5,
+      "predecessors": [
+        "ACT-200"
+      ],
+      "successors": [
+        "ACT-400"
+      ],
+      "early_start": "2027-08-09",
+      "early_finish": "2027-08-14",
+      "late_start": "2027-08-17",
+      "late_finish": "2027-08-22",
+      "total_float": 8,
+      "is_critical": true
+    },
+    {
+      "activity_id": "ACT-300",
+      "activity_name": "Construct Outdoor Concrete Equipment Pad",
+      "wbs_code": "3.1.1",
+      "duration_days": 21,
+      "predecessors": [
+        "ACT-100"
+      ],
+      "successors": [
+        "ACT-310"
+      ],
+      "early_start": "2027-02-01",
+      "early_finish": "2027-02-22",
+      "late_start": "2027-06-27",
+      "late_finish": "2027-07-18",
+      "total_float": 146,
+      "is_critical": false
+    },
+    {
+      "activity_id": "ACT-310",
+      "activity_name": "Electrical Room Conduits, Ductbank & Grounding Grid",
+      "wbs_code": "3.1.2",
+      "duration_days": 35,
+      "predecessors": [
+        "ACT-300"
+      ],
+      "successors": [
+        "ACT-400"
+      ],
+      "early_start": "2027-02-22",
+      "early_finish": "2027-03-29",
+      "late_start": "2027-07-18",
+      "late_finish": "2027-08-22",
+      "total_float": 146,
+      "is_critical": false
+    },
+    {
+      "activity_id": "ACT-400",
+      "activity_name": "Rig, Set & Bolt Down Switchgear on Housekeeping Pad",
+      "wbs_code": "4.1.1",
+      "duration_days": 7,
+      "predecessors": [
+        "ACT-210",
+        "ACT-310"
+      ],
+      "successors": [
+        "ACT-410"
+      ],
+      "early_start": "2027-08-14",
+      "early_finish": "2027-08-21",
+      "late_start": "2027-08-22",
+      "late_finish": "2027-08-29",
+      "total_float": 8,
+      "is_critical": true
+    },
+    {
+      "activity_id": "ACT-410",
+      "activity_name": "Pull & Terminate Primary & Feeder MV/LV Cables",
+      "wbs_code": "4.1.2",
+      "duration_days": 21,
+      "predecessors": [
+        "ACT-400"
+      ],
+      "successors": [
+        "ACT-420"
+      ],
+      "early_start": "2027-08-21",
+      "early_finish": "2027-09-11",
+      "late_start": "2027-08-29",
+      "late_finish": "2027-09-19",
+      "total_float": 8,
+      "is_critical": true
+    },
+    {
+      "activity_id": "ACT-420",
+      "activity_name": "NETA ATS Electrical Field Acceptance Testing & Relay Injection",
+      "wbs_code": "4.1.3",
+      "duration_days": 7,
+      "predecessors": [
+        "ACT-410"
+      ],
+      "successors": [
+        "ACT-500"
+      ],
+      "early_start": "2027-09-11",
+      "early_finish": "2027-09-18",
+      "late_start": "2027-09-19",
+      "late_finish": "2027-09-26",
+      "total_float": 8,
+      "is_critical": true
+    },
+    {
+      "activity_id": "ACT-500",
+      "activity_name": "Utility Transformer Tie-In & Main Switchgear Energization",
+      "wbs_code": "5.1.1",
+      "duration_days": 5,
+      "predecessors": [
+        "ACT-420"
+      ],
+      "successors": [
+        "ACT-600"
+      ],
+      "early_start": "2027-09-18",
+      "early_finish": "2027-09-23",
+      "late_start": "2027-09-26",
+      "late_finish": "2027-10-01",
+      "total_float": 8,
+      "is_critical": true
+    },
+    {
+      "activity_id": "ACT-600",
+      "activity_name": "Integrated Building Systems & Life-Safety Commissioning (IST)",
+      "wbs_code": "6.1.1",
+      "duration_days": 28,
+      "predecessors": [
+        "ACT-500"
+      ],
+      "successors": [
+        "ACT-700"
+      ],
+      "early_start": "2027-09-23",
+      "early_finish": "2027-10-21",
+      "late_start": "2027-10-01",
+      "late_finish": "2027-10-29",
+      "total_float": 8,
+      "is_critical": true
+    },
+    {
+      "activity_id": "ACT-700",
+      "activity_name": "Substantial Completion & Commercial Operation Date (COD)",
+      "wbs_code": "7.1.1",
+      "duration_days": 0,
+      "predecessors": [
+        "ACT-600"
+      ],
+      "successors": [],
+      "early_start": "2027-10-21",
+      "early_finish": "2027-10-21",
+      "late_start": "2027-10-29",
+      "late_finish": "2027-10-29",
+      "total_float": 8,
+      "is_critical": true
+    }
+  ],
+  "notice": "SYNTHETIC SAMPLE DATA written for the Kaya hackathon. See DATA_SOURCES.md."
+}

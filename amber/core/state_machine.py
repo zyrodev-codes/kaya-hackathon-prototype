@@ -13,7 +13,7 @@ import json
 import logging
 import os
 import sqlite3
-from typing import Any, Dict, List, Optional, Tuple
+from typing import Any, Callable, Dict, List, Optional, Tuple
 
 from amber.core.db import get_db_connection, transaction_context
 from amber.core.models import (
@@ -30,6 +30,7 @@ from amber.core.models import (
 logger = logging.getLogger("amber.core.state_machine")
 
 HMAC_SECRET = os.getenv("AMBER_HMAC_SECRET", "amber-construction-hmac-master-key-2027")
+MAX_CRASH_RECOVERIES = 3     # a step that was interrupted by a crash this many times is not started again (it may be what kills the process)
 
 
 class StateMachineError(Exception):
@@ -62,6 +63,7 @@ class JobStateMachine:
         job_id: str,
         prompt: str,
         virtual_clock_date: str = "2027-02-01T08:00:00Z",
+        project_id: str = "project-alpha",
     ) -> Job:
         """Initialize a new job record in SQLite with status 'PLANNING'."""
         conn = self._get_conn()
@@ -72,11 +74,11 @@ class JobStateMachine:
                 cursor.execute(
                     """
                     INSERT INTO jobs (
-                        job_id, job_prompt, current_phase, status, virtual_clock_date,
+                        job_id, project_id, job_prompt, current_phase, status, virtual_clock_date,
                         total_tokens_consumed, total_cost_usd, created_at, updated_at
-                    ) VALUES (?, ?, 'INGESTION', 'PLANNING', ?, 0, 0.0, ?, ?)
+                    ) VALUES (?, ?, ?, 'INGESTION', 'PLANNING', ?, 0, 0.0, ?, ?)
                     """,
-                    (job_id, prompt, virtual_clock_date, now_iso, now_iso),
+                    (job_id, project_id, prompt, virtual_clock_date, now_iso, now_iso),
                 )
                 # Audit log
                 cursor.execute(
@@ -91,6 +93,7 @@ class JobStateMachine:
             return Job(
                 job_id=job_id,
                 job_prompt=prompt,
+                project_id=project_id,
                 current_phase="INGESTION",
                 status="PLANNING",
                 virtual_clock_date=virtual_clock_date,
@@ -115,9 +118,12 @@ class JobStateMachine:
             return Job(
                 job_id=row["job_id"],
                 job_prompt=row["job_prompt"],
+                project_id=row["project_id"],
                 current_phase=row["current_phase"],
                 status=row["status"],
                 virtual_clock_date=row["virtual_clock_date"],
+                plan_version=row["plan_version"],
+                replan_count=row["replan_count"],
                 total_tokens_consumed=row["total_tokens_consumed"],
                 total_cost_usd=row["total_cost_usd"],
                 created_at=row["created_at"],
@@ -136,11 +142,23 @@ class JobStateMachine:
                 for step in steps:
                     cursor.execute(
                         """
-                        INSERT OR REPLACE INTO plan_steps (
+                        INSERT INTO plan_steps (
                             step_id, job_id, step_index, title, description,
-                            assigned_specialist, status, dependencies_json, output_json,
-                            confidence_score, retry_count, created_at
-                        ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+                            assigned_specialist, tool_name, status, dependencies_json,
+                            inputs_json, output_json, confidence_score, retry_count, created_at
+                        ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+                        ON CONFLICT(job_id, step_id) DO UPDATE SET
+                            step_index = excluded.step_index,
+                            title = excluded.title,
+                            description = excluded.description,
+                            assigned_specialist = excluded.assigned_specialist,
+                            tool_name = excluded.tool_name,
+                            status = excluded.status,
+                            dependencies_json = excluded.dependencies_json,
+                            inputs_json = excluded.inputs_json,
+                            output_json = excluded.output_json,
+                            confidence_score = excluded.confidence_score,
+                            retry_count = excluded.retry_count
                         """,
                         (
                             step.step_id,
@@ -149,8 +167,10 @@ class JobStateMachine:
                             step.title,
                             step.description,
                             step.assigned_specialist,
+                            step.tool_name,
                             step.status,
                             step.dependencies_json,
+                            step.inputs_json,
                             step.output_json,
                             step.confidence_score,
                             step.retry_count,
@@ -186,12 +206,16 @@ class JobStateMachine:
                     title=r["title"],
                     description=r["description"],
                     assigned_specialist=r["assigned_specialist"],
+                    tool_name=r["tool_name"],
                     status=r["status"],
                     dependencies_json=r["dependencies_json"],
+                    inputs_json=r["inputs_json"],
                     output_json=r["output_json"],
                     confidence_score=r["confidence_score"],
                     error_message=r["error_message"],
                     retry_count=r["retry_count"],
+                    duration_ms=r["duration_ms"],
+                    started_at=r["started_at"],
                     created_at=r["created_at"],
                     completed_at=r["completed_at"],
                 )
@@ -212,11 +236,16 @@ class JobStateMachine:
         specialist_name: str,
         output_payload: Dict[str, Any],
         citations: List[Dict[str, Any]],
-        confidence_score: float,
-        duration_ms: int = 100,
+        confidence_score: Optional[float],
+        duration_ms: Optional[int] = None,
         tokens_consumed: int = 0,
         cost_usd: float = 0.0,
         next_phase: Optional[str] = None,
+        tool_name: Optional[str] = None,
+        input_payload: Optional[Dict[str, Any]] = None,
+        model_id: Optional[str] = None,
+        input_tokens: int = 0,
+        output_tokens: int = 0,
     ) -> None:
         """Atomically commit step completion, specialist execution trace, and audit log."""
         conn = self._get_conn()
@@ -225,7 +254,8 @@ class JobStateMachine:
             now_iso = current_iso_time()
             out_json = json.dumps(output_payload)
             cit_json = json.dumps(citations)
-            exec_id = f"EXEC-{step_id}-{hashlib.sha256(out_json.encode('utf-8')).hexdigest()[:8]}"
+            in_json = json.dumps(input_payload if input_payload is not None else {})
+            exec_id = f"EXEC-{job_id}-{step_id}-{hashlib.sha256((in_json + out_json + now_iso).encode('utf-8')).hexdigest()[:8]}"
 
             with transaction_context(conn) as cursor:
                 # 1. Update plan step
@@ -235,28 +265,37 @@ class JobStateMachine:
                     SET status = 'COMPLETED',
                         output_json = ?,
                         confidence_score = ?,
+                        duration_ms = ?,
                         completed_at = ?
-                    WHERE step_id = ?
+                    WHERE job_id = ? AND step_id = ?
                     """,
-                    (out_json, confidence_score, now_iso, step_id),
+                    (out_json, confidence_score, duration_ms, now_iso, job_id, step_id),
                 )
 
                 # 2. Insert execution trace
                 cursor.execute(
                     """
                     INSERT INTO specialist_executions (
-                        execution_id, step_id, specialist_name, input_payload,
-                        output_payload, citations_json, confidence_score, duration_ms, created_at
-                    ) VALUES (?, ?, ?, '{}', ?, ?, ?, ?, ?)
+                        execution_id, job_id, step_id, specialist_name, tool_name, input_payload,
+                        output_payload, citations_json, confidence_score, duration_ms,
+                        model_id, input_tokens, output_tokens, cost_usd, created_at
+                    ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
                     """,
                     (
                         exec_id,
+                        job_id,
                         step_id,
                         specialist_name,
+                        tool_name,
+                        in_json,
                         out_json,
                         cit_json,
                         confidence_score,
                         duration_ms,
+                        model_id,
+                        input_tokens,
+                        output_tokens,
+                        cost_usd,
                         now_iso,
                     ),
                 )
@@ -322,7 +361,10 @@ class JobStateMachine:
         close_after = self._external_conn is None
         try:
             with transaction_context(conn) as cursor:
-                cursor.execute("SELECT retry_count FROM plan_steps WHERE step_id = ?", (step_id,))
+                cursor.execute(
+                    "SELECT retry_count FROM plan_steps WHERE job_id = ? AND step_id = ?",
+                    (job_id, step_id),
+                )
                 row = cursor.fetchone()
                 retries = (row["retry_count"] if row else 0) + 1
 
@@ -332,9 +374,9 @@ class JobStateMachine:
                         """
                         UPDATE plan_steps
                         SET status = 'PENDING', retry_count = ?, error_message = ?
-                        WHERE step_id = ?
+                        WHERE job_id = ? AND step_id = ?
                         """,
-                        (retries, error_message, step_id),
+                        (retries, error_message, job_id, step_id),
                     )
                     return True  # Can retry
                 else:
@@ -343,9 +385,9 @@ class JobStateMachine:
                         """
                         UPDATE plan_steps
                         SET status = 'FAILED', retry_count = ?, error_message = ?
-                        WHERE step_id = ?
+                        WHERE job_id = ? AND step_id = ?
                         """,
-                        (retries, error_message, step_id),
+                        (retries, error_message, job_id, step_id),
                     )
                     cursor.execute(
                         "UPDATE jobs SET status = 'FAILED', updated_at = ? WHERE job_id = ?",
@@ -386,8 +428,8 @@ class JobStateMachine:
             with transaction_context(conn) as cursor:
                 # 1. Block step
                 cursor.execute(
-                    "UPDATE plan_steps SET status = 'BLOCKED' WHERE step_id = ?",
-                    (step_id,),
+                    "UPDATE plan_steps SET status = 'WAITING_APPROVAL' WHERE job_id = ? AND step_id = ?",
+                    (job_id, step_id),
                 )
                 # 2. Block job
                 cursor.execute(
@@ -444,8 +486,15 @@ class JobStateMachine:
         user_id: str,
         decision_reason: str,
         modified_payload: Optional[Dict[str, Any]] = None,
+        apply_to_steps: bool = True,
+        on_resolved: Optional[Callable[[sqlite3.Cursor], None]] = None,
     ) -> HumanApprovalRequest:
-        """Process user decision on staged approval gate."""
+        """Process user decision on staged approval gate.
+
+        By default the step and job rows are updated here (legacy behaviour: a rejection completes the job). The Conductor passes
+        `apply_to_steps=False` and an `on_resolved(cursor)` callback that updates the steps itself; the callback runs inside the SAME transaction as
+        the approval record, so the decision and its effect on the plan are stored together or not at all.
+        """
         conn = self._get_conn()
         close_after = self._external_conn is None
         try:
@@ -478,11 +527,13 @@ class JobStateMachine:
                     (new_status, user_id, decision_reason, now_iso, approval_id),
                 )
 
-                if new_status in ("APPROVED", "MODIFIED"):
+                if not apply_to_steps:
+                    pass
+                elif new_status in ("APPROVED", "MODIFIED"):
                     # Unblock step and job
                     cur.execute(
-                        "UPDATE plan_steps SET status = 'RUNNING' WHERE step_id = ?",
-                        (step_id,),
+                        "UPDATE plan_steps SET status = 'RUNNING' WHERE job_id = ? AND step_id = ?",
+                        (job_id, step_id),
                     )
                     cur.execute(
                         "UPDATE jobs SET status = 'EXECUTING', updated_at = ? WHERE job_id = ?",
@@ -491,8 +542,8 @@ class JobStateMachine:
                 else:
                     # Rejected: fail or skip step
                     cur.execute(
-                        "UPDATE plan_steps SET status = 'SKIPPED', error_message = ? WHERE step_id = ?",
-                        (f"Rejected by {user_id}: {decision_reason}", step_id),
+                        "UPDATE plan_steps SET status = 'SKIPPED', error_message = ? WHERE job_id = ? AND step_id = ?",
+                        (f"Rejected by {user_id}: {decision_reason}", job_id, step_id),
                     )
                     cur.execute(
                         "UPDATE jobs SET status = 'COMPLETED', updated_at = ? WHERE job_id = ?",
@@ -504,10 +555,11 @@ class JobStateMachine:
                     """
                     INSERT INTO action_audit_log (
                         job_id, event_type, action_tier, actor_type, actor_id, event_data, virtual_date, created_at
-                    ) VALUES (?, 'APPROVAL_DECIDED', 3, 'HUMAN_USER', ?, ?, ?, ?)
+                    ) VALUES (?, ?, 3, 'HUMAN_USER', ?, ?, ?, ?)
                     """,
                     (
                         job_id,
+                        "APPROVAL_REJECTED" if new_status == "REJECTED" else "APPROVAL_GRANTED",
                         user_id,
                         json.dumps({
                             "approval_id": approval_id,
@@ -518,6 +570,8 @@ class JobStateMachine:
                         now_iso,
                     ),
                 )
+                if on_resolved is not None:
+                    on_resolved(cur)
 
             return HumanApprovalRequest(
                 approval_id=approval_id,
@@ -553,7 +607,7 @@ class JobStateMachine:
                 """
                 SELECT job_id, job_prompt, current_phase, status, virtual_clock_date
                 FROM jobs
-                WHERE status IN ('EXECUTING', 'WAITING_FOR_APPROVAL', 'PLANNING')
+                WHERE status IN ('EXECUTING', 'WAITING_FOR_APPROVAL', 'WAITING_HUMAN', 'WAITING_EVENT', 'PLANNING')
                 """
             )
             active_jobs = cursor.fetchall()
@@ -584,18 +638,30 @@ class JobStateMachine:
                 )
                 dangling_actions = cursor.fetchall()
 
-                # Rollback dangling actions to prevent deadlocks
+                # Tier 3 actions left IN_PROGRESS are NOT touched here: when their step runs again the executor (amber/tools/executor.py)
+                # looks for the side effect and either marks the action done or takes the claim over. Marking them FAILED here would
+                # throw away the evidence that the action may already have happened.
+                interrupted: List[Dict[str, Any]] = []
                 with transaction_context(conn) as cur:
-                    for d in dangling_actions:
+                    # A step left RUNNING was interrupted: it runs again, and the interruption is counted and logged.
+                    for s in cur.execute(
+                        "SELECT step_id, tool_name, retry_count, started_at FROM plan_steps WHERE job_id = ? AND status = 'RUNNING'", (jid,)
+                    ).fetchall():
+                        attempts = (s["retry_count"] or 0) + 1
+                        gave_up = attempts > MAX_CRASH_RECOVERIES
                         cur.execute(
-                            "UPDATE idempotency_ledger SET status = 'FAILED' WHERE idempotency_key = ?",
-                            (d["idempotency_key"],),
+                            "UPDATE plan_steps SET status = ?, retry_count = ?, error_message = ? WHERE job_id = ? AND step_id = ?",
+                            ("FAILED" if gave_up else "PENDING", attempts,
+                             (f"interrupted by a crash {attempts} times; not run again" if gave_up else f"interrupted by a crash (attempt {attempts}); runs again"),
+                             jid, s["step_id"]),
                         )
-                    # Reset any step that was left 'RUNNING' back to 'PENDING'
-                    cur.execute(
-                        "UPDATE plan_steps SET status = 'PENDING' WHERE job_id = ? AND status = 'RUNNING'",
-                        (jid,),
-                    )
+                        cur.execute(
+                            "INSERT INTO action_audit_log (job_id, event_type, action_tier, actor_type, actor_id, event_data, virtual_date, created_at) "
+                            "VALUES (?, 'RECOVERED_AFTER_CRASH', 1, 'SYSTEM', 'RECOVERY', ?, ?, ?)",
+                            (jid, json.dumps({"step_id": s["step_id"], "tool": s["tool_name"], "attempt": attempts, "started_at": s["started_at"],
+                                              "outcome": "marked FAILED" if gave_up else "set back to PENDING"}), j["virtual_clock_date"], current_iso_time()),
+                        )
+                        interrupted.append({"step_id": s["step_id"], "tool": s["tool_name"], "attempt": attempts, "gave_up": gave_up})
 
                 rehydrated.append({
                     "job_id": jid,
@@ -604,9 +670,10 @@ class JobStateMachine:
                     "status": j["status"],
                     "virtual_clock": j["virtual_clock_date"],
                     "steps_count": len(steps),
-                    "dangling_actions_recovered": len(dangling_actions),
+                    "dangling_actions_recovered": len(dangling_actions),   # Tier 3 actions left IN_PROGRESS, reconciled when their step runs again
+                    "interrupted_steps": interrupted,
                 })
-                logger.info(f"Rehydrated job {jid} ({len(steps)} steps, {len(dangling_actions)} rolled back)")
+                logger.info(f"Rehydrated job {jid} ({len(steps)} steps, {len(interrupted)} interrupted, {len(dangling_actions)} actions to reconcile)")
 
             cursor.close()
             return rehydrated

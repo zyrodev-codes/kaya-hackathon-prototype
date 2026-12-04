@@ -471,13 +471,14 @@ All benchmark files reside in `data/benchmark_data/`:
 * Computes a SHA-256 snippet hash for every extracted engineering claim.
 * If a specialist extracts a parameter not verifiable in the source text, it is tagged `UNVERIFIED_IN_CONTEXT` with a confidence deduction.
 
-#### 5. Confidence Engine (`amber/core/confidence.py`)
-* Calculates a calibrated four-factor confidence score for every step:
+#### 5. Confidence (`amber/specialists/confidence.py`)
+* Every step gets a four-factor score, measured from what the step actually did (no constants):
   $$\text{Score} = 0.40 G + 0.30 S + 0.20 V - 0.10 P$$
-  * $G$: Verbatim text grounding score (0.0 to 1.0).
-  * $S$: Specification compliance match (0.0 to 1.0).
-  * $V$: Vendor data completeness (0.0 to 1.0).
-  * $P$: Penalty factor for ungrounded assertions or missing lead times.
+  * $G$ grounding: verified citations ÷ citations in the output. The conductor re-checks every quote against the project documents, so one tampered quote lowers $G$.
+  * $S$ consensus: mean of the independent checks that were run (1 = agree, 0.5 = partly, 0 = conflict). The decision step checks the audit, the schedule and the cost analyst against each other and lists any disagreement a rule resolved.
+  * $V$ verification: required values found ÷ required values (for example 11 of 12 specification requirements stated by the bid).
+  * $P$ penalty: scope gaps, ambiguities, unstated or unverified values ÷ the items they could apply to.
+* The raw counts behind each factor are stored in `confidence_breakdown.signals`, so a reader can see where a number came from. The highest possible score is 0.90.
 * If $\text{Score} < 0.75$, the Conductor escalates the decision for human review.
 
 #### 6. Discrete Event Simulator (`amber/core/simulator.py`)

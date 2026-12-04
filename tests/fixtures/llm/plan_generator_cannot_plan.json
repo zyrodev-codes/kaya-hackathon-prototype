@@ -1,0 +1,16 @@
+{
+  "cannot_plan": true,
+  "reason": "Project Alpha has no generator package, bids or specification.",
+  "missing_context": [
+    {
+      "what": "Generator package documents",
+      "why": "There is nothing to order from.",
+      "question": "Upload the generator specification and bids, or should I draft an RFQ?",
+      "suggested_actions": [
+        "Upload generator bids",
+        "Draft an RFQ"
+      ]
+    }
+  ],
+  "steps": []
+}

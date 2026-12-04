@@ -169,7 +169,7 @@ def test_cpm_engine_baseline():
 
 
 def test_cpm_engine_with_benchmark_schedule():
-    sched_path = Path("data/benchmark_data/master_cpm_schedule.json")
+    sched_path = Path("data/projects/project-alpha/schedule/master_cpm_schedule.json")
     with open(sched_path, "r", encoding="utf-8") as f:
         data = json.load(f)
 
@@ -242,7 +242,7 @@ def test_source_attribution_verification():
 
 def test_source_attribution_with_benchmark_data():
     engine = SourceAttributionEngine()
-    spec_id = engine.load_benchmark_spec("data/benchmark_data/spec_26_24_19_switchgear.json")
+    spec_id = engine.load_benchmark_spec("data/projects/project-alpha/specs/spec_26_24_19_switchgear.json")
     assert spec_id == "DOC-CSI-262419-REV2"
 
     cit = CitationRecord.create(
@@ -448,14 +448,18 @@ def test_crash_recovery_rehydration(memory_db):
     assert recovered[0]["job_id"] == "job-crash-001"
     assert recovered[0]["dangling_actions_recovered"] == 1
 
-    # Verify that dangling action was rolled back to FAILED
+    # The dangling action is reported and LEFT IN_PROGRESS: when its step runs again the Tier 3 executor looks for the side effect and
+    # either marks the action done or takes the claim over (4.5 / 4.6); marking it FAILED here would throw that evidence away.
     cur = memory_db.cursor()
     cur.execute("SELECT status FROM idempotency_ledger WHERE idempotency_key = 'key-dangling-01'")
-    assert cur.fetchone()["status"] == "FAILED"
+    assert cur.fetchone()["status"] == "IN_PROGRESS"
 
     # Verify that in-flight step was reset to PENDING
-    cur.execute("SELECT status FROM plan_steps WHERE step_id = 'step-crash-1'")
-    assert cur.fetchone()["status"] == "PENDING"
+    cur.execute("SELECT status, retry_count FROM plan_steps WHERE step_id = 'step-crash-1'")
+    step_row = cur.fetchone()
+    assert step_row["status"] == "PENDING" and step_row["retry_count"] == 1, "the interruption is counted"
+    cur.execute("SELECT COUNT(*) FROM action_audit_log WHERE job_id = 'job-crash-001' AND event_type = 'RECOVERED_AFTER_CRASH'")
+    assert cur.fetchone()[0] == 1, "and written to the audit log"
     cur.close()
 
 
@@ -469,7 +473,7 @@ def test_service_approval_resolution_with_mismatched_job_id(tmp_path):
     # 1. Create a job
     job_info = svc.create_job(
         prompt="Evaluate switchgear vendor proposals, check CSI 26 24 19 spec compliance, level bids, and stage purchase order package.",
-        project_id="core-mismatch-proj",
+        project_id="project-alpha",
     )
     real_job_id = job_info["job_id"]
 

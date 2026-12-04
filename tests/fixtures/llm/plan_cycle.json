@@ -1,0 +1,25 @@
+{
+  "goal_summary": "x",
+  "steps": [
+    {
+      "step_id": "S1",
+      "title": "a",
+      "tool": "read_schedule",
+      "inputs": {},
+      "depends_on": [
+        "S2"
+      ],
+      "why": "a"
+    },
+    {
+      "step_id": "S2",
+      "title": "b",
+      "tool": "read_mailbox",
+      "inputs": {},
+      "depends_on": [
+        "S1"
+      ],
+      "why": "b"
+    }
+  ]
+}
