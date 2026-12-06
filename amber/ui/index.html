@@ -1,853 +1,116 @@
-<!DOCTYPE html>
-<html lang="en" data-theme="dark">
+<!doctype html>
+<html lang="en">
 <head>
-  <meta charset="UTF-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=5.0">
-  <title>Amber Computer — Mission Control | Track 01: Amber General Intelligence</title>
-  <meta name="description" content="Amber Computer: Long-horizon autonomous construction engineering workstation with execution DAG, transparent agent thought streams, and grounded document citations.">
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Amber — construction procurement agent</title>
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;500;600;700&display=swap" rel="stylesheet">
-  <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='%23D97706'><rect width='24' height='24' rx='4'/><text x='50%25' y='55%25' dominant-baseline='middle' text-anchor='middle' fill='white' font-weight='800' font-family='sans-serif' font-size='14'>A</text></svg>">
-  <link rel="stylesheet" href="style.css">
+  <link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@500;600;700;800&family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500&family=Source+Serif+4:opsz,wght@8..60,400;8..60,600&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="/amber.css">
 </head>
-<body class="production-mode">
-  <div id="app-root">
-
-    <!-- ====================================================================
-         TOP HEADER BAR (Production Enterprise Grade — Minimalist & Non-Scrolling)
-         ==================================================================== -->
-    <header class="header-bar" role="banner">
-      <!-- Brand & Project Identity -->
-      <div class="brand-section">
-        <a href="#" class="brand-mark" aria-label="Amber Computer Home">
-          <div class="brand-icon-box" aria-hidden="true">A</div>
-          <div class="brand-title">
-            AMBER
-            <span class="brand-tagline">AGI WORKSTATION</span>
-          </div>
-        </a>
-        <div class="project-pill" title="Current Active Project Workspace">
-          <span class="project-dot" aria-hidden="true"></span>
-          <span class="project-name">Project: <strong id="current-project-name">—</strong></span>
-          <select id="project-select" class="project-select" aria-label="Project" title="Switch project"></select>
-        </div>
-      </div>
-
-      <!-- Enterprise Multi-View Navigation Switcher (Minimal Center Tabs) -->
-      <nav class="view-nav-tabs" role="tablist" aria-label="Enterprise Workstation Views">
-        <button class="view-nav-btn active" role="tab" aria-selected="true" data-view-target="workspace" id="view-tab-workspace" title="Active Autonomous Construction Job Hub (Alt+1)">
-          <span>Workspace</span>
-        </button>
-        <button class="view-nav-btn" role="tab" aria-selected="false" data-view-target="documents" id="view-tab-documents" title="Full-Screen Project Documents & Engineering Specs (Alt+2)">
-          <span>Documents</span>
-        </button>
-        <button class="view-nav-btn" role="tab" aria-selected="false" data-view-target="audit" id="view-tab-audit" title="Cryptographic Audit Ledger & Transaction Journal (Alt+3)">
-          <span>Audit Log</span>
-        </button>
-        <button class="view-nav-btn sandbox-nav-tab" role="tab" aria-selected="false" data-view-target="sandbox" id="view-tab-sandbox" title="Evaluator Discrete Time Simulation & Crash Harness (Alt+4)">
-          <span>Sandbox</span>
-        </button>
+<body>
+  <div class="hazard top" aria-hidden="true"></div>
+  <header class="topbar">
+    <div class="wrap topbar-in">
+      <a class="brand" href="#home" aria-label="Amber home">AMBER<span class="brand-dot">.</span></a>
+      <nav class="tabs" aria-label="Sections">
+        <a href="#workspace" data-view="workspace">Workspace</a>
+        <a href="#documents" data-view="documents">Documents</a>
+        <a href="#audit" data-view="audit">Audit log</a>
       </nav>
-
-      <!-- Header Actions: Minimalist Status Dot, Help, Mode & Theme -->
-      <div class="header-actions">
-        <!-- Production System Status Indicator (Minimal Dot + Live) -->
-        <div class="system-status-pill" id="system-status-pill" title="ONLINE • PERSISTENT LEDGER">
-          <span class="status-indicator-dot online" aria-hidden="true"></span>
-          <span class="system-status-text">Live</span>
-        </div>
-
-        <!-- Connect MCP Button -->
-        <button id="btn-mcp-connect" class="sop-btn" title="Connect an AI assistant or client via Model Context Protocol (MCP)" aria-label="Connect MCP Server">
-          <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M10 13a5 5 0 0 0 7.54.54l3-3a5 5 0 0 0-7.07-7.07l-1.72 1.71"/><path d="M14 11a5 5 0 0 0-7.54-.54l-3 3a5 5 0 0 0 7.07 7.07l1.71-1.71"/></svg>
-          <span>Connect MCP</span>
-        </button>
-
-        <!-- Workstation Operating SOP / Help Button -->
-        <button id="btn-sop-toggle" class="sop-btn" title="View Workstation Standard Operating Procedures (SOP)" aria-label="Toggle Workstation Standard Operating Procedures" data-testid="btn-guide-toggle">
-          <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><circle cx="12" cy="12" r="10"/><path d="M9.09 9a3 3 0 0 1 5.83 1c0 2-3 3-3 3"/><line x1="12" x2="12.01" y1="17" y2="17"/></svg>
-          <span>Operating SOP</span>
-        </button>
-
-        <!-- Mode Switch (Header) -->
-        <button id="btn-header-mode-toggle" class="mode-toggle-btn header-mode-toggle" title="Switch between Production Mode and Evaluation Sandbox" aria-label="Toggle Workstation Mode">
-          <span class="mode-icon" id="header-mode-icon" aria-hidden="true">
-            <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect width="16" height="20" x="4" y="2" rx="2" ry="2"/><path d="M9 22v-4h6v4"/></svg>
-          </span>
-          <span id="header-mode-text">Production</span>
-        </button>
-
-        <!-- Dark / Light Theme Toggle -->
-        <button id="btn-theme-toggle" class="icon-btn" title="Toggle Theme" aria-label="Toggle Theme">
-          <svg id="theme-icon-moon" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M12 3a6 6 0 0 0 9 9 9 9 0 1 1-9-9Z"/></svg>
-        </button>
-      </div>
-    </header>
-
-    <!-- ====================================================================
-         EVALUATION SANDBOX BAR (Visible ONLY in Sandbox / Eval Mode)
-         ==================================================================== -->
-    <aside id="sandbox-eval-bar" class="sandbox-eval-bar dev-tools-only" role="region" aria-label="Evaluation Sandbox Controls">
-      <div class="sandbox-left">
-        <span class="sandbox-badge">
-          <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M10 2v7.31"/><path d="M14 9.3V1.99"/><path d="M8.5 2h7"/><path d="M14 9.3a6.5 6.5 0 1 1-4 0"/></svg>
-          SANDBOX / EVALUATION MODE
-        </span>
-        <span class="sandbox-hint">Harness active for evaluator time-travel & ledger crash resilience verification</span>
-      </div>
-
-      <div class="sandbox-right">
-        <!-- Simulation Time Stepper Controls -->
-        <div class="simulation-stepper-group" role="region" aria-label="Virtual Simulation Time Controls">
-          <div class="sim-clock-display" title="Simulated Virtual Calendar Date">
-            <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="var(--amber-primary)" stroke-width="2" aria-hidden="true"><circle cx="12" cy="12" r="10"/><polyline points="12 6 12 12 16 14"/></svg>
-            <span class="sim-day-tag" id="sim-day-badge">DAY 00</span>
-            <span id="sim-virtual-date">2027-02-01</span>
-          </div>
-          <button id="btn-sim-reset" class="step-btn" title="Reset calendar to Day 0 (Feb 1, 2027)" aria-label="Reset virtual calendar to Day 0">
-            <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><polygon points="19 20 9 12 19 4 19 20"/><line x1="5" x2="5" y1="19" y2="5"/></svg>
-            |<
-          </button>
-          <button id="btn-sim-step-1" class="step-btn" title="Advance virtual construction calendar to receive simulated vendor email replies in the Mailbox tab" aria-label="Advance virtual construction calendar by 1 day">
-            +1d
-          </button>
-          <button id="btn-sim-step-3" class="step-btn" title="Advance virtual construction calendar to receive simulated vendor email replies in the Mailbox tab" aria-label="Advance virtual construction calendar by 3 days">
-            +3d
-          </button>
-          <button id="btn-sim-step-7" class="step-btn primary" title="Advance virtual construction calendar to receive simulated vendor email replies in the Mailbox tab" aria-label="Advance virtual construction calendar by 7 days">
-            <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><polygon points="5 4 15 12 5 20 5 4"/><line x1="19" x2="19" y1="5" y2="19"/></svg>
-            +7 Days
-          </button>
-        </div>
-
-        <!-- Crash & Restart Test Button -->
-        <button id="btn-crash-test" class="crash-test-btn" title="Test crash recovery: Wipes memory state to prove jobs restore from verified project ledger with zero duplicate orders" aria-label="Test crash recovery: Wipes memory state to prove jobs restore from verified project ledger with zero duplicate orders">
-          <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><polygon points="13 2 3 14 12 14 11 22 21 10 12 10 13 2"/></svg>
-          Crash & Restart
-        </button>
-        <button id="btn-inject-failure" class="crash-test-btn" style="margin-top: 6px;" title="Sandbox: make the next calls of a step's tool fail. The agent retries 3 times, then asks you what to do (needs the sandbox switch on the server)." aria-label="Inject a tool failure">
-          <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><circle cx="12" cy="12" r="10"/><line x1="12" x2="12" y1="8" y2="12"/><line x1="12" x2="12.01" y1="16" y2="16"/></svg>
-          Inject tool failure
-        </button>
-      </div>
-    </aside>
-
-    <!-- ====================================================================
-         WORKSTATION STANDARD OPERATING PROCEDURES (SOP) DRAWER
-         Closed by default in production; opened via Operating SOP button
-         ==================================================================== -->
-    <div id="testing-guide-banner" class="testing-guide-banner hidden" role="region" aria-label="Workstation Standard Operating Procedures">
-      <div class="testing-guide-header">
-        <div class="testing-guide-title">
-          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="var(--amber-primary)" stroke-width="2" aria-hidden="true"><path d="M2 3h6a4 4 0 0 1 4 4v14a3 3 0 0 0-3-3H2z"/><path d="M22 3h-6a4 4 0 0 0-4 4v14a3 3 0 0 1 3-3h7z"/></svg>
-          <span>Workstation Standard Operating Procedures (SOP) — Autonomous Construction Operations</span>
-        </div>
-        <button id="btn-guide-close" class="guide-close-btn" title="Close Operating SOP" aria-label="Close Operating SOP">&times;</button>
-      </div>
-      <div class="testing-guide-grid">
-        <div class="guide-step-card">
-          <div class="guide-step-num">SOP 01</div>
-          <div class="guide-step-heading">Directive Intake & DAG Planning</div>
-          <p class="guide-step-desc">
-            Submit plain English directives or choose a Quick Workflow. The Conductor orchestrates planning into a verifiable execution DAG with strict step transitions.
-          </p>
-        </div>
-        <div class="guide-step-card">
-          <div class="guide-step-num">SOP 02</div>
-          <div class="guide-step-heading">Spec Auditing & Bid Leveling</div>
-          <p class="guide-step-desc">
-            Autonomous specialists cross-examine CSI specs (Section 26 24 19), calculate schedule float impact (CPM), and level multiple vendor bids with exact verifiable citations.
-          </p>
-        </div>
-        <div class="guide-step-card">
-          <div class="guide-step-num">SOP 03</div>
-          <div class="guide-step-heading">Tier 3 Human Approval Gates</div>
-          <p class="guide-step-desc">
-            Non-reversible actions (purchase orders and e-mails to outside parties) always wait for a named person to approve them. The approval card shows what will be sent, to whom, the amount, the sources and what was rejected.
-          </p>
-        </div>
-        <div class="guide-step-card">
-          <div class="guide-step-num">SOP 04</div>
-          <div class="guide-step-heading">Telemetry, Mailbox & Audit Trail</div>
-          <p class="guide-step-desc">
-            Live agent thoughts stream in real-time. As vendor responses arrive in the Mailbox, transactional integrity is preserved in the verified project ledger.
-          </p>
-        </div>
+      <div class="topbar-right">
+        <label class="sr" for="project">Project</label>
+        <select id="project" class="select"></select>
+        <span id="clock" class="mono muted small"></span>
       </div>
     </div>
+  </header>
 
-    <!-- ====================================================================
-         VIEW 1: WORKSPACE (Default Active Autonomous Construction Hub)
-         ==================================================================== -->
-    <div id="view-workspace" class="view-panel active-view" role="region" aria-label="Workspace View">
-      <!-- WORKSPACE JOB SUMMARY BAR: Operational Status, Confidence & Float -->
-      <div class="workspace-summary-bar">
-        <div class="workspace-summary-left">
-          <div class="workspace-headline">
-            <span class="workspace-badge">AUTONOMOUS SPRINT</span>
-            <span class="workspace-context">480V Switchgear Package &bull; Spec 26 24 19</span>
-          </div>
-        </div>
-        <div class="workspace-summary-right">
-          <!-- Production System Clock / Phase Badge -->
-          <div class="prod-clock-badge" id="prod-clock-badge" title="Production System Clock & Active Project Phase">
-            <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="var(--amber-primary)" stroke-width="2" aria-hidden="true"><circle cx="12" cy="12" r="10"/><polyline points="12 6 12 12 16 14"/></svg>
-            <span class="phase-tag">ACTIVE SPRINT</span>
-            <span id="prod-system-time" class="prod-time-text">Real-Time Calendar</span>
-          </div>
-
-          <!-- Quantitative Confidence Gauge -->
-          <div class="confidence-indicator-pill" id="confidence-pill" title="Confidence of the job (from the step confidences; shown when a job has run)" role="progressbar" aria-valuenow="0" aria-valuemin="0" aria-valuemax="100">
-            <span class="confidence-label" style="font-size: 10px; font-weight: 600; color: var(--text-muted);">CONF:</span>
-            <div class="confidence-meter" aria-hidden="true">
-              <div class="confidence-fill" id="confidence-meter-fill"></div>
-            </div>
-            <span class="confidence-score" id="confidence-score-val">—</span>
-          </div>
-
-          <!-- Critical Path Schedule Risk Indicator -->
-          <div class="schedule-risk-badge" id="schedule-risk-badge" title="Critical Path Schedule Float Margin">
-            <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><circle cx="12" cy="12" r="10"/><line x1="12" x2="12" y1="8" y2="12"/><line x1="12" x2="12.01" y1="16" y2="16"/></svg>
-            <span id="schedule-risk-text">—</span>
-          </div>
-        </div>
-      </div>
-
-      <!-- COMMAND HERO AREA: Conversational Directive Bar & 3 Starter Cards -->
-      <section class="command-hero" aria-label="Job Command Hero">
-        <!-- Conversational Prompt Container -->
-        <form class="prompt-form prompt-hero-box" id="prompt-form" role="search" aria-label="Plain English Job Prompt Form">
-          <span class="prompt-icon" aria-hidden="true">
-            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/></svg>
-          </span>
-          <input 
-            type="text" 
-            id="prompt-input" 
-            class="prompt-input" 
-            placeholder="Ask Amber what you need on the project..." 
-            title="Click to launch the autonomous agent to plan and execute this job"
-            aria-label="Plain English Engineering Prompt"
-          />
-          <button type="submit" id="btn-run-prompt" class="run-prompt-btn" title="Click to launch the autonomous agent to plan and execute this job" aria-label="Click to launch the autonomous agent to plan and execute this job">
-            <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><polygon points="5 3 19 12 5 21 5 3"/></svg>
-            <span>Run Directive</span>
-            <kbd class="shortcut-kbd">↵</kbd>
-          </button>
-        </form>
-
-        <!-- 3 Rich Starter Cards (Zero-Emoji Standard) -->
-        <div class="scenario-presets-group">
-          <div class="preset-label-row">
-            <span class="preset-label">Quick Workflows:</span>
-            <span class="preset-subtext">Click any workflow to load directive and begin autonomous execution:</span>
-          </div>
-          <div class="starter-cards-grid" id="quick-prompts-grid"><!-- example requests for the selected project, supplied by the server --></div>
-        </div>
-
-        <!-- Action Required Pulsing Button (shown if user dismisses modal while approval is pending) -->
-        <button type="button" id="btn-staged-approval-banner" class="staged-approval-badge hidden" title="A person must approve a staged action" aria-label="Review Staged Approval Gate">
-          <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="m21.73 18-8-14a2 2 0 0 0-3.48 0l-8 14A2 2 0 0 0 4 21h16a2 2 0 0 0 1.73-3Z"/><line x1="12" x2="12.01" y1="17" y2="17"/></svg>
-          <span>Action Required: Review Staged Approval</span>
-        </button>
-      </section>
-
-    <!-- ====================================================================
-         BALANCED 2-COLUMN WORKSTATION (Calm Ergonomic Standard v2.0)
-         Left: Execution Journey (42%) | Right: Deliverables Workbench (58%)
-         ==================================================================== -->
-    <main class="workspace-panes" role="main">
-
-      <!-- ------------------------------------------------------------------
-           LEFT COLUMN (42%): Execution Journey (Plan DAG + Reasoning Stream)
-           ------------------------------------------------------------------ -->
-      <div class="column-execution-journey">
-
-        <!-- Top Section: Plan & Execution DAG -->
-        <section class="workstation-pane pane-left" id="pane-left" aria-labelledby="pane-left-title">
-          <div class="pane-header">
-            <div class="pane-title" id="pane-left-title">
-              <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="var(--amber-primary)" stroke-width="2" aria-hidden="true"><path d="M3 3v18h18"/><path d="m19 9-5 5-4-4-3 3"/></svg>
-              Execution Plan & DAG
-              <span class="pane-title-badge" id="dag-progress-badge">5/7 STEPS</span>
-            </div>
-            <div class="pane-actions">
-              <span class="status-indicator-dot" title="DAG Execution Live Engine"></span>
-            </div>
-          </div>
-
-          <div class="pane-content">
-            <div class="dag-container">
-              <div class="dag-header-summary">
-                <span class="dag-status-pill" id="dag-overall-status">NO JOB</span>
-                <span class="dag-time-est" id="dag-time-est">—</span>
-              </div>
-
-              <!-- Questions the agent needs a person to answer (GET /escalations?status=OPEN) -->
-              <div id="needs-input-card"></div>
-              <div id="result-card"></div>
-
-              <!-- Dynamic DAG Step Cards Container -->
-              <div class="dag-steps-list" id="dag-steps-list">
-                <!-- Rendered via app.js -->
-              </div>
-            </div>
-          </div>
-        </section>
-
-        <!-- Bottom Section: Agent Reasoning & Live Activity Stream -->
-        <section class="workstation-pane pane-center" id="pane-center" aria-labelledby="pane-center-title">
-          <div class="pane-header">
-            <div class="pane-title" id="pane-center-title">
-              <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="var(--info-text)" stroke-width="2" aria-hidden="true"><circle cx="12" cy="12" r="10"/><path d="M12 16v-4"/><path d="M12 8h.01"/></svg>
-              Agent Reasoning & Tool Activity
-              <span class="pane-title-badge" id="stream-live-badge">STREAM ACTIVE</span>
-            </div>
-            <div class="pane-actions">
-              <button id="btn-clear-stream" class="filter-btn" title="Clear thought stream log" aria-label="Clear Stream">Clear</button>
-              <button id="btn-jump-latest" class="filter-btn" title="Scroll to latest event" aria-label="Jump to Latest">Latest ↓</button>
-            </div>
-          </div>
-
-          <div class="thought-stream-container">
-            <!-- Specialist Filters -->
-            <div class="stream-filter-bar">
-              <div class="stream-filters" id="specialist-filter-group">
-                <button class="filter-btn active" data-filter="all">All</button>
-                <button class="filter-btn" data-filter="conductor">Conductor</button>
-                <button class="filter-btn" data-filter="spec_inspector">Spec</button>
-                <button class="filter-btn" data-filter="bid_analyst">Bids</button>
-                <button class="filter-btn" data-filter="schedule_cpm">CPM</button>
-                <button class="filter-btn" data-filter="submittal_tracker">Submittals</button>
-              </div>
-              <div style="display: flex; align-items: center; gap: 6px; font-size: 10px; color: var(--text-muted);">
-                <input type="checkbox" id="chk-autoscroll" checked>
-                <label for="chk-autoscroll">Auto-scroll</label>
-              </div>
-            </div>
-
-            <!-- Chronological Thought Stream Feed -->
-            <div class="stream-entries-list" id="stream-entries-list" role="log" aria-live="polite">
-              <!-- Dynamic thought cards rendered via app.js -->
-            </div>
-          </div>
-        </section>
-
-      </div>
-
-      <!-- ------------------------------------------------------------------
-           RIGHT COLUMN (58%): Deliverables & Project Data Workbench
-           ------------------------------------------------------------------ -->
-      <section class="workstation-pane pane-right column-deliverables-workbench" id="pane-right" aria-labelledby="pane-right-title">
-        <div class="pane-header">
-          <div class="pane-title" id="pane-right-title">
-            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="var(--success-text)" stroke-width="2" aria-hidden="true"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/></svg>
-            Artifact & Citation Workbench
-          </div>
-          <div class="pane-actions">
-            <span class="pane-title-badge" id="active-artifact-badge">CSI 26 24 19</span>
-          </div>
-        </div>
-
-        <div class="artifact-workbench-container">
-          <!-- Workbench Tab Bar -->
-          <nav class="workbench-tabs-nav" role="tablist" aria-label="Document Artifact Tabs">
-            <button class="workbench-tab-btn active" role="tab" aria-selected="true" data-tab="tab-submittals" id="tab-btn-submittals">
-              Submittal Log
-              <span class="workbench-tab-badge" id="tab-count-submittals">0</span>
-            </button>
-            <button class="workbench-tab-btn" role="tab" aria-selected="false" data-tab="tab-spec" id="tab-btn-spec">
-              Specification
-              <span class="workbench-tab-badge" id="spec-rev-badge">—</span>
-            </button>
-            <button class="workbench-tab-btn" role="tab" aria-selected="false" data-tab="tab-bids" id="tab-btn-bids">
-              Bid Matrix
-              <span class="workbench-tab-badge" id="bid-count-badge">—</span>
-            </button>
-            <button class="workbench-tab-btn" role="tab" aria-selected="false" data-tab="tab-cpm" id="tab-btn-cpm">
-              CPM Gantt
-              <span class="workbench-tab-badge danger" id="tab-badge-cpm">—</span>
-            </button>
-            <button class="workbench-tab-btn" role="tab" aria-selected="false" data-tab="tab-mailbox" id="tab-btn-mailbox">
-              Mailbox
-              <span class="workbench-tab-badge" id="tab-count-mailbox">0</span>
-            </button>
-          </nav>
-
-          <!-- Tab 1: Submittal Log Data Grid -->
-          <div class="workbench-tab-content" id="tab-submittals" role="tabpanel" aria-labelledby="tab-btn-submittals">
-            <div class="submittal-grid-wrapper">
-              <div class="grid-filter-toolbar">
-                <div class="search-input-box">
-                  <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><circle cx="11" cy="11" r="8"/><path d="m21 21-4.3-4.3"/></svg>
-                  <input type="text" id="submittal-search" placeholder="Filter submittals by ID, vendor, spec...">
-                </div>
-                <div class="status-chips-filter">
-                  <button class="status-chip-btn active" data-status="ALL">All</button>
-                  <button class="status-chip-btn" data-status="LATE">Late</button>
-                  <button class="status-chip-btn" data-status="PENDING">Pending</button>
-                  <button class="status-chip-btn" data-status="UNDER_REVIEW">Under review</button>
-                  <button class="status-chip-btn" data-status="REVISE_RESUBMIT">Revise and resubmit</button>
-                  <button class="status-chip-btn" data-status="APPROVED">Approved</button>
-                </div>
-              </div>
-
-              <table class="custom-table" id="submittals-table">
-                <thead>
-                  <tr>
-                    <th>Sub #</th>
-                    <th>Description</th>
-                    <th>Spec</th>
-                    <th>Vendor</th>
-                    <th>Sched Date</th>
-                    <th>Float</th>
-                    <th>Status</th>
-                  </tr>
-                </thead>
-                <tbody id="submittals-table-body">
-                  <!-- Rendered via app.js -->
-                </tbody>
-              </table>
-            </div>
-          </div>
-
-          <!-- Tab 2: CSI 26 24 19 Spec Viewer -->
-          <div class="workbench-tab-content" id="tab-spec" role="tabpanel" aria-labelledby="tab-btn-spec" style="display: none;">
-            <div class="bid-matrix-container" id="spec-compliance-matrix" style="margin-bottom:10px;"></div>
-            <div class="spec-document-card" id="spec-viewer-card">
-              <!-- Rendered via app.js -->
-            </div>
-          </div>
-
-          <!-- Tab 3: bid normalization matrix -->
-          <div class="workbench-tab-content" id="tab-bids" role="tabpanel" aria-labelledby="tab-btn-bids" style="display: none;">
-            <div class="bid-matrix-container" id="bid-matrix-container">
-              <!-- Rendered via app.js -->
-            </div>
-          </div>
-
-          <!-- Tab 4: CPM Gantt Schedule -->
-          <div class="workbench-tab-content" id="tab-cpm" role="tabpanel" aria-labelledby="tab-btn-cpm" style="display: none;">
-            <div id="cpm-forecast-block" style="margin-bottom:10px;"></div>
-            <div class="cpm-gantt-wrapper" id="cpm-gantt-wrapper">
-              <!-- Rendered via app.js -->
-            </div>
-          </div>
-
-          <!-- Tab 5: Project Mailbox -->
-          <div class="workbench-tab-content" id="tab-mailbox" role="tabpanel" aria-labelledby="tab-btn-mailbox" style="display: none;">
-            <div class="mailbox-container" id="mailbox-container">
-              <!-- Rendered via app.js -->
-            </div>
-          </div>
-        </div>
-      </section>
-
-    </main>
-    </div> <!-- /#view-workspace -->
-
-    <!-- ====================================================================
-         VIEW 2: PROJECT DOCUMENTS (Dedicated Full-Screen 100% Width Hub)
-         ==================================================================== -->
-    <div id="view-documents" class="view-panel full-view-container" role="region" aria-label="Project Documents View" style="display: none;">
-      <div class="full-view-header">
-        <div class="full-view-header-left">
-          <div class="full-view-title">
-            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="var(--amber-primary)" stroke-width="2" aria-hidden="true"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/></svg>
-            <span>Project Documents & Engineering Specifications</span>
-          </div>
-          <span class="full-view-subtitle">Full-viewport unconstrained view for MasterFormat specifications, submittals, and bid matrices</span>
-        </div>
-        <!-- Document Switcher Tabs inside View 2 -->
-        <nav class="full-doc-nav-tabs" role="tablist" aria-label="Full-Screen Document Tabs">
-          <button class="full-doc-tab-btn active" role="tab" aria-selected="true" data-doc-target="submittals">Submittal Register</button>
-          <button class="full-doc-tab-btn" role="tab" aria-selected="false" data-doc-target="spec">Specification</button>
-          <button class="full-doc-tab-btn" role="tab" aria-selected="false" data-doc-target="bids">Bid Matrix</button>
-          <button class="full-doc-tab-btn" role="tab" aria-selected="false" data-doc-target="cpm">CPM Gantt Schedule</button>
-          <button class="full-doc-tab-btn" role="tab" aria-selected="false" data-doc-target="mailbox">Mailbox</button>
-          <button class="full-doc-tab-btn" role="tab" aria-selected="false" data-doc-target="sources">Project documents</button>
-        </nav>
-      </div>
-
-      <div class="full-view-content">
-        <!-- Full-Screen Submittal Register Panel -->
-        <div class="full-doc-panel active" id="full-panel-submittals">
-          <div class="submittal-grid-wrapper">
-            <div class="grid-filter-toolbar">
-              <div class="search-input-box">
-                <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><circle cx="11" cy="11" r="8"/><path d="m21 21-4.3-4.3"/></svg>
-                <input type="text" id="full-submittal-search" placeholder="Filter submittals by ID, vendor, spec...">
-              </div>
-              <div class="status-chips-filter">
-                <button class="status-chip-btn active" data-status="ALL">All</button>
-                <button class="status-chip-btn" data-status="LATE">Late</button>
-                <button class="status-chip-btn" data-status="PENDING">Pending</button>
-                <button class="status-chip-btn" data-status="UNDER_REVIEW">Under review</button>
-                <button class="status-chip-btn" data-status="REVISE_RESUBMIT">Revise and resubmit</button>
-                <button class="status-chip-btn" data-status="APPROVED">Approved</button>
-              </div>
-            </div>
-            <table class="custom-table" id="full-submittals-table">
-              <thead>
-                <tr>
-                  <th>Sub #</th>
-                  <th>Description</th>
-                  <th>Spec</th>
-                  <th>Vendor</th>
-                  <th>Sched Date</th>
-                  <th>Float</th>
-                  <th>Status</th>
-                </tr>
-              </thead>
-              <tbody id="full-submittals-table-body">
-                <!-- Rendered via app.js -->
-              </tbody>
-            </table>
-          </div>
-        </div>
-
-        <!-- Full-Screen CSI Spec Panel -->
-        <div class="full-doc-panel" id="full-panel-spec" style="display: none;">
-          <div class="bid-matrix-container" id="full-spec-compliance-matrix" style="margin-bottom:10px;"></div>
-          <div class="spec-document-card" id="full-spec-viewer-card">
-            <!-- Rendered via app.js -->
-          </div>
-        </div>
-
-        <!-- Full-Screen Bid Matrix Panel -->
-        <div class="full-doc-panel" id="full-panel-bids" style="display: none;">
-          <div class="bid-matrix-container" id="full-bid-matrix-container">
-            <!-- Rendered via app.js -->
-          </div>
-        </div>
-
-        <!-- Full-Screen CPM Gantt Panel -->
-        <div class="full-doc-panel" id="full-panel-cpm" style="display: none;">
-          <div id="full-cpm-forecast-block" style="margin-bottom:10px;"></div>
-          <div class="cpm-gantt-wrapper" id="full-cpm-gantt-wrapper">
-            <!-- Rendered via app.js -->
-          </div>
-        </div>
-
-        <!-- Project documents with citable places (GET /api/v1/projects/{id}/documents) -->
-        <div class="full-doc-panel" id="full-panel-sources" style="display: none;">
-          <div id="documents-browser" style="display:flex; gap:12px; width:100%;">
-            <div id="documents-list" style="min-width:260px; max-width:320px;"></div>
-            <div id="documents-viewer" style="flex:1; overflow:auto; font-size:12px;">Pick a document to read it.</div>
-          </div>
-        </div>
-
-        <!-- Full-Screen Mailbox Panel -->
-        <div class="full-doc-panel" id="full-panel-mailbox" style="display: none;">
-          <div class="mailbox-container" id="full-mailbox-container">
-            <!-- Rendered via app.js -->
-          </div>
-        </div>
-      </div>
+  <!-- LANDING -->
+  <main id="view-home" class="view home" hidden>
+    <div class="home-in">
+      <div class="eyebrow">AI PROJECT ENGINEER</div>
+      <h1 class="home-title">PLAN. PROVE.<br><span class="mark">APPROVE.</span></h1>
+      <p class="home-sub">Construction buying, cited line by line.</p>
+      <a class="launch" href="#workspace"><span>LAUNCH WORKSPACE <i aria-hidden="true">→</i></span></a>
     </div>
+    <div class="hazard bottom" aria-hidden="true"></div>
+  </main>
 
-    <!-- ====================================================================
-         VIEW 3: AUDIT & COMPLIANCE (Dedicated Full-Screen Cryptographic Ledger)
-         ==================================================================== -->
-    <div id="view-audit" class="view-panel full-view-container" role="region" aria-label="Audit and Compliance View" style="display: none;">
-      <div class="full-view-header">
-        <div class="full-view-header-left">
-          <div class="full-view-title">
-            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="var(--amber-primary)" stroke-width="2" aria-hidden="true"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/><path d="m9 12 2 2 4-4"/></svg>
-            <span>Audit Ledger and Job Journal</span>
-          </div>
-          <span class="full-view-subtitle">Every action of the job, read back from the database; the same after a restart</span>
-        </div>
-        <div class="full-view-header-actions">
-          <button class="filter-btn" id="btn-copy-audit-log" title="Copy full audit ledger as JSON">
-            <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><rect width="14" height="14" x="8" y="8" rx="2" ry="2"/><path d="M4 16c-1.1 0-2-.9-2-2V4c0-1.1.9-2 2-2h10c1.1 0 2 .9 2 2"/></svg>
-            Export JSON
-          </button>
-        </div>
-      </div>
+  <!-- WORKSPACE -->
+  <main id="view-workspace" class="view wrap">
 
-      <!-- Audit KPI Ribbon -->
-      <div class="audit-kpi-ribbon">
-        <div class="audit-kpi-card">
-          <div class="audit-kpi-label">Transaction Audit Journal</div>
-          <div class="audit-kpi-val" id="ledger-tx-badge" style="color: var(--success-text);">—</div>
-          <div class="audit-kpi-sub">Latest audit row number of this job</div>
-        </div>
-        <div class="audit-kpi-card">
-          <div class="audit-kpi-label">WebSocket Channel</div>
-          <div class="audit-kpi-val" id="ws-state-badge" style="color: var(--text-muted);">—</div>
-          <div class="audit-kpi-sub" id="ws-connection-status">Not connected yet</div>
-        </div>
-        <div class="audit-kpi-card">
-          <div class="audit-kpi-label">Model Telemetry</div>
-          <div class="audit-kpi-val" id="token-count-badge" style="color: var(--text-primary);">—</div>
-          <div class="audit-kpi-sub">Billed: <span id="cost-badge">—</span> · <span id="model-usage-line">no job yet</span></div>
-        </div>
-        <div class="audit-kpi-card">
-          <div class="audit-kpi-label">Ledger Integrity</div>
-          <div class="audit-kpi-val" id="ledger-count" style="color: var(--amber-primary);">—</div>
-          <div class="audit-kpi-sub">Audit rows of this job (read from the database)</div>
-        </div>
-      </div>
+    <div class="ask-label">WHAT DOES THE PROJECT NEED?</div>
+    <form id="directive-form" class="directive" autocomplete="off">
+      <label class="sr" for="directive">Directive</label>
+      <input id="directive" type="text" placeholder="Describe what the project needs, in plain English">
+      <button id="run" class="btn primary" type="submit">RUN</button>
+    </form>
+    <div class="examples"><span class="muted">Try</span> <span id="examples"></span></div>
+    <div id="planning-note" class="note" hidden></div>
 
-      <!-- Job journal timeline (GET /api/v1/jobs/{id}/journal) -->
-      <div class="full-view-content" style="padding-bottom:0;">
-        <div style="display:flex; align-items:center; justify-content:space-between; margin:8px 0;">
-          <strong style="font-size:13px;">Job journal: plan, steps, approvals, events, questions, crashes</strong>
-          <span>
-            <a class="filter-btn" id="btn-journal-md" href="#" target="_blank" rel="noopener">Download Markdown</a>
-            <a class="filter-btn" id="btn-journal-json" href="#" target="_blank" rel="noopener">Download JSON</a>
-          </span>
-        </div>
-        <div id="journal-timeline" style="font-size:12px; max-height:46vh; overflow:auto;">Run a job to see its journal.</div>
+    <section class="block" aria-label="Execution plan">
+      <div class="block-head">
+        <h2>EXECUTION PLAN</h2>
+        <span id="job-meta" class="muted small">No job yet. Pick an example above and press Run.</span>
+        <span id="job-status" class="status" hidden></span>
+        <button id="open-reasoning" class="link" type="button" disabled>Agent reasoning →</button>
       </div>
+      <div id="escalation" class="escalation" hidden></div>
+      <div class="plan-card">
+        <div id="plan" class="plan"><div class="empty">The plan appears here as the agents work: each box is a step, lines show what it depends on. Click a step to see its result and sources.</div></div>
+      </div>
+    </section>
 
-      <!-- Dedicated Full Audit Table -->
-      <div class="full-view-content audit-table-container">
-        <table class="audit-table full-audit-table">
-          <thead>
-            <tr>
-              <th>Timestamp (UTC)</th>
-              <th>Event Type</th>
-              <th>Transaction ID / Audit Key</th>
-              <th>Status</th>
-              <th>Action Record / Verification Token</th>
-            </tr>
-          </thead>
-          <tbody id="full-audit-ledger-body">
-            <!-- Rendered via app.js -->
-          </tbody>
-        </table>
+    <section class="block" aria-label="Result and evidence">
+      <div class="block-head">
+        <h2>RESULT &amp; EVIDENCE</h2>
+        <span id="evidence-step" class="muted small"></span>
       </div>
+      <div class="evidence">
+        <div id="evidence-main" class="evidence-main"><div class="empty">Select a step in the plan.</div></div>
+        <aside class="sources" aria-label="Sources">
+          <div class="muted small">Sources · quoted word for word</div>
+          <ol id="sources" class="source-list"></ol>
+        </aside>
+      </div>
+    </section>
+  </main>
+
+  <!-- DOCUMENTS -->
+  <main id="view-documents" class="view wrap" hidden>
+    <div class="page-head center"><h1 class="page-title">DOCUMENTS</h1><span class="muted">Everything the agents read, as loaded from the project.</span></div>
+    <div id="doc-tabs" class="subtabs" role="tablist"></div>
+    <div id="doc-body" class="doc-body"></div>
+  </main>
+
+  <!-- AUDIT -->
+  <main id="view-audit" class="view wrap" hidden>
+    <div class="page-head center">
+      <h1 class="page-title">AUDIT LOG</h1>
+      <span class="muted">Every plan, tool call, decision and approval — append-only.</span>
     </div>
-
-    <!-- ====================================================================
-         VIEW 4: EVALUATION SANDBOX (Segregated Testing & Crash Recovery)
-         ==================================================================== -->
-    <div id="view-sandbox" class="view-panel full-view-container" role="region" aria-label="Evaluation Sandbox View" style="display: none;">
-      <div class="full-view-header">
-        <div class="full-view-header-left">
-          <div class="full-view-title">
-            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="var(--amber-primary)" stroke-width="2" aria-hidden="true"><path d="M10 2v7.31"/><path d="M14 9.3V1.99"/><path d="M8.5 2h7"/><path d="M14 9.3a6.5 6.5 0 1 1-4 0"/></svg>
-            <span>Evaluation Sandbox & Discrete Simulation Harness</span>
-          </div>
-          <span class="full-view-subtitle">Segregated environment for evaluators to test multi-day time travel and process crash recovery</span>
-        </div>
-        <div class="full-view-header-actions">
-          <button id="btn-sandbox-switch-prod" class="mode-toggle-btn" title="Return to Production Workstation">
-            <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect width="16" height="20" x="4" y="2" rx="2" ry="2"/><path d="M9 22v-4h6v4"/><path d="M8 6h.01"/><path d="M16 6h.01"/><path d="M8 10h.01"/><path d="M16 10h.01"/><path d="M8 14h.01"/><path d="M16 14h.01"/></svg>
-            <span>Return to Production</span>
-          </button>
-        </div>
-      </div>
-
-      <div class="full-view-content">
-        <div class="sandbox-view-grid">
-          <div class="sandbox-card">
-            <h3 class="sandbox-card-title">
-              <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="var(--amber-primary)" stroke-width="2"><circle cx="12" cy="12" r="10"/><polyline points="12 6 12 12 16 14"/></svg>
-              Discrete Event Simulation Time Stepping
-            </h3>
-            <p class="sandbox-card-desc">
-              Advance the virtual construction calendar forward. In commercial projects, multi-week horizons introduce delayed vendor replies, factory slot slippage, and review periods.
-            </p>
-            <div class="sim-clock-display" style="margin: 12px 0; width: fit-content;">
-              <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="var(--amber-primary)" stroke-width="2" aria-hidden="true"><circle cx="12" cy="12" r="10"/><polyline points="12 6 12 12 16 14"/></svg>
-              <span class="sim-day-tag" id="full-sim-day-badge">DAY 00</span>
-              <span id="full-sim-virtual-date">2027-02-01</span>
-            </div>
-            <div class="simulation-stepper-group" style="width: fit-content;">
-              <button id="btn-sim-reset-v4" class="step-btn" title="Reset calendar to Day 0 (Feb 1, 2027)">|<</button>
-              <button id="btn-sim-step-1-v4" class="step-btn" title="Advance by 1 day">+1d</button>
-              <button id="btn-sim-step-3-v4" class="step-btn" title="Advance by 3 days">+3d</button>
-              <button id="btn-sim-step-7-v4" class="step-btn primary" title="Advance by 7 days">+7 Days</button>
-            </div>
-          </div>
-
-          <div class="sandbox-card">
-            <h3 class="sandbox-card-title">
-              <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="var(--risk-text)" stroke-width="2"><polygon points="13 2 3 14 12 14 11 22 21 10 12 10 13 2"/></svg>
-              Process Crash & Ledger State Recovery Test
-            </h3>
-            <p class="sandbox-card-desc">
-              Abruptly simulates process termination (SIGKILL). Proves that all execution state, task DAGs, and staged purchase orders recover identically from the verified transaction journal with zero duplicate side effects.
-            </p>
-            <button id="btn-crash-test-v4" class="crash-test-btn" style="margin-top: 14px; width: fit-content;" title="Test crash recovery">
-              <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polygon points="13 2 3 14 12 14 11 22 21 10 12 10 13 2"/></svg>
-              Crash & Restart Process
-            </button>
-          </div>
-        </div>
-      </div>
+    <div class="audit-controls">
+      <select id="audit-job" class="select" aria-label="Job"></select>
+      <a id="export-md" class="btn" href="#">EXPORT MARKDOWN</a>
+      <a id="export-json" class="btn" href="#">EXPORT JSON</a>
     </div>
+    <div id="audit-stats" class="stats"></div>
+    <div id="audit-filters" class="filters"></div>
+    <div id="audit-table" class="table-card"></div>
+  </main>
 
-    <!-- ====================================================================
-         EXECUTIVE DECISION & SIGN-OFF GATE (Tier 3 Non-Reversible Actions)
-         Calm, authoritative executive authorization board with clear metrics
-         ==================================================================== -->
-    <div class="modal-overlay" id="approval-modal-overlay" role="dialog" aria-modal="true" aria-labelledby="modal-alert-title">
-      <div class="approval-modal-card">
-        <div class="modal-header-alert">
-          <div class="modal-alert-title" id="modal-alert-title">
-            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="var(--amber-primary)" stroke-width="2" aria-hidden="true"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/></svg>
-            <span>Executive Authorization Required: Tier 3 Commercial Commitment</span>
-          </div>
-          <button class="modal-close-btn" id="btn-modal-close" aria-label="Close Modal">&times;</button>
-        </div>
-
-        <div class="modal-body-content">
-          <div>
-            <span class="tier-badge tier-3" id="modal-tier-badge">TIER 3: LEGAL &amp; FINANCIAL COMMITMENT</span>
-            <h3 style="font-size: 15px; font-weight: 700; color: var(--text-primary); margin-top: 6px;" id="modal-action-summary">—</h3>
-            <p style="font-size: 11px; color: var(--text-muted); margin-top: 2px;" id="modal-target">—</p>
-          </div>
-
-          <!-- Financial & Risk Cards (filled from GET /api/v1/jobs/{id}/approvals/pending) -->
-          <div class="modal-financial-grid">
-            <div class="financial-metric-card">
-              <div class="metric-label">Amount</div>
-              <div class="metric-value highlight-amber" id="modal-po-value">—</div>
-              <div style="font-size: 10px; color: var(--text-muted);" id="modal-budget-note">—</div>
-            </div>
-            <div class="financial-metric-card">
-              <div class="metric-label">Budget Variance</div>
-              <div class="metric-value" id="modal-variance">—</div>
-              <div style="font-size: 10px; color: var(--text-muted);" id="modal-variance-note">—</div>
-            </div>
-            <div class="financial-metric-card">
-              <div class="metric-label">Critical Path Float</div>
-              <div class="metric-value" id="modal-float">—</div>
-              <div style="font-size: 10px; color: var(--text-muted);" id="modal-float-note">—</div>
-            </div>
-          </div>
-
-          <div class="diff-section-box">
-            <div class="diff-heading">Schedule effect</div>
-            <p style="font-size: 11px; color: var(--text-secondary); margin: 4px 0;" id="modal-schedule-statement">—</p>
-          </div>
-
-          <div class="diff-section-box">
-            <div class="diff-heading">Exact payload to be sent (hash <span id="modal-payload-hash">—</span>)</div>
-            <table class="diff-table"><tbody id="modal-payload-rows"><tr><td>—</td></tr></tbody></table>
-          </div>
-
-          <div class="diff-section-box">
-            <div class="diff-heading">Alternatives rejected and why</div>
-            <table class="diff-table"><tbody id="modal-alternatives-rows"><tr><td>—</td></tr></tbody></table>
-          </div>
-
-          <div class="diff-section-box">
-            <div class="diff-heading">Sources (verbatim quotes)</div>
-            <table class="diff-table"><tbody id="modal-sources-rows"><tr><td>—</td></tr></tbody></table>
-          </div>
-
-          <p style="font-size: 10px; color: var(--text-muted);" id="modal-meta-line">—</p>
-
-          <!-- HMAC Token & Reason Area -->
-          <div class="security-token-pill">
-            <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect width="18" height="11" x="3" y="11" rx="2" ry="2"/><path d="M7 11V7a5 5 0 0 1 10 0v4"/></svg>
-            <span>Human approval code (only for an AI assistant you let record your decision): <strong id="modal-hmac-token">(shown once the approval is staged)</strong></span>
-          </div>
-
-          <div>
-            <label for="approval-decided-by" style="display: block; font-size: 11px; font-weight: 600; color: var(--text-secondary); margin-bottom: 4px;">Your name (logged with the decision):</label>
-            <input type="text" id="approval-decided-by" class="feedback-textarea" style="height: 34px; min-height: 34px; resize: none;" maxlength="120" autocomplete="name" placeholder="e.g. the person approving">
-          </div>
-
-          <div>
-            <label for="approval-feedback-text" style="display: block; font-size: 11px; font-weight: 600; color: var(--text-secondary); margin-bottom: 4px;">
-              Notes (optional to approve, required to reject):
-            </label>
-            <textarea id="approval-feedback-text" class="feedback-textarea" placeholder="Add engineering concurrence or client change-order reference before authorization..."></textarea>
-          </div>
-        </div>
-
-        <div class="modal-footer-actions">
-          <button class="reject-action-btn" id="btn-modal-reject">
-            Reject & Abort
-          </button>
-          <button class="approve-action-btn" id="btn-modal-approve">
-            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="20 6 9 17 4 12"/></svg>
-            Approve (Ctrl+Enter)
-          </button>
-        </div>
-      </div>
+  <!-- REASONING POP-UP -->
+  <div id="reasoning" class="modal" hidden>
+    <div class="modal-back" data-close></div>
+    <div class="modal-card" role="dialog" aria-modal="true" aria-labelledby="reasoning-title">
+      <div class="modal-head"><h2 id="reasoning-title">Agent reasoning</h2><button class="icon-btn" data-close aria-label="Close">×</button></div>
+      <div id="reasoning-list" class="reasoning-list"></div>
     </div>
-
-    <!-- ====================================================================
-         CONNECT MCP SERVER FLOATING MODAL
-         ==================================================================== -->
-    <div id="mcp-modal-overlay" class="modal-overlay" role="dialog" aria-modal="true" aria-labelledby="mcp-modal-title">
-      <div id="mcp-modal-card" class="approval-modal-card mcp-modal-card">
-        <div class="modal-header-alert">
-          <div class="modal-alert-title" id="mcp-modal-title">
-            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="var(--amber-primary)" stroke-width="2" aria-hidden="true"><path d="M10 13a5 5 0 0 0 7.54.54l3-3a5 5 0 0 0-7.07-7.07l-1.72 1.71"/><path d="M14 11a5 5 0 0 0-7.54-.54l-3 3a5 5 0 0 0 7.07 7.07l1.71-1.71"/></svg>
-            <span>Connect via MCP</span>
-            <span class="mcp-pill-badge">19 Tools &middot; 8 Resources</span>
-          </div>
-          <button id="btn-mcp-close" class="modal-close-btn" title="Close (Esc)" aria-label="Close Connect MCP Modal">&times;</button>
-        </div>
-
-        <div class="mcp-modal-body">
-          <div class="mcp-section-box">
-            <div class="mcp-section-head">
-              <span class="mcp-section-title">Live Server Endpoints</span>
-              <span class="mcp-section-sub">No client login required</span>
-            </div>
-            <div class="mcp-url-row">
-              <span class="mcp-url-label">Streamable HTTP</span>
-              <code id="mcp-http-url" class="mcp-code-inline">/mcp/http</code>
-              <button type="button" id="btn-copy-mcp-http" class="mcp-copy-btn">Copy</button>
-            </div>
-            <div class="mcp-url-row">
-              <span class="mcp-url-label">HTTP + SSE</span>
-              <code id="mcp-sse-url" class="mcp-code-inline">/mcp/sse</code>
-              <button type="button" id="btn-copy-mcp-sse" class="mcp-copy-btn">Copy</button>
-            </div>
-            <div class="mcp-test-row">
-              <button type="button" id="btn-test-mcp-live" class="mcp-copy-btn mcp-test-btn">Verify Live MCP</button>
-              <span id="mcp-live-status" class="mcp-live-status">Click to verify live tool discovery</span>
-            </div>
-          </div>
-
-          <div class="mcp-section-box">
-            <div class="mcp-section-head">
-              <div class="mcp-tab-group" role="tablist" aria-label="MCP Client Setup">
-                <button type="button" id="mcp-tab-http" class="mcp-tab-btn active" role="tab" aria-selected="true">Cursor / VS Code</button>
-                <button type="button" id="mcp-tab-sse" class="mcp-tab-btn" role="tab" aria-selected="false">Claude Desktop</button>
-              </div>
-              <button type="button" id="btn-copy-mcp-snippet" class="mcp-copy-btn">Copy JSON</button>
-            </div>
-            <pre id="mcp-snippet-http" class="mcp-code-block"></pre>
-            <pre id="mcp-snippet-sse" class="mcp-code-block hidden"></pre>
-          </div>
-
-          <div class="security-token-pill">
-            <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><rect width="18" height="11" x="3" y="11" rx="2" ry="2"/><path d="M7 11V7a5 5 0 0 1 10 0v4"/></svg>
-            <span><strong>Safety Gate:</strong> External agents can plan and inspect over MCP, but POs and vendor e-mails still require the 6-character code shown in this Workstation's Approval card.</span>
-          </div>
-        </div>
-      </div>
-    </div>
-
-    <!-- Run footer: models, tokens, latency, cost of the active job (GET /api/v1/jobs/{id}/usage) -->
-    <div id="run-footer" role="status" style="position:fixed; left:0; right:0; bottom:0; z-index:40; padding:4px 12px; font-size:11px; background:var(--bg-surface, #10151f); border-top:1px solid var(--border-color, #2a3344); color:var(--text-secondary); white-space:nowrap; overflow:hidden; text-overflow:ellipsis;">No job yet.</div>
-
-    <!-- Source panel: where a number comes from (GET /api/v1/projects/{id}/documents/{doc}?locator=) -->
-    <aside id="source-panel" aria-label="Source" style="display:none; position:fixed; top:0; right:0; bottom:0; width:min(480px, 92vw); z-index:9999; overflow:auto; padding:16px; background:var(--bg-surface, #10151f); border-left:1px solid var(--border-color, #2a3344); box-shadow:-8px 0 24px rgba(0,0,0,.4);">
-      <div style="display:flex; justify-content:space-between; align-items:center;">
-        <strong id="source-panel-title" style="font-size:13px;">Source</strong>
-        <button type="button" id="source-panel-close" class="modal-close-btn" aria-label="Close source panel">&times;</button>
-      </div>
-      <div id="source-panel-body" style="font-size:12px; margin-top:10px;"></div>
-    </aside>
-
-    <!-- Toast Notification Host -->
-    <div class="toast-container" id="toast-container" aria-live="polite"></div>
-
   </div>
 
-  <!-- Main Application Script (ES6 Module) -->
-  <script type="module" src="app.js"></script>
+  <div id="toast" class="toast" hidden></div>
+  <script src="/amber.js"></script>
 </body>
 </html>
