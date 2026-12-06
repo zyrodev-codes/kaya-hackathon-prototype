@@ -659,3 +659,74 @@ async def test_04d_inject_failure_endpoint_arms_failures_the_job_then_retries(cl
     await client.post(f"/api/v1/jobs/{job_id}/execute")
     journal = (await client.get(f"/api/v1/jobs/{job_id}/journal")).json()["data"]
     assert journal["event_counts"]["FAULT_ARMED"] == 1 and journal["event_counts"]["STEP_RETRY"] == 2 and journal["event_counts"]["FAULT_INJECTED"] == 2
+
+
+def test_15_cli_port_resolution_prefers_cloud_port_env(monkeypatch):
+    """Cloud hosts (e.g. Railway) inject PORT; cli resolves PORT -> AMBER_PORT -> 8000."""
+    from amber.cli import _default_port
+
+    monkeypatch.delenv("PORT", raising=False)
+    monkeypatch.delenv("AMBER_PORT", raising=False)
+    assert _default_port() == 8000
+
+    monkeypatch.setenv("AMBER_PORT", "8080")
+    assert _default_port() == 8080
+
+    monkeypatch.setenv("PORT", "9123")
+    assert _default_port() == 9123
+
+
+@pytest.mark.asyncio
+async def test_16_mcp_sse_and_streamable_http_accept_public_hosts(monkeypatch):
+    """Verify both /mcp/sse and /mcp/http work behind a non-localhost Host header (no 421 or 307)."""
+    monkeypatch.setenv("AMBER_TEST_MODE", "1")
+    async with app.router.lifespan_context(app):
+        async with AsyncClient(
+            transport=ASGITransport(app=app),
+            base_url="https://amber-demo.up.railway.app",
+        ) as remote_client:
+            # SSE message endpoint should not be blocked by localhost DNS-rebinding middleware (returns 400 missing session_id, not 421)
+            sse_msg = await remote_client.post("/mcp/messages/", json={"jsonrpc": "2.0", "id": 1, "method": "ping"})
+            assert sse_msg.status_code != 421
+
+            # Streamable HTTP MCP initialization + tools/list works cleanly at /mcp/http without redirect
+            init_res = await remote_client.post(
+                "/mcp/http",
+                json={
+                    "jsonrpc": "2.0",
+                    "id": 1,
+                    "method": "initialize",
+                    "params": {
+                        "protocolVersion": "2025-03-26",
+                        "capabilities": {},
+                        "clientInfo": {"name": "remote-mcp-test", "version": "1.0.0"},
+                    },
+                },
+                headers={"Accept": "application/json, text/event-stream"},
+            )
+            assert init_res.status_code == 200
+            session_id = init_res.headers.get("mcp-session-id")
+            assert session_id
+
+            notif_res = await remote_client.post(
+                "/mcp/http",
+                json={"jsonrpc": "2.0", "method": "notifications/initialized"},
+                headers={
+                    "Accept": "application/json, text/event-stream",
+                    "mcp-session-id": session_id,
+                    "mcp-protocol-version": "2025-03-26",
+                },
+            )
+            assert notif_res.status_code in (200, 202)
+
+            tools_res = await remote_client.post(
+                "/mcp/http",
+                json={"jsonrpc": "2.0", "id": 2, "method": "tools/list", "params": {}},
+                headers={
+                    "Accept": "application/json, text/event-stream",
+                    "mcp-session-id": session_id,
+                    "mcp-protocol-version": "2025-03-26",
+                },
+            )
+            assert tools_res.status_code == 200
+            assert "amber_plan_job" in tools_res.text

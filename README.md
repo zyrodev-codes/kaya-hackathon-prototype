@@ -36,7 +36,7 @@ pip install -r requirements.txt
 python main.py                                       # optional first: copy .env.example to .env and add GEMINI_API_KEY
 ```
 
-**Docker** (optional; the files are included but we have not built the image ourselves yet, so use the scripts above if it gives you trouble. The database is kept in a volume, so jobs survive restarts):
+**Docker** (optional; the files are included but we have not built the image ourselves yet, so use the scripts above if it gives you trouble. The database, approval secret and LLM cache are kept in `/app/data/state`, so jobs survive restarts; `PORT` is read automatically for cloud hosts such as Railway):
 ```bash
 docker compose up --build
 ```
@@ -84,7 +84,7 @@ flowchart LR
 
 ## MCP
 
-Amber has an MCP server over stdio and over SSE (`http://localhost:8000/mcp/sse` while `python main.py` runs).
+Amber has an MCP server over stdio, over SSE (`http://localhost:8000/mcp/sse`), and over Streamable HTTP (`http://localhost:8000/mcp/http`) while `python main.py` runs.
 
 **Claude Desktop (stdio).** Add this to `claude_desktop_config.json`, with `cwd` set to your clone and `command` set to the Python that has the requirements installed (`.venv\Scripts\python.exe` on Windows, `.venv/bin/python` on Mac/Linux):
 ```json
@@ -119,8 +119,9 @@ Six older read-only analysis tools are also exposed (`parse_spec_section`, `eval
 
 **Try it with a real MCP client.** [scripts/mcp_client_demo.py](scripts/mcp_client_demo.py) uses the official `mcp` Python client to plan a job, run it to the approval card, show that approving without the code is refused, and approve with it:
 ```bash
-python scripts/mcp_client_demo.py --offline                                        # starts its own server over stdio
-python scripts/mcp_client_demo.py --transport sse --url http://localhost:8000/mcp/sse --project project-beta   # against a running workstation
+python scripts/mcp_client_demo.py --offline                                                       # starts its own server over stdio
+python scripts/mcp_client_demo.py --transport sse --url http://localhost:8000/mcp/sse --project project-beta
+python scripts/mcp_client_demo.py --transport streamable-http --url http://localhost:8000/mcp/http --project project-beta
 ```
 Saved runs: [stdio, Alpha](eval/results/mcp_demo_transcript_stdio.txt) and [SSE, Beta](eval/results/mcp_demo_transcript_sse_beta.txt).
 
@@ -176,7 +177,7 @@ The failing rows are kept on purpose. In every one, the small model misreads one
 ```bash
 pip install -r requirements-dev.txt
 python -m playwright install chromium     # for the browser tests (they skip without it)
-python -m pytest -m "not slow" -q          # 829 tests, about 10 minutes (whole jobs, both projects)
+python -m pytest -m "not slow" -q          # 831 tests, about 10 minutes (whole jobs, both projects)
 python -m pytest -m slow -q                # 17 tests, about 1 minute 15 s: real kill-and-restart of the server process
 python scripts/eval.py --mode deterministic   # the 14-scenario scorecard, no model needed
 python scripts/qa/ui_smoke.py              # browser check of both projects (needs playwright, see scripts/qa/README.md)

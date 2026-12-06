@@ -34,7 +34,7 @@ COPY --chown=amber:amber eval/scenarios.yaml /app/eval/scenarios.yaml
 COPY --chown=amber:amber main.py pyproject.toml /app/
 
 # The only place the app writes: the job database, its approval secret and the model-response cache
-RUN mkdir -p /app/data/state /app/data/llm_cache && chown -R amber:amber /app/data
+RUN mkdir -p /app/data/state /app/data/state/llm_cache && chown -R amber:amber /app/data
 VOLUME ["/app/data/state"]
 
 ENV PYTHONUNBUFFERED=1 \
@@ -42,13 +42,14 @@ ENV PYTHONUNBUFFERED=1 \
     AMBER_ENV=production \
     AMBER_HOST=0.0.0.0 \
     AMBER_PORT=8000 \
-    AMBER_DB_PATH=/app/data/state/amber_state.db
+    AMBER_DB_PATH=/app/data/state/amber_state.db \
+    AMBER_LLM_CACHE_DIR=/app/data/state/llm_cache
 
 USER amber:amber
 EXPOSE 8000
 
 HEALTHCHECK --interval=15s --timeout=5s --start-period=15s --retries=3 \
-    CMD python -c "import urllib.request,sys; sys.exit(0 if urllib.request.urlopen('http://localhost:8000/health', timeout=4).status == 200 else 1)"
+    CMD python -c "import os,urllib.request,sys; p=os.getenv('PORT') or os.getenv('AMBER_PORT') or '8000'; sys.exit(0 if urllib.request.urlopen(f'http://127.0.0.1:{p}/health', timeout=4).status == 200 else 1)"
 
 ENTRYPOINT ["python", "main.py"]
-CMD ["--port", "8000"]
+CMD []

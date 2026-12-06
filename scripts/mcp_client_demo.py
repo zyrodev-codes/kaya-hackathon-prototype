@@ -3,8 +3,9 @@
 It lists the tools, plans a job, runs it to the approval gate, prints the approval card, asks the PERSON for the human approval code, records the
 decision and prints the result. The code is shown only in the Amber workstation (Approvals card); this script never sees it unless the person types it.
 
-    python scripts/mcp_client_demo.py                          # stdio: starts its own Amber MCP server (shares data/ with the workstation if it runs)
-    python scripts/mcp_client_demo.py --transport sse --url http://localhost:8000/mcp/sse     # against a running `python main.py`
+    python scripts/mcp_client_demo.py                                              # stdio: starts its own Amber MCP server (shares data/ with the workstation if it runs)
+    python scripts/mcp_client_demo.py --transport sse --url http://localhost:8000/mcp/sse
+    python scripts/mcp_client_demo.py --transport streamable-http --url http://localhost:8000/mcp/http
     python scripts/mcp_client_demo.py --offline                # no model, deterministic planner
     python scripts/mcp_client_demo.py --project project-beta --prompt "Order the chiller package for Project Beta by 2027-06-01 within $1.2m"
 
@@ -71,7 +72,14 @@ async def open_session(args: argparse.Namespace):
     from mcp.client.sse import sse_client
     from mcp.client.stdio import stdio_client
 
-    if args.transport == "sse":
+    if args.transport == "streamable-http":
+        from mcp.client.streamable_http import streamable_http_client
+
+        async with streamable_http_client(args.url) as (read, write, _):
+            async with ClientSession(read, write) as session:
+                await session.initialize()
+                yield session
+    elif args.transport == "sse":
         async with sse_client(args.url) as (read, write):
             async with ClientSession(read, write) as session:
                 await session.initialize()
@@ -188,8 +196,8 @@ async def main_async(args: argparse.Namespace) -> int:
 
 def main() -> int:
     ap = argparse.ArgumentParser(description="Drive Amber over MCP as an external agent")
-    ap.add_argument("--transport", choices=["stdio", "sse"], default="stdio")
-    ap.add_argument("--url", default="http://localhost:8000/mcp/sse", help="SSE endpoint of a running workstation")
+    ap.add_argument("--transport", choices=["stdio", "sse", "streamable-http"], default="stdio")
+    ap.add_argument("--url", default=None, help="MCP endpoint of a running workstation (default: /mcp/sse or /mcp/http)")
     ap.add_argument("--project", default="project-alpha")
     ap.add_argument("--prompt", default=None, help="Request in plain English (default: the project's first example request)")
     ap.add_argument("--offline", action="store_true", help="stdio only: run the server without a model")
@@ -198,6 +206,8 @@ def main() -> int:
     ap.add_argument("--code-from-workstation", default=None, metavar="BASE_URL", help="Unattended: read the code from the workstation's approval card")
     ap.add_argument("--transcript", default=None, help="Write what was printed to this file")
     args = ap.parse_args()
+    if not args.url:
+        args.url = "http://localhost:8000/mcp/http" if args.transport == "streamable-http" else "http://localhost:8000/mcp/sse"
     if sys.stdout.encoding and sys.stdout.encoding.lower() != "utf-8":
         sys.stdout.reconfigure(encoding="utf-8", errors="replace")
     return asyncio.run(main_async(args))

@@ -5,12 +5,14 @@ Exposes:
 - OpenAPI 3.1 REST API at /api/v1
 - Real-time Bidirectional WebSocket at /api/v1/ws/{job_id}
 - FastMCP SSE endpoint at /mcp/sse
+- FastMCP Streamable HTTP endpoint at /mcp/http
 - Mission Control Web Station static files mounted at /
 """
 
 from __future__ import annotations
 
 import asyncio
+from contextlib import asynccontextmanager
 import importlib.util
 import json
 import logging
@@ -84,6 +86,54 @@ UI_DIR.mkdir(parents=True, exist_ok=True)
 AMBER_ENV = os.getenv("AMBER_ENV", "production")
 ENABLE_DEV_TOOLS = os.getenv("ENABLE_DEV_TOOLS", "false").lower() in ("true", "1")
 
+
+def _mcp_bind_host() -> str:
+    """Host passed to FastMCP HTTP apps so remote reverse proxies (e.g. Railway) are not rejected."""
+    return os.getenv("AMBER_HOST", "0.0.0.0").strip() or "0.0.0.0"
+
+
+class _MCPStreamableHTTPDispatcher:
+    """ASGI dispatcher delegating Streamable HTTP requests to the active lifespan session manager."""
+
+    def __init__(self) -> None:
+        self.app = None
+
+    async def __call__(self, scope, receive, send) -> None:
+        if self.app is None:
+            resp = JSONResponse(
+                {"error": "Streamable HTTP MCP session manager is not initialized (server lifespan inactive)."},
+                status_code=503,
+            )
+            await resp(scope, receive, send)
+            return
+        await self.app(scope, receive, send)
+
+
+_mcp_http_dispatcher = _MCPStreamableHTTPDispatcher()
+
+
+@asynccontextmanager
+async def _app_lifespan(_fastapi_app: FastAPI):
+    """Startup recovery for interrupted jobs + Streamable HTTP MCP session manager lifecycle."""
+    if os.getenv("AMBER_TEST_MODE") != "1":
+        try:
+            report = service.startup_recovery()
+            if report["jobs"]:
+                logger.info("recovered %d job(s) after start: %s", len(report["jobs"]), [j["job_id"] for j in report["jobs"]])
+        except Exception as exc:   # a broken old job must not stop the server from starting
+            logger.error("startup recovery failed: %s", exc)
+
+    _mcp_http_dispatcher.app = mcp_server.streamable_http_app(
+        streamable_http_path="/mcp/http",
+        host=_mcp_bind_host(),
+    )
+    try:
+        async with mcp_server.session_manager.run():
+            yield
+    finally:
+        _mcp_http_dispatcher.app = None
+
+
 # Create FastAPI app
 app = FastAPI(
     title="Amber Computer API",
@@ -91,6 +141,7 @@ app = FastAPI(
     version="1.0.0",
     docs_url="/docs",
     redoc_url="/redoc",
+    lifespan=_app_lifespan,
 )
 
 # Enable CORS for local workstation and web clients
@@ -538,19 +589,6 @@ async def inject_failure(job_id: str, payload: InjectFailurePayload):
     return standard_envelope({"job_id": job_id, "armed": {"tool": payload.tool, "times": payload.times}})
 
 
-@app.on_event("startup")
-async def recover_interrupted_jobs() -> None:
-    """A server that starts finds the jobs a dead one left behind (steps RUNNING), puts them back in line and carries on."""
-    if os.getenv("AMBER_TEST_MODE") == "1":
-        return
-    try:
-        report = service.startup_recovery()
-        if report["jobs"]:
-            logger.info("recovered %d job(s) after start: %s", len(report["jobs"]), [j["job_id"] for j in report["jobs"]])
-    except Exception as exc:   # a broken old job must not stop the server from starting
-        logger.error("startup recovery failed: %s", exc)
-
-
 @app.post("/api/v1/jobs/{job_id}/recover")
 async def recover_job(job_id: str):
     """Rehydrate execution state from SQLite WAL without duplicate actions."""
@@ -780,6 +818,7 @@ async def websocket_http_fallback(job_id: str, request: Request):
                     "target_job_id": job_id,
                     "alternative_transports": {
                         "fastmcp_sse": "/mcp/sse",
+                        "fastmcp_streamable_http": "/mcp/http",
                         "polling": f"/api/v1/jobs/{job_id}",
                     },
                 },
@@ -832,8 +871,9 @@ async def websocket_job_stream(websocket: WebSocket, job_id: str):
 # Mounts & Static UI Station
 # =============================================================================
 
-# Mount MCP SSE application at /mcp
-app.mount("/mcp", mcp_server.sse_app())
+# Mount Streamable HTTP exact path before SSE prefix mount so /mcp/http does not hit /mcp
+app.add_route("/mcp/http", _mcp_http_dispatcher, methods=["GET", "POST", "DELETE"])
+app.mount("/mcp", mcp_server.sse_app(host=_mcp_bind_host()))
 
 # Serve Mission Control UI files
 @app.get("/", include_in_schema=False)

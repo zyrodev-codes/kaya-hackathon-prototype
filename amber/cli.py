@@ -27,6 +27,20 @@ from amber.mcp.server import run_stdio_server
 logger = logging.getLogger("amber.cli")
 
 
+def _default_port() -> int:
+    """Resolve web server port from PORT (cloud platforms), AMBER_PORT, or 8000."""
+    for env_name in ("PORT", "AMBER_PORT"):
+        raw = os.getenv(env_name, "").strip()
+        if raw:
+            try:
+                value = int(raw)
+                if 1 <= value <= 65535:
+                    return value
+            except ValueError:
+                logger.warning("Ignoring invalid %s=%r; falling back", env_name, raw)
+    return 8000
+
+
 def run_web_server(host: str = "0.0.0.0", port: int = 8000, reload: bool = False) -> None:
     """Start the FastAPI Mission Control application."""
     logging.basicConfig(level=logging.INFO, format="%(message)s")
@@ -35,6 +49,7 @@ def run_web_server(host: str = "0.0.0.0", port: int = 8000, reload: bool = False
     print("  AMBER COMPUTER (TRACK 01)")
     print(f"  Starting Mission Control Web Station at http://{host}:{port}")
     print(f"  FastMCP SSE Endpoint active at http://{host}:{port}/mcp/sse")
+    print(f"  FastMCP Streamable HTTP Endpoint active at http://{host}:{port}/mcp/http")
     print(f"  WebSocket Telemetry active at ws://{host}:{port}/api/v1/ws/{{job_id}}")
     print("=" * 70)
     uvicorn.run("amber.api.server:app", host=host, port=port, reload=reload)
@@ -242,14 +257,14 @@ def main() -> None:
     parser.add_argument(
         "--port",
         type=int,
-        default=8000,
-        help="Port for FastAPI Mission Control web station (default: 8000)",
+        default=None,
+        help="Port for FastAPI Mission Control web station (default: PORT, AMBER_PORT, or 8000)",
     )
     parser.add_argument(
         "--host",
         type=str,
-        default="0.0.0.0",
-        help="Host binding address (default: 0.0.0.0)",
+        default=None,
+        help="Host binding address (default: AMBER_HOST or 0.0.0.0)",
     )
     parser.add_argument(
         "--reload",
@@ -286,6 +301,8 @@ def main() -> None:
     args = parser.parse_args()
 
     load_env()  # first thing: variables already in the environment win over .env
+    port = args.port if args.port is not None else _default_port()
+    host = args.host or os.getenv("AMBER_HOST", "").strip() or "0.0.0.0"
 
     # Windows consoles default to cp1252, which cannot print the check marks used in the benchmark report.
     for stream in (sys.stdout, sys.stderr):
@@ -300,7 +317,7 @@ def main() -> None:
         success = run_benchmark_e2e(approve_as=args.approve_as)
         sys.exit(0 if success else 1)
     else:
-        run_web_server(host=args.host, port=args.port, reload=args.reload)
+        run_web_server(host=host, port=port, reload=args.reload)
 
 
 if __name__ == "__main__":
