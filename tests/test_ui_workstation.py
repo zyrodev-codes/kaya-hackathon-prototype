@@ -15,16 +15,18 @@ from pathlib import Path
 import pytest
 
 UI_DIR = Path("amber/ui")
-HTML_PATH = UI_DIR / "index.html"
+HTML_PATH = UI_DIR / "classic.html"
 CSS_PATH = UI_DIR / "style.css"
 JS_PATH = UI_DIR / "app.js"
+NEW_HTML_PATH = UI_DIR / "index.html"
+NEW_CSS_PATH = UI_DIR / "amber.css"
+NEW_JS_PATH = UI_DIR / "amber.js"
 
 
 def test_ui_files_exist():
     assert UI_DIR.exists() and UI_DIR.is_dir(), "amber/ui directory must exist"
-    assert HTML_PATH.exists() and HTML_PATH.is_file(), "amber/ui/index.html must exist"
-    assert CSS_PATH.exists() and CSS_PATH.is_file(), "amber/ui/style.css must exist"
-    assert JS_PATH.exists() and JS_PATH.is_file(), "amber/ui/app.js must exist"
+    for p in (HTML_PATH, CSS_PATH, JS_PATH, NEW_HTML_PATH, NEW_CSS_PATH, NEW_JS_PATH):
+        assert p.exists() and p.is_file(), f"{p} must exist"
 
 
 def test_anti_slop_and_design_tokens_in_css():
@@ -329,13 +331,13 @@ def test_toast_notifications_no_route_leaks_or_jargon():
 
 def test_no_static_header_or_modal_values_in_the_page():
     """No scripted figure, vendor name, e-mail or code in the HTML; the JS fills them from the API."""
-    html = HTML_PATH.read_text(encoding="utf-8") if "HTML_PATH" in globals() else (JS_PATH.parent / "index.html").read_text(encoding="utf-8")
+    html = HTML_PATH.read_text(encoding="utf-8")
     assert not re.search(r"96%|14d|PO-104|385,000|Dave Miller|AUTH-SEC|se-orders|Schneider", html), re.findall(r"96%|14d|PO-104|385,000|Dave Miller|AUTH-SEC|se-orders|Schneider", html)
 
 
 def test_the_approval_card_is_filled_from_the_server_and_escapes_text():
     js = JS_PATH.read_text(encoding="utf-8")
-    html = (JS_PATH.parent / "index.html").read_text(encoding="utf-8")
+    html = HTML_PATH.read_text(encoding="utf-8")
     assert "/approvals/pending" in js and "renderApprovalCard" in js
     for hook in ("modal-target", "modal-schedule-statement", "modal-payload-rows", "modal-alternatives-rows", "modal-sources-rows", "modal-meta-line", "approval-decided-by"):
         assert f'id="{hook}"' in html, hook
@@ -357,7 +359,7 @@ def test_no_scripted_project_data_in_the_script():
 def test_sources_journal_footer_and_project_hooks_exist():
     """The page has the places the script fills, and the script calls the endpoints that feed them."""
     js = JS_PATH.read_text(encoding="utf-8")
-    html = (JS_PATH.parent / "index.html").read_text(encoding="utf-8")
+    html = HTML_PATH.read_text(encoding="utf-8")
     for hook in ("project-select", "quick-prompts-grid", "source-panel", "source-panel-body", "journal-timeline", "btn-journal-md", "btn-journal-json",
                  "run-footer", "spec-compliance-matrix", "cpm-forecast-block", "documents-list", "documents-viewer", "needs-input-card", "btn-inject-failure"):
         assert f'id="{hook}"' in html, hook
@@ -396,3 +398,17 @@ def test_a_skipped_step_is_not_drawn_as_a_completed_one():
     css = CSS_PATH.read_text(encoding="utf-8")
     assert 'SKIPPED: "skipped"' in js and ".dag-step-card.skipped" in css
     assert "report.output.declined" in js and "you declined an action" in js
+
+
+def test_active_index_frontend_has_mcp_modal_human_code_and_no_hardcoded_data():
+    html = NEW_HTML_PATH.read_text(encoding="utf-8")
+    css = NEW_CSS_PATH.read_text(encoding="utf-8")
+    js = NEW_JS_PATH.read_text(encoding="utf-8")
+    for view_id in ("view-home", "view-workspace", "view-documents", "view-audit", "mcp-modal", "open-mcp", "test-mcp"):
+        assert f'id="{view_id}"' in html, f"missing {view_id} in amber/ui/index.html"
+    assert "approval-human-code" in js and "a.human_code" in js
+    assert "cost_usd_billed" in js
+    assert "interrupting_rating_kaic" not in js, "Bids view must render project parameters generically (works for Alpha & Beta)"
+    for invented in ("Schneider", "Eaton", "Siemens", "Dave Miller", "PO-104", "385,000", "542,000"):
+        assert invented not in html and invented not in js, invented
+    assert ".mcp-card" in css and ".mcp-code-pill" in css

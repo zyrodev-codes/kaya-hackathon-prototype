@@ -22,6 +22,7 @@
       <div class="topbar-right">
         <label class="sr" for="project">Project</label>
         <select id="project" class="select"></select>
+        <button id="open-mcp" class="btn btn-sm" type="button" title="Connect external AI agents via MCP">Connect MCP</button>
         <span id="clock" class="mono muted small"></span>
       </div>
     </div>
@@ -107,6 +108,55 @@
     <div class="modal-card" role="dialog" aria-modal="true" aria-labelledby="reasoning-title">
       <div class="modal-head"><h2 id="reasoning-title">Agent reasoning</h2><button class="icon-btn" data-close aria-label="Close">×</button></div>
       <div id="reasoning-list" class="reasoning-list"></div>
+    </div>
+  </div>
+
+  <!-- CONNECT MCP MODAL -->
+  <div id="mcp-modal" class="modal" hidden>
+    <div class="modal-back" data-close-mcp></div>
+    <div class="modal-card mcp-card" role="dialog" aria-modal="true" aria-labelledby="mcp-title">
+      <div class="modal-head">
+        <h2 id="mcp-title">Connect via MCP <span class="tag warn" style="margin-left:8px;vertical-align:middle">19 tools · 8 resources</span></h2>
+        <button class="icon-btn" id="close-mcp" data-close-mcp aria-label="Close">×</button>
+      </div>
+      <div class="mcp-body">
+        <div class="mcp-box">
+          <div class="mcp-box-head">
+            <span class="mcp-box-title">Live Server Endpoints</span>
+            <span class="muted small">No login needed</span>
+          </div>
+          <div class="mcp-row">
+            <span class="mcp-lbl">Streamable HTTP</span>
+            <code id="mcp-http-url" class="mcp-url">/mcp/http</code>
+            <button type="button" id="copy-mcp-http" class="btn btn-xs">Copy</button>
+          </div>
+          <div class="mcp-row">
+            <span class="mcp-lbl">HTTP + SSE</span>
+            <code id="mcp-sse-url" class="mcp-url">/mcp/sse</code>
+            <button type="button" id="copy-mcp-sse" class="btn btn-xs">Copy</button>
+          </div>
+          <div class="mcp-test-bar">
+            <button type="button" id="test-mcp" class="btn btn-sm">Verify Live MCP</button>
+            <span id="mcp-status" class="muted small">Click to verify live tool discovery</span>
+          </div>
+        </div>
+
+        <div class="mcp-box">
+          <div class="mcp-box-head">
+            <div class="mcp-tabs" role="tablist" aria-label="MCP Client Setup">
+              <button type="button" id="mcp-tab-http" class="chip on" role="tab" aria-selected="true">Cursor / VS Code</button>
+              <button type="button" id="mcp-tab-sse" class="chip" role="tab" aria-selected="false">Claude Desktop</button>
+            </div>
+            <button type="button" id="copy-mcp-snippet" class="btn btn-xs">Copy JSON</button>
+          </div>
+          <pre id="mcp-snippet-http" class="mcp-pre"></pre>
+          <pre id="mcp-snippet-sse" class="mcp-pre" hidden></pre>
+        </div>
+
+        <div class="note" style="margin-top:0">
+          <strong>Safety gate:</strong> External agents can plan jobs and inspect evidence over MCP, but POs and vendor e-mails require the 6-character code shown on this Workstation's Approval card.
+        </div>
+      </div>
     </div>
   </div>
 

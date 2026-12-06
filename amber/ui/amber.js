@@ -74,7 +74,7 @@
     try {
       const job = await api('/api/v1/jobs', { method: 'POST', body: JSON.stringify({ prompt, project_id: S.project }) });
       const planning = job.planning || {};
-      if (false && planning.status && planning.status !== 'PLANNED') {
+      if (planning.status && planning.status !== 'PLANNED') {
         const q = (planning.questions || planning.missing || []).map((x) => (typeof x === 'string' ? x : x.question || x.text || JSON.stringify(x)));
         $('#planning-note').innerHTML = `<strong>Amber needs more information before it can plan this.</strong> ${esc(planning.message || planning.reason || '')}${q.length ? '<ul>' + q.map((x) => `<li>${esc(x)}</li>`).join('') + '</ul>' : ''}`;
         $('#planning-note').hidden = false;
@@ -378,6 +378,7 @@
       </div>
       ${(sched.statement || sched.summary || typeof sched === 'string') ? `<p class="muted small" style="margin-top:16px;max-width:760px">${esc(typeof sched === 'string' ? sched : (sched.statement || sched.summary))}${sched.latest_order_date ? ' Order by ' + esc(fmtDate(sched.latest_order_date)) + '.' : ''}</p>` : ''}
       ${alts.length ? `<ul class="fail-list">${alts.map((x) => `<li><strong>${esc(x.vendor || x.vendor_name || x.option || x.name || '')}</strong> · ${esc(shorten(x.rejection_reason || x.reason || x.why || x.disqualification_reason || '', 200))}</li>`).join('')}</ul>` : ''}
+      ${a.human_code ? `<div class="mcp-code-pill"><span><strong>MCP approval code</strong> <span class="muted small">(share only if authorizing an external MCP agent)</span></span><code id="approval-human-code" class="mcp-code-val">${esc(a.human_code)}</code></div>` : ''}
       <form id="approve-form" class="approve">
         <label class="sr" for="approver">Your name</label><input id="approver" placeholder="Your name (logged)" required>
         <label class="sr" for="approve-notes">Note</label><input id="approve-notes" placeholder="Note (required to reject)">
@@ -420,7 +421,63 @@
     } catch (e) { $('#reasoning-list').innerHTML = `<div class="empty">${esc(e.message)}</div>`; }
   });
   document.querySelectorAll('[data-close]').forEach((b) => b.addEventListener('click', () => ($('#reasoning').hidden = true)));
-  document.addEventListener('keydown', (e) => { if (e.key === 'Escape') $('#reasoning').hidden = true; });
+
+  /* ---------- Connect MCP modal ---------- */
+  function populateMcpModal() {
+    const origin = (location.origin && location.origin !== 'null') ? location.origin : 'http://localhost:8000';
+    const httpUrl = origin + '/mcp/http';
+    const sseUrl = origin + '/mcp/sse';
+    $('#mcp-http-url').textContent = httpUrl;
+    $('#mcp-sse-url').textContent = sseUrl;
+    $('#mcp-snippet-http').textContent = JSON.stringify({ mcpServers: { 'amber-computer': { url: httpUrl } } }, null, 2);
+    $('#mcp-snippet-sse').textContent = JSON.stringify({ mcpServers: { 'amber-computer': { command: 'npx', args: ['-y', 'mcp-remote', sseUrl] } } }, null, 2);
+  }
+  function switchMcpTab(which) {
+    const isSse = which === 'sse';
+    $('#mcp-tab-http').classList.toggle('on', !isSse);
+    $('#mcp-tab-http').setAttribute('aria-selected', String(!isSse));
+    $('#mcp-tab-sse').classList.toggle('on', isSse);
+    $('#mcp-tab-sse').setAttribute('aria-selected', String(isSse));
+    $('#mcp-snippet-http').hidden = isSse;
+    $('#mcp-snippet-sse').hidden = !isSse;
+  }
+  async function copyMcp(text, label) {
+    try { await navigator.clipboard.writeText(text); toast(`Copied ${label}.`); }
+    catch (_) { toast(`Copy manually from the ${label} box.`); }
+  }
+  async function verifyLiveMcp() {
+    const status = $('#mcp-status');
+    status.textContent = 'Testing handshake…';
+    try {
+      const headers = { 'content-type': 'application/json', accept: 'application/json, text/event-stream' };
+      const initRes = await fetch('/mcp/http', {
+        method: 'POST', headers,
+        body: JSON.stringify({ jsonrpc: '2.0', id: 1, method: 'initialize', params: { protocolVersion: '2025-03-26', capabilities: {}, clientInfo: { name: 'amber-ui', version: '1.0.0' } } }),
+      });
+      if (!initRes.ok) throw new Error('HTTP ' + initRes.status);
+      const sid = initRes.headers.get('mcp-session-id');
+      const sHeaders = sid ? { ...headers, 'mcp-session-id': sid, 'mcp-protocol-version': '2025-03-26' } : headers;
+      await fetch('/mcp/http', { method: 'POST', headers: sHeaders, body: JSON.stringify({ jsonrpc: '2.0', method: 'notifications/initialized' }) });
+      const listRes = await fetch('/mcp/http', { method: 'POST', headers: sHeaders, body: JSON.stringify({ jsonrpc: '2.0', id: 2, method: 'tools/list', params: {} }) });
+      const raw = await listRes.text();
+      const line = raw.split(/\r?\n/).find((l) => l.startsWith('data: '));
+      const parsed = JSON.parse(line ? line.slice(6) : raw);
+      const tools = (parsed.result && parsed.result.tools) ? parsed.result.tools : [];
+      status.textContent = `Verified live: ${tools.length} tools ready (${tools.slice(0, 3).map((t) => t.name).join(', ')})`;
+    } catch (e) { status.textContent = 'Check failed: ' + e.message; }
+  }
+  $('#open-mcp').addEventListener('click', () => { populateMcpModal(); $('#mcp-modal').hidden = false; });
+  document.querySelectorAll('[data-close-mcp]').forEach((b) => b.addEventListener('click', () => ($('#mcp-modal').hidden = true)));
+  $('#mcp-tab-http').addEventListener('click', () => switchMcpTab('http'));
+  $('#mcp-tab-sse').addEventListener('click', () => switchMcpTab('sse'));
+  $('#copy-mcp-http').addEventListener('click', () => copyMcp($('#mcp-http-url').textContent, 'Streamable HTTP URL'));
+  $('#copy-mcp-sse').addEventListener('click', () => copyMcp($('#mcp-sse-url').textContent, 'SSE URL'));
+  $('#copy-mcp-snippet').addEventListener('click', () => {
+    const isSse = $('#mcp-tab-sse').classList.contains('on');
+    copyMcp($(isSse ? '#mcp-snippet-sse' : '#mcp-snippet-http').textContent, isSse ? 'Claude Desktop config' : 'Remote MCP config');
+  });
+  $('#test-mcp').addEventListener('click', verifyLiveMcp);
+  document.addEventListener('keydown', (e) => { if (e.key === 'Escape') { $('#reasoning').hidden = true; $('#mcp-modal').hidden = true; } });
 
   /* ---------- documents ---------- */
   const DOC_LABEL = { spec: 'Specification', bid_set: 'Bids', submittal_log: 'Submittal register', schedule: 'CPM schedule', mailbox: 'Mailbox' };
@@ -459,7 +516,7 @@
         <div class="row"><span class="muted">Lead time</span><span>${esc((b.lead_time_weeks || {}).most_likely)} wk (${esc((b.lead_time_weeks || {}).optimistic)}–${esc((b.lead_time_weeks || {}).pessimistic)})</span></div>
         <div class="row"><span class="muted">Freight</span><span>${esc((b.freight_terms || {}).value)}</span></div>
         <div class="row"><span class="muted">Warranty</span><span>${esc((b.warranty_months || {}).value)} months</span></div>
-        <div class="row"><span class="muted">Interrupting rating</span><span>${esc(((b.parameters || {}).interrupting_rating_kaic || {}).value)} kAIC</span></div>
+        ${Object.entries(b.parameters || {}).filter(([, p]) => p && p.value !== undefined && typeof p.value !== 'boolean').slice(0, 3).map(([k, p]) => `<div class="row"><span class="muted">${esc(human(k))}</span><span>${esc(p.value)}${p.unit ? ' ' + esc(p.unit) : ''}</span></div>`).join('')}
         <div class="row"><span class="muted">Exclusions / options</span><span style="text-align:right">${(b.exclusions_and_options || []).map((x) => `${esc(x.title)} +${money(x.add_price_usd)}`).join('<br>') || 'None'}</span></div></div>`).join('')}</div>`;
     },
     schedule(c) {
@@ -468,7 +525,7 @@
       const end = Math.max(...acts.map((a) => Date.parse(a.early_finish || a.early_start))) || start + 1;
       const span = Math.max(1, end - start);
       return `<p class="muted small" style="margin:0 0 12px">${esc(c.schedule_title)} · data date ${esc(c.data_date)} · target finish ${esc(c.target_finish_date)}</p>
-        <div class="table-card"><table class="tbl" style="margin-top:0"><thead><tr><th>ID</th><th>Activity</th><th>Start</th><th>Days</th><th>Float</th><th style="width:40%">Timeline <span class="muted">· green = critical path</span></th></tr></thead><tbody>
+        <div class="table-card"><table class="tbl" style="margin-top:0"><thead><tr><th>ID</th><th>Activity</th><th>Start</th><th>Days</th><th>Float</th><th style="width:40%">Timeline <span class="muted">· yellow = critical path</span></th></tr></thead><tbody>
         ${acts.map((a) => { const l = ((Date.parse(a.early_start) - start) / span) * 100; const w = Math.max(0.8, ((a.duration_days || 0) * 864e5 / span) * 100); return `<tr><td class="num">${esc(a.activity_id)}</td><td>${esc(a.activity_name)}</td><td class="num">${esc(a.early_start)}</td><td class="num">${esc(a.duration_days)}</td><td class="num">${esc(a.total_float)}</td><td><div class="gantt-bar"><span class="${a.is_critical ? 'crit' : ''}" style="left:${l.toFixed(2)}%;width:${w.toFixed(2)}%"></span></div></td></tr>`; }).join('')}
         </tbody></table></div>`;
     },
@@ -503,7 +560,7 @@
       const j = await api(`/api/v1/jobs/${cur}/journal`);
       let usage = null; try { usage = await api(`/api/v1/jobs/${cur}/usage`); } catch (_) { /* optional */ }
       const t = j.totals || {};
-      const billed = usage && (usage.billed_cost_usd ?? usage.total_cost_usd);
+      const billed = usage && (usage.cost_usd_billed ?? usage.billed_cost_usd ?? usage.total_cost_usd);
       $('#audit-stats').innerHTML = [['Entries', t.entries], ['Specialist calls', t.specialist_calls], ['Failed calls', t.failed_calls], ['Model calls', t.llm_calls], ['Billed', typeof billed === 'number' ? '$' + billed.toFixed(2) : '—']].map(([k, v]) => `<div><div class="k">${k}</div><div class="v">${esc(v ?? '—')}</div></div>`).join('');
       const groups = ['all', 'job', 'steps', 'actions', 'approvals', 'problems'];
       $('#audit-filters').innerHTML = groups.map((g) => `<button type="button" class="chip ${S.auditFilter === g ? 'on' : ''}" data-g="${g}">${g[0].toUpperCase() + g.slice(1)}</button>`).join('');

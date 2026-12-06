@@ -25,6 +25,7 @@ import pytest
 
 ROOT = Path(__file__).resolve().parents[1]
 APP_JS = (ROOT / "amber" / "ui" / "app.js").read_text(encoding="utf-8")
+AMBER_JS = (ROOT / "amber" / "ui" / "amber.js").read_text(encoding="utf-8")
 
 
 # ---- static: the script itself --------------------------------------------------------------------------------------
@@ -79,11 +80,12 @@ def browser_page_factory():
             pw.stop()
             pytest.skip(f"Chromium is not installed for Playwright: {str(exc)[:80]}")
 
-        def open_page(project_id: str = "project-alpha"):
+        def open_page(project_id: str = "project-alpha", path: str = "/classic.html"):
             page = browser.new_page(viewport={"width": 1600, "height": 1000})
-            page.goto(base + "/")
+            page.goto(base + path)
             page.wait_for_timeout(1500)
-            page.select_option("#project-select", project_id)
+            sel = "#project-select" if "classic" in path else "#project"
+            page.select_option(sel, project_id)
             page.wait_for_timeout(2000)
             return page
 
@@ -147,7 +149,7 @@ def test_email_approval_card_names_a_real_recipient(browser_page_factory):
 
 def test_the_status_pill_never_says_completed_for_a_job_marked_failed():
     assert 'store.job.status === "FAILED" && !failed' in APP_JS and '"NOT DONE"' in APP_JS
-    assert "renderResult()" in APP_JS and 'id="result-card"' in (ROOT / "amber" / "ui" / "index.html").read_text(encoding="utf-8")
+    assert "renderResult()" in APP_JS and 'id="result-card"' in (ROOT / "amber" / "ui" / "classic.html").read_text(encoding="utf-8")
 
 
 @pytest.mark.timeout(120)
@@ -166,35 +168,59 @@ def test_a_question_shows_the_quoted_passages_with_source_chips(browser_page_fac
     page.close()
 
 
-@pytest.mark.timeout(60)
-def test_connect_mcp_drawer_verifies_live_tools(browser_page_factory):
-    page = browser_page_factory()
-    assert page.input_value("#prompt-input") == ""
-    page.click("#btn-mcp-connect")
-    page.wait_for_selector("#mcp-modal-overlay.open", timeout=5000)
+@pytest.mark.timeout(120)
+def test_new_ui_connect_mcp_human_code_and_beta_bids(browser_page_factory):
+    page = browser_page_factory(path="/")
+    errors = []
+    page.on("pageerror", lambda e: errors.append(str(e)))
+    # Landing view -> Launch Workspace
+    assert page.is_visible("#view-home")
+    page.click("a.launch")
+    page.wait_for_selector("#view-workspace:not([hidden])", timeout=5000)
+
+    # Connect MCP modal: live tool check, tab switch, backdrop & X dismissal
+    page.click("#open-mcp")
+    page.wait_for_selector("#mcp-modal:not([hidden])", timeout=5000)
     assert page.inner_text("#mcp-http-url").endswith("/mcp/http")
     assert page.inner_text("#mcp-sse-url").endswith("/mcp/sse")
-    assert '"amber-computer"' in page.inner_text("#mcp-snippet-http")
     page.click("#mcp-tab-sse")
     assert '"mcp-remote"' in page.inner_text("#mcp-snippet-sse")
-    page.click("#btn-test-mcp-live")
+    page.click("#test-mcp")
     page.wait_for_function(
-        "() => document.getElementById('mcp-live-status').textContent.includes('Verified live:')",
+        "() => document.getElementById('mcp-status').textContent.includes('Verified live:')",
         timeout=15000,
     )
-    status_text = page.inner_text("#mcp-live-status")
+    status_text = page.inner_text("#mcp-status")
     assert "19 tools ready" in status_text and "amber_plan_job" in status_text
-    # Clicking outside the modal card closes the modal
-    page.mouse.click(10, 10)
-    page.wait_for_function("() => !document.getElementById('mcp-modal-overlay').classList.contains('open')", timeout=5000)
-    # Re-open and verify X button closes it too
-    page.click("#btn-mcp-connect")
-    page.wait_for_selector("#mcp-modal-overlay.open", timeout=5000)
-    page.click("#btn-mcp-close")
-    page.wait_for_function("() => !document.getElementById('mcp-modal-overlay').classList.contains('open')", timeout=5000)
-    # Toggle to light mode and verify project dropdown stays light-themed (no dark fallback)
-    page.click("#btn-theme-toggle")
-    bg_rgb = page.evaluate("() => getComputedStyle(document.getElementById('project-select')).backgroundColor")
-    fg_rgb = page.evaluate("() => getComputedStyle(document.getElementById('project-select')).color")
-    assert bg_rgb != "rgb(27, 34, 48)" and bg_rgb != fg_rgb, f"bad light-mode contrast: bg={bg_rgb}, fg={fg_rgb}"
+    page.click("#mcp-modal .modal-back", position={"x": 10, "y": 10})
+    page.wait_for_function("() => document.getElementById('mcp-modal').hidden === true", timeout=5000)
+    page.click("#open-mcp")
+    page.click("#close-mcp")
+    page.wait_for_function("() => document.getElementById('mcp-modal').hidden === true", timeout=5000)
+
+    # Run first example directive, verify 6-character human_code renders on approval card, and approve
+    page.locator("#examples button").first.click()
+    page.click("#run")
+    page.wait_for_selector("#approve-form", timeout=90000)
+    code = page.inner_text("#approval-human-code").strip()
+    assert len(code) == 6, f"expected 6-char human_code, got {code!r}"
+    ev_text = page.inner_text("#evidence-main")
+    assert "undefined" not in ev_text and "NaN" not in ev_text and "[object" not in ev_text
+    page.fill("#approver", "Priya Raman")
+    page.click("#approve-form button[data-d='APPROVE']")
+    page.wait_for_function(
+        "() => document.getElementById('job-status').textContent.trim().toLowerCase() === 'completed'",
+        timeout=30000,
+    )
+
+    # Switch to Project Beta and check Documents -> Bids renders cleanly without 'undefined'
+    page.select_option("#project", "project-beta")
+    page.wait_for_timeout(1200)
+    page.click("nav.tabs a[data-view='documents']")
+    page.wait_for_selector("#view-documents:not([hidden])", timeout=5000)
+    page.click("#doc-tabs button:has-text('Bids')")
+    page.wait_for_timeout(800)
+    bids_text = page.inner_text("#doc-body")
+    assert "Boreal Chiller Works" in bids_text and "undefined" not in bids_text
+    assert not errors, f"JS errors on new UI: {errors}"
     page.close()

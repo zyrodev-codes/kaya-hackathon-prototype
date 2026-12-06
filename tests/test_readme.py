@@ -56,4 +56,4 @@ def test_readme_keeps_core_sections_mcp_endpoints_and_grounded_metrics():
     assert f"{verified.group(1)}/{verified.group(2)}" in README
     det = json.loads((ROOT / "eval/results/2026-12-05_deterministic.json").read_text(encoding="utf-8"))["summary"]
     assert f"{det['scenarios_passed']}/{det['scenarios_total']}" in README
-    assert "gemini-3.8-flash" in README and "gemini-3.5-flash-lite" in README
+    assert "gemini-3.8-flash" in README

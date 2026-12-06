@@ -203,6 +203,23 @@ body.is-home { background-color: var(--bg); background-image: linear-gradient(rg
 .gantt-bar span.crit { background: var(--accent); }
 .toast { position: fixed; bottom: 28px; left: 50%; transform: translateX(-50%); background: var(--ink); color: #fff; padding: 11px 16px; font-size: 13.5px; z-index: 60; max-width: 90vw; }
 
+/* connect mcp modal */
+.btn.btn-sm { min-height: 34px; padding: 0 12px; font-size: 13px; }
+.btn.btn-xs { min-height: 28px; padding: 0 10px; font-size: 12px; }
+.mcp-card { width: 600px; }
+.mcp-body { margin-top: 14px; display: flex; flex-direction: column; gap: 14px; }
+.mcp-box { border: 1px solid var(--line); background: var(--subtle); padding: 14px 16px; border-radius: 3px; }
+.mcp-box-head { display: flex; align-items: center; justify-content: space-between; gap: 10px; margin-bottom: 10px; }
+.mcp-box-title { font-family: var(--cond); font-weight: 700; font-size: 14px; letter-spacing: .12em; text-transform: uppercase; }
+.mcp-tabs { display: flex; gap: 6px; }
+.mcp-row { display: flex; align-items: center; gap: 8px; margin-top: 8px; }
+.mcp-lbl { font-family: var(--cond); font-weight: 700; font-size: 12px; letter-spacing: .08em; text-transform: uppercase; color: var(--muted); width: 108px; flex: none; }
+.mcp-url { flex: 1; min-width: 0; font-family: var(--mono); font-size: 12px; background: var(--surface); border: 1px solid var(--line); padding: 5px 8px; overflow-x: auto; white-space: nowrap; }
+.mcp-pre { margin: 0; font-family: var(--mono); font-size: 12px; line-height: 1.45; background: var(--surface); border: 1px solid var(--line); padding: 10px 12px; overflow-x: auto; white-space: pre; }
+.mcp-test-bar { display: flex; align-items: center; gap: 10px; margin-top: 12px; padding-top: 12px; border-top: 1px dashed var(--line); }
+.mcp-code-pill { margin-top: 18px; display: flex; align-items: center; justify-content: space-between; gap: 12px; flex-wrap: wrap; background: var(--accent-soft); border: 1px solid var(--accent); padding: 10px 14px; }
+.mcp-code-val { font-family: var(--mono); font-size: 15px; font-weight: 700; letter-spacing: .14em; background: var(--surface); border: 1px solid var(--ink); padding: 3px 10px; }
+
 /* "needs your input" */
 .escalation { background: var(--surface); border: 1px solid var(--accent); padding: 20px 24px; margin-bottom: 14px; }
 .esc-kicker { font-family: var(--cond); font-size: 14px; font-weight: 700; letter-spacing: .14em; text-transform: uppercase; color: var(--accent-deep); }
