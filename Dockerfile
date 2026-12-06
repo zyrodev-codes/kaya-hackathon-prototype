@@ -33,9 +33,9 @@ COPY --chown=amber:amber scripts/ /app/scripts/
 COPY --chown=amber:amber eval/scenarios.yaml /app/eval/scenarios.yaml
 COPY --chown=amber:amber main.py pyproject.toml /app/
 
-# The only place the app writes: the job database, its approval secret and the model-response cache
+# The only place the app writes: the job database, its approval secret and the model-response cache.
+# Note: no VOLUME instruction here because cloud builders like Railway disallow it; docker-compose.yml and Railway mount /app/data/state externally.
 RUN mkdir -p /app/data/state /app/data/state/llm_cache && chown -R amber:amber /app/data
-VOLUME ["/app/data/state"]
 
 ENV PYTHONUNBUFFERED=1 \
     PYTHONDONTWRITEBYTECODE=1 \

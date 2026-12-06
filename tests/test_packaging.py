@@ -87,11 +87,13 @@ def test_dockerfile_pins_its_images_and_runs_unprivileged():
 
 def test_dockerfile_ships_the_project_data_and_keeps_the_database_in_a_volume():
     assert re.search(r"^COPY .*data/projects/ /app/data/projects/", DOCKERFILE, re.M)
-    volume = re.search(r'^VOLUME \["([^"]+)"\]', DOCKERFILE, re.M).group(1)
+    assert not re.search(r"^VOLUME\b", DOCKERFILE, re.M), "Dockerfile must not declare VOLUME (disallowed by Railway; compose/PaaS mount volumes externally)"
+    m = re.search(r"-\s*\S+:(/\S+)\s*$", COMPOSE, re.M)
+    assert m, "compose mounts a persistent volume for runtime state"
+    volume = m.group(1)
     db_path = re.search(r"AMBER_DB_PATH=(\S+)", DOCKERFILE).group(1)
-    assert db_path.startswith(volume + "/"), "the database sits inside the volume, so the approval secret next to it persists too"
+    assert db_path.startswith(volume + "/"), "the database sits inside the mounted state dir, so the approval secret next to it persists too"
     assert re.search(rf"AMBER_DB_PATH:\s*{re.escape(db_path)}", COMPOSE)
-    assert re.search(rf"-\s*\S+:{re.escape(volume)}\s*$", COMPOSE, re.M), "compose mounts a volume at the same place"
 
 
 def test_compose_uses_no_obsolete_version_and_an_optional_dot_env():
