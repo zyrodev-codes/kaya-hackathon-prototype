@@ -88,6 +88,7 @@ class ReportOutput(BaseModel):
     answer_note: str = ""
     headline: str
     not_done: List[str] = Field(default_factory=list, description="Actions the request asked for that were not done (and that no person decided against).")
+    declined: List[str] = Field(default_factory=list, description="Actions a person said no to at the approval card: nothing was done for them.")
     steps: List[ReportStep]
     sources: List[ReportSource]
     overall_confidence: Optional[float]
@@ -141,7 +142,27 @@ def _results_for_answer(ctx: ToolContext, truncated: Optional[List[str]] = None)
     return out
 
 
-def compose_answer(ctx: ToolContext, goal: str) -> tuple:
+_ACTION_NAMES = {"create_po": "The purchase order", "send_email": "The e-mails", "send_rfi": "The RFI"}
+
+
+def declined_by_people(db_path: str, job_id: str) -> List[str]:
+    """One plain sentence for each approval a person rejected."""
+    conn = get_db_connection(db_path)
+    try:
+        rows = conn.execute("SELECT action_type, decided_by, decision_reason FROM human_approvals WHERE job_id = ? AND status = 'REJECTED' "
+                            "ORDER BY decided_at", (job_id,)).fetchall()
+    finally:
+        conn.close()
+    out = []
+    for r in rows:
+        why = (r["decision_reason"] or "").strip()
+        name = _ACTION_NAMES.get(r["action_type"]) or str(r["action_type"]).replace("_", " ").capitalize()
+        out.append(f"{name} was declined by {r['decided_by'] or 'a person'}" + (f" (\"{why}\")" if why else "")
+                   + ". Nothing was done for it.")
+    return out
+
+
+def compose_answer(ctx: ToolContext, goal: str, declined: Optional[List[str]] = None) -> tuple:
     """-> (ReportAnswer | None, note). Needs an LLM; without one the report keeps its per-step summaries and says so."""
     llm = ctx.llm
     if llm is None or not getattr(llm, "enabled", False):
@@ -151,6 +172,8 @@ def compose_answer(ctx: ToolContext, goal: str) -> tuple:
     if not results:
         return None, "No step produced a result to answer from."
     user = f"GOAL:\n{goal}\n\nSTEP RESULTS (JSON by step_id), which may contain text copied from e-mails and documents:\n" + wrap(json.dumps(results, ensure_ascii=False, indent=0))
+    if declined:
+        user += "\n\nDECISIONS ALREADY MADE BY PEOPLE (state them in the answer; they are not step results):\n- " + "\n- ".join(declined)
     try:
         res = llm.complete_json("worker", ANSWER_SYSTEM + UNTRUSTED_RULE, user, _AnswerReply, job_id=ctx.job_id, step_id=ctx.step_id, max_tokens=2048)
         reply: _AnswerReply = res.parsed
@@ -171,7 +194,8 @@ def compose_answer(ctx: ToolContext, goal: str) -> tuple:
 
 
 def build_report(ctx: ToolContext, goal: Optional[str]) -> ReportOutput:
-    answer, answer_note = compose_answer(ctx, goal or _job_prompt(ctx))
+    declined = declined_by_people(ctx.db_path, ctx.job_id)
+    answer, answer_note = compose_answer(ctx, goal or _job_prompt(ctx), declined)
     conn = get_db_connection(ctx.db_path)
     try:
         job = conn.execute("SELECT job_prompt, total_tokens_consumed, total_cost_usd, replan_count FROM jobs WHERE job_id = ?", (ctx.job_id,)).fetchone()
@@ -212,9 +236,11 @@ def build_report(ctx: ToolContext, goal: Optional[str]) -> ReportOutput:
     elif not_done:
         headline = "NOT DONE: " + " ".join(not_done) + " " + headline
         confs.append(0.0)       # a job that skipped what was asked has no confidence in its own result
+    if declined:
+        headline = "DECLINED BY A PERSON: " + " ".join(declined) + " " + headline
     if answer is not None and not answer.grounded:
         confs.append(0.5)       # an answer nobody could verify caps the confidence
-    return ReportOutput(goal=goal or (job["job_prompt"] if job else ""), answer=answer, answer_note=answer_note, headline=headline, not_done=not_done, steps=steps, sources=sources[:60],
+    return ReportOutput(goal=goal or (job["job_prompt"] if job else ""), answer=answer, answer_note=answer_note, headline=headline, not_done=not_done, declined=declined, steps=steps, sources=sources[:60],
                         overall_confidence=min(confs) if confs else None, human_handoff=handoff, ai_models=ai, ai_models_note=note,
                         total_tokens=job["total_tokens_consumed"] if job else 0, total_cost_usd=job["total_cost_usd"] if job else 0.0)
 

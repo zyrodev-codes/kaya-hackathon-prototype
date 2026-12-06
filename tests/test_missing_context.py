@@ -135,3 +135,15 @@ def test_a_complete_project_does_not_ask_anything(make_service):
     run = svc.execute_job(job["job_id"])
     assert run["status"] == "WAITING_FOR_APPROVAL"          # stops only at the human approval gate
     assert svc.get_job(job["job_id"])["open_escalations"] == []
+
+
+def test_the_question_offers_each_choice_once():
+    """A person is shown the options of every missing item together: the same choice (such as drafting an RFQ) must not appear twice."""
+    from amber.conductor.templates import missing_package_items
+
+    items = missing_package_items(ProjectContext.load("project-alpha"), "turbine")
+    offered = [a.strip().lower() for item in items for a in item.suggested_actions]
+    rfq = [a for a in offered if "rfq" in a]
+    assert len(rfq) == 1, rfq
+    assert len(offered) == len(set(offered))
+

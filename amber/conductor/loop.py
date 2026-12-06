@@ -192,7 +192,7 @@ class Conductor:
             approvals = [{"approval_id": r["approval_id"], "step_id": r["step_id"], "action_type": r["action_type"], "status": r["status"],
                           "proposed_payload": json.loads(r["proposed_payload_json"] or "{}"), "decided_by": r["decided_by"], "created_at": r["created_at"],
                           "decision_reason": r["decision_reason"],
-                          "routing": next((v.meta.get("routing") for v in views if v.step_id == r["step_id"]), None)}   # who is asked (4.2)
+                          "routing": next((v.meta.get("routing") for v in views if v.step_id == r["step_id"]), None)}   # who is asked
                          for r in conn.execute("SELECT * FROM human_approvals WHERE job_id = ? ORDER BY created_at, rowid", (job_id,))]
             escalations = [{"escalation_id": r["escalation_id"], "step_id": r["step_id"], "type": r["escalation_type"], "blocker": r["blocker"],
                             "question": r["question"], "options": json.loads(r["options_json"] or "[]"), "evidence": json.loads(r["evidence_json"] or "[]"),
@@ -270,7 +270,7 @@ class Conductor:
             except Exception as exc:
                 logger.error("thought listener failed: %s", exc)
 
-    # ------------------------------------------------------------------ events from the simulated clock (4.1)
+    # ------------------------------------------------------------------ events from the simulated clock
     def on_event(self, event: Any) -> Dict[str, Any]:
         """The handler registered with the simulator: decide what the event means for its job, add follow-up steps to the plan (a new plan
         version) and log it (`EVENT_HANDLED`). It does not run the steps: `run_until_blocked` does, like for any other step."""
@@ -360,7 +360,7 @@ class Conductor:
         waiting_appr = next((s for s in steps if s.status == "WAITING_APPROVAL"), None)
         waiting_human = next((s for s in steps if s.status == "WAITING_HUMAN"), None)
         if waiting_appr or waiting_human:
-            # What an event added (steps E1-..., 4.1) does not depend on the person being waited for, so it carries on meanwhile. Tier 3 never does.
+            # What an event added (steps E1-...) does not depend on the person being waited for, so it carries on meanwhile. Tier 3 never does.
             side = self._next_event_step(steps)
             if side is not None:
                 return self._run_tool_step(job, side, steps)
@@ -465,7 +465,7 @@ class Conductor:
             if pending:
                 return TickResult(job_id, "IDLE", job["status"], detail="steps are pending but none is ready (dependency problem)")
             failed = [s for s in steps if s.status == "FAILED"]
-            # every step ran, but did the job do what was asked? A plan that left out the order or the e-mail must not say COMPLETED (L11)
+            # every step ran, but did the job do what was asked? A plan that left out the order or the e-mail must not say COMPLETED
             gaps = [] if failed else unmet_outcomes(job["job_prompt"], [(s.tool, s.status, s.error) for s in steps])
             # a job that was re-planned on purpose (no vendor qualified, a vendor slipped) may end without the original action; the re-plan
             # and its reason are in the log and the report says so, so that is not the silent gap this check is for

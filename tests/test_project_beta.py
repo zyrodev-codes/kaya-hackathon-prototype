@@ -69,7 +69,7 @@ def _approve(svc: AmberService, job_id: str, who: str = "Tariq Al-Mansoor"):
     )
 
 
-# --------------------------------------------------------------------------- generic fixes verified in 7.1
+# --------------------------------------------------------------------------- generic fixes verified on Beta
 def test_hvac_quantity_units_and_max_number_comparator():
     assert parse_quantity("500 tons at AHRI", "tons") == 500.0
     assert parse_quantity("520 RT nominal", "tons") == 520.0

@@ -30,7 +30,7 @@ class ProviderResponse:
 
 
 class LLMResult(BaseModel):
-    """Outcome of `LLMClient.complete_json` (section 5.8)."""
+    """Outcome of `LLMClient.complete_json`."""
 
     parsed: Any = None
     raw_text: str = ""

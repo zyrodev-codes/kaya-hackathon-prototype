@@ -249,7 +249,7 @@ class TestAmberSpecialistsAndConductor(unittest.TestCase):
         self.assertNotIn("kAIC, copper bus, NEMA 3R", arb.arbitration_rationale)  # rationale is generated, not canned
 
     def test_08b_no_award_when_nobody_fits(self):
-        """Checklist 1.5: if every bid is disqualified, nothing is invented."""
+        """if every bid is disqualified, nothing is invented."""
         audits = _all_audits(SpecComplianceSpecialist(force_offline=True))
         bid_leveling = BidLevelingSpecialist(force_offline=True).run({"budget_usd": 300000.0})
         sched = ScheduleForecasterSpecialist(force_offline=True).run({})

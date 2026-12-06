@@ -2,7 +2,7 @@
 
 Enforces Zero-Hallucination Guardrails via verbatim substring matching,
 normalized whitespace search, SHA-256 snippet hashing, and strict fallback
-to 'UNVERIFIED_IN_CONTEXT' per docs/AI_ARCHITECTURE.md Section 5.
+to 'UNVERIFIED_IN_CONTEXT'.
 """
 
 from __future__ import annotations

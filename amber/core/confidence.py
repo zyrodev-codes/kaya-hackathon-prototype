@@ -1,6 +1,6 @@
 """Mathematical Confidence Scoring Engine for Amber Computer.
 
-Implements the four-factor composite confidence formula per docs/AI_ARCHITECTURE.md Section 6:
+Implements the four-factor composite confidence formula:
     C = 0.40 * G + 0.30 * S + 0.20 * V - 0.10 * P
 
 Classifies operational actions into:

@@ -2,7 +2,7 @@
 
 Manages Job and PlanStep lifecycle state transitions, safe progression transactions,
 human approval gating, rollback logic, and mid-execution crash recovery rehydration
-from SQLite WAL per docs/DATABASE.md Section 4.
+from SQLite WAL.
 """
 
 from __future__ import annotations

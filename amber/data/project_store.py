@@ -110,7 +110,7 @@ class ProjectContext:
         return str(self.manifest["baseline_virtual_date"])[:10]
 
     def people(self) -> List[Dict[str, Any]]:
-        """The people in the manifest, with absences the agent recorded from a message (4.2) added to `out_of_office`."""
+        """The people in the manifest, with absences the agent recorded from a message added to `out_of_office`."""
         people = [{**p, "out_of_office": list(p.get("out_of_office", []))} for p in self.manifest.get("people", [])]
         by_id = {p["person_id"]: p for p in people}
         for upd in self.record_updates:
@@ -218,7 +218,7 @@ class ProjectContext:
 
     # ------------------------------------------------------------------ packages
     def packages(self) -> List[Dict[str, Any]]:
-        """The packages in the manifest, with documents the agent filed after they arrived (4.2) linked in (`spec_doc_id`, `bid_doc_id`)."""
+        """The packages in the manifest, with documents the agent filed after they arrived linked in (`spec_doc_id`, `bid_doc_id`)."""
         packages = [dict(p) for p in self.manifest.get("packages", [])]
         by_id = {p["package_id"]: p for p in packages}
         for upd in self.record_updates:
@@ -286,7 +286,7 @@ class ProjectContext:
         bids = [dict(b) for b in self.document(package["bid_doc_id"]).get("bids", [])]
         if not bids:
             raise ProjectDataError(f"No bids found in {package['bid_doc_id']}")
-        # Facts the agent recorded from a vendor's message (4.1) are merged on read, like the submittal edits; the bid files stay untouched.
+        # Facts the agent recorded from a vendor's message are merged on read, like the submittal edits; the bid files stay untouched.
         by_id = {b["bid_id"]: b for b in bids}
         for upd in self.record_updates:
             if upd.get("record_type") == "bid" and upd.get("record_id") in by_id:

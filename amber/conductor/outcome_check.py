@@ -1,4 +1,4 @@
-"""Did the job do what the person asked? (Limitations L11)
+"""Did the job do what the person asked?
 
 A model that plans badly can leave out the step that does the thing ("order the switchgear" planned as analysis only). The job then ran
 every step it had, so it said COMPLETED, but nothing was ordered. This module reads the request, names the outside-world actions it asks

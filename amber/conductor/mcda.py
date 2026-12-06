@@ -49,7 +49,7 @@ class ConductorArbitrationOutput(BaseModel):
     requires_tier_3_human_gate: bool = Field(default=True, description="Enforces human approval before PO commitment")
     escalation_reason: Optional[str] = None
     escalation_options: List[str] = Field(default_factory=list)
-    cross_specialist_notes: List[str] = Field(default_factory=list, description="Where two specialists pointed at different vendors, and how the recorded rules settled it (3.6)")
+    cross_specialist_notes: List[str] = Field(default_factory=list, description="Where two specialists pointed at different vendors, and how the recorded rules settled it")
     specialist_disagreements: List[Dict[str, Any]] = Field(default_factory=list, description="Disagreements between specialists that no rule settled: a person decides")
 
 

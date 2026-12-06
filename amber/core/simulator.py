@@ -1,8 +1,7 @@
 """Multi-Day Discrete Event Simulator and Virtual Clock for Amber Computer.
 
 Enables asynchronous time-stepping (advance_time(days=N)), event priority queues,
-delayed vendor reply delivery, and disruption injection per docs/DATABASE.md Section 4.3
-and docs/API_CONTRACT.md Section 3.4.
+delayed vendor reply delivery, and disruption injection.
 """
 
 from __future__ import annotations
@@ -48,7 +47,7 @@ class SimulationAdvanceResult(BaseModel):
     advanced_days: int
     dequeued_events: List[SimulatedClockEvent] = Field(default_factory=list)
     re_evaluations_triggered: List[str] = Field(default_factory=list)
-    handled_events: List[Dict[str, Any]] = Field(default_factory=list, description="What each registered handler answered for each event (4.1).")
+    handled_events: List[Dict[str, Any]] = Field(default_factory=list, description="What each registered handler answered for each event.")
 
 
 class DiscreteEventSimulator:

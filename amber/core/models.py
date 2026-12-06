@@ -1,6 +1,6 @@
 """Pydantic v2 domain data models for Amber Computer.
 
-Defines schemas matching docs/DATABASE.md and docs/API_CONTRACT.md:
+Defines schemas:
 - Job
 - PlanStep
 - SpecialistExecution
@@ -48,7 +48,7 @@ StepStatus = Literal[
     "SKIPPED",
 ]
 
-# Specialist / tool names are free text (the tool registry validates them in Phase 2).
+# Specialist / tool names are free text (the tool registry validates them).
 SpecialistName = str
 
 ActionTier = Literal[1, 2, 3]
@@ -301,7 +301,7 @@ class HumanApprovalRequest(BaseModel):
 # ============================================================================
 
 class StandardResponse(BaseModel):
-    """Unified success response envelope conforming to docs/API_CONTRACT.md."""
+    """Unified success response envelope."""
 
     success: bool = True
     data: Any

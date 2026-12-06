@@ -240,19 +240,19 @@ async def test_mcp_cannot_approve_without_the_human_code(client):
 
     job_id, card = await _job_at_the_gate(client, "Switchgear procurement for the mcp code test")
     aid = card["approval_id"]
-    none = amber_approve_action(job_id=job_id, approval_id=aid, decision="APPROVE", decided_by="Claude")
+    none = amber_approve_action(job_id=job_id, approval_id=aid, decision="APPROVE", decided_by="mcp-client")
     assert none["success"] is False and "human approval code" in none["error"].lower()
-    wrong = amber_approve_action(job_id=job_id, approval_id=aid, decision="APPROVE", human_code="ZZZZZZ", decided_by="Claude")
+    wrong = amber_approve_action(job_id=job_id, approval_id=aid, decision="APPROVE", human_code="ZZZZZZ", decided_by="mcp-client")
     assert wrong["success"] is False and "does not match" in wrong["error"]
     assert (await client.get(f"/api/v1/jobs/{job_id}/approvals/pending")).json()["data"]["approval_id"] == aid, "still waiting"
     other_job, other_card = await _job_at_the_gate(client, "Switchgear procurement for the mcp code test B")
-    mixed = amber_approve_action(job_id=job_id, approval_id=aid, decision="APPROVE", human_code=other_card["human_code"], decided_by="Claude")
+    mixed = amber_approve_action(job_id=job_id, approval_id=aid, decision="APPROVE", human_code=other_card["human_code"], decided_by="mcp-client")
     assert mixed["success"] is False, "another approval's code does not work"
     assert service.get_journal(job_id)["event_counts"]["APPROVAL_CODE_REJECTED"] == 3, "every wrong or missing code is in the audit log"
 
-    ok = amber_approve_action(job_id=job_id, approval_id=aid, decision="APPROVE", human_code=" " + card["human_code"].lower() + " ", decided_by="Priya Raman via Claude")
-    assert ok["success"] is True and ok["data"]["status"] == "APPROVED" and ok["data"]["decided_by"] == "Priya Raman via Claude"
-    replay = amber_approve_action(job_id=job_id, approval_id=aid, decision="APPROVE", human_code=card["human_code"], decided_by="Claude")
+    ok = amber_approve_action(job_id=job_id, approval_id=aid, decision="APPROVE", human_code=" " + card["human_code"].lower() + " ", decided_by="Priya Raman via MCP client")
+    assert ok["success"] is True and ok["data"]["status"] == "APPROVED" and ok["data"]["decided_by"] == "Priya Raman via MCP client"
+    replay = amber_approve_action(job_id=job_id, approval_id=aid, decision="APPROVE", human_code=card["human_code"], decided_by="mcp-client")
     assert replay["success"] is False and replay["error_type"] == "ApprovalConflict"
 
 

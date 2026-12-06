@@ -91,7 +91,7 @@ class AmberService:
 
             self.llm = LLMClient.from_env(db_path=self.db_path)
         self.conductor = Conductor(db_path=self.db_path, llm=self.llm, emit=self._emit_thought)
-        self.conductor.register_events(self.simulator)      # events the clock delivers now change the work (4.1)
+        self.conductor.register_events(self.simulator)      # events the clock delivers now change the work
 
         # WebSocket broadcast subscribers: List of async callables
         self._ws_listeners: Set[Callable[[str, Dict[str, Any]], Any]] = set()
@@ -556,7 +556,7 @@ class AmberService:
             conn.close()
 
     def get_approval(self, job_id: str, approval_id: str, include_code: bool = False) -> Dict[str, Any]:
-        """The approval card for one approval of one job (5.4). `include_code` is True only for the routes behind the approval card itself."""
+        """The approval card for one approval of one job. `include_code` is True only for the routes behind the approval card itself."""
         conn = get_db_connection(self.db_path)
         try:
             row = conn.execute("SELECT * FROM human_approvals WHERE approval_id = ? AND job_id = ?", (approval_id, job_id)).fetchone()

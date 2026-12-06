@@ -74,7 +74,7 @@ class ToolResult(BaseModel):
     cost_usd: Optional[float] = 0.0
     thoughts: List[str] = Field(default_factory=list)
     already_done: bool = False  # Tier 3: this exact action had been performed before; nothing was repeated
-    disagreements: List[Dict[str, Any]] = Field(default_factory=list, description="Open disagreements between two readings of the same value (3.6); the conductor asks a person")
+    disagreements: List[Dict[str, Any]] = Field(default_factory=list, description="Open disagreements between two readings of the same value; the conductor asks a person")
     citation_check: Optional[Dict[str, Any]] = None  # filled by the conductor's citation check: {"total": n, "verified": m, "failed": [...]}
 
 
@@ -104,7 +104,7 @@ class ToolContext:
     idempotency_key: Optional[str] = None  # set by the registry for Tier 3 tools
     # Disagreements a person already settled in this job: id -> 'data_files' | 'llm' (filled by the conductor from the answered escalations)
     resolutions: Dict[str, str] = field(default_factory=dict)
-    # Tier 3 only: the connection whose open transaction the executor will commit together with the idempotency ledger (4.6)
+    # Tier 3 only: the connection whose open transaction the executor will commit together with the idempotency ledger
     tx: Optional[sqlite3.Connection] = None
 
     @property

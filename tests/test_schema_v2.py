@@ -54,7 +54,7 @@ def _count(db_path: str, sql: str, params: tuple = ()) -> int:
 
 
 # ---------------------------------------------------------------------------
-# 1.7: step ID collisions
+# step ID collisions
 # ---------------------------------------------------------------------------
 
 def test_two_jobs_do_not_collide(db_path: str) -> None:
@@ -123,7 +123,7 @@ def test_registering_the_same_step_twice_updates_instead_of_replacing(db_path: s
 
 
 # ---------------------------------------------------------------------------
-# 1.8: schema no longer blocks a general agent
+# schema no longer blocks a general agent
 # ---------------------------------------------------------------------------
 
 def test_all_v2_tables_exist_and_version_is_current(db_path: str) -> None:

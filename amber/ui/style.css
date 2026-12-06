@@ -1,6 +1,6 @@
 /* ==========================================================================
    Amber Computer — Mission Control Engineering Workstation Stylesheet
-   Design Specification: docs/DESIGN_SYSTEM.md (Track 01: Amber General Intelligence)
+   Track 01: Amber General Intelligence
    Theme: High-Contrast Industrial Dark (Default) & Trailer High-Glare Light
    Zero Purple Gradients | Anti-Slop Production Standard
    ========================================================================== */
@@ -697,7 +697,8 @@ body.sandbox-mode .dev-tools-only {
   display: flex !important;
 }
 
-body.production-mode .dev-tools-only {
+body.production-mode .dev-tools-only,
+body.production-mode .sandbox-nav-tab {
   display: none !important;
 }
 
@@ -1318,6 +1319,10 @@ body.production-mode .dev-tools-only {
 }
 .dag-step-card.pending {
   opacity: 0.65;
+}
+.dag-step-card.skipped {
+  opacity: 0.75;
+  border-style: dashed;
 }
 
 .step-node-icon {

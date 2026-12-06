@@ -150,7 +150,7 @@ def _document_entry(project: "ProjectContext", doc_id: str) -> Optional[Dict[str
 
 def bid_fact_cite(project: "ProjectContext", bid: Dict[str, Any], src: Dict[str, Any], *, section_code: Optional[str] = None,
                   table_row_col: Optional[str] = None) -> "CitationSpan":
-    """Citation for a fact of a bid. The source is the proposal page (`page`, `quote`), unless the fact was recorded from a vendor's e-mail (4.1/4.2):
+    """Citation for a fact of a bid. The source is the proposal page (`page`, `quote`), unless the fact was recorded from a vendor's e-mail:
     then `source` also carries `doc_id` and `locator` of the mailbox message and the citation points there."""
     return cite(project, src.get("doc_id") or bid["doc_id"], src["quote"], locator=src.get("locator") or bid_locator(bid["bid_id"], src["page"]),
                 page=src["page"], section_code=src.get("section_code") or section_code or f"Page {src['page']}", table_row_col=table_row_col,

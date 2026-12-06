@@ -213,12 +213,12 @@ class BidReader:
             view_bid["lead_time_weeks"] = {k: int(v["value"]) for k, v in lead.items()} | {"source": lead["most_likely"]["source"]}
         view_bid["exclusions_and_options"] = self._options(project, bid, reading.options, view)
 
-        # facts the agent recorded from a vendor's e-mail (4.1) are newer than the proposal PDF the model reads: they stay as recorded
+        # facts the agent recorded from a vendor's e-mail are newer than the proposal PDF the model reads: they stay as recorded
         for recorded in bid.get("_record_updates", []):
             if recorded in bid:
                 view_bid[recorded] = bid[recorded]
 
-        # run both ways of reading and compare (3.6): the data files against what the model read
+        # run both ways of reading and compare: the data files against what the model read
         found = compare_bid(project, bid, view_bid, requirements, model=res.model)
         view.disagreements = apply_resolutions(bid, view_bid, found, self.resolutions)
         self.disagreements.extend(view.disagreements)

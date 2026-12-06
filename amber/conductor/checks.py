@@ -2,7 +2,7 @@
 
 Order: (1) output schema (done by the registry), (2) citations verified, (3) confidence above the threshold,
 (4) specialist disagreement. A check returns an `EscalationRequest` when a human must look, or ``None``.
-Checks (2) and (4) are pluggable: task 3.2 registers the citation verifier and 3.6 the disagreement detector.
+Checks (2) and (4) are pluggable: the citation verifier and the disagreement detector register themselves.
 """
 
 from __future__ import annotations
@@ -50,7 +50,7 @@ def _walk_citations(node: Any):
 
 
 def verify_result_citations(project: ProjectContext, result: ToolResult) -> Dict[str, Any]:
-    """Re-check every citation of a tool result against the project documents (3.2).
+    """Re-check every citation of a tool result against the project documents.
 
     Nothing is taken on trust from the tool: each quote is looked up again. The `verified` flag on every citation is set from this check,
     and a citation that fails gets `verification_note` starting with UNVERIFIED_IN_CONTEXT. Returns a summary for the step record.
@@ -112,7 +112,7 @@ register_citation_check(citation_check)
 
 
 def disagreement_check(spec: ToolSpec, result: ToolResult, project: ProjectContext) -> Optional[EscalationRequest]:
-    """Two readings of the same value differ beyond the tolerance (the data files vs the model, or two specialists): show both sides and ask a person (3.6)."""
+    """Two readings of the same value differ beyond the tolerance (the data files vs the model, or two specialists): show both sides and ask a person."""
     found = result.disagreements
     if not found:
         return None

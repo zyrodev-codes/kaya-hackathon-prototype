@@ -275,7 +275,7 @@ async def test_04b_crash_endpoint_is_a_development_switch(client, monkeypatch, c
 
 @pytest.mark.asyncio
 async def test_04c_journal_endpoint_returns_the_whole_record(client):
-    """GET /jobs/{id}/journal: ordered audit rows, every specialist call and every model call, read back from SQLite (4.7)."""
+    """GET /jobs/{id}/journal: ordered audit rows, every specialist call and every model call, read back from SQLite."""
     res = await client.post("/api/v1/jobs", json={"prompt": "Get 480V switchgear ordered for the journal test", "project_id": "project-alpha"})
     job_id = res.json()["data"]["job_id"]
     await client.post(f"/api/v1/jobs/{job_id}/execute")
@@ -643,7 +643,7 @@ async def test_14_pending_approvals_endpoint_returns_null_when_resolved(client: 
 
 @pytest.mark.asyncio
 async def test_04d_inject_failure_endpoint_arms_failures_the_job_then_retries(client, monkeypatch):
-    """POST /jobs/{id}/inject-failure is a development switch like the crash endpoint; armed failures are retried, then a human is asked (4.3)."""
+    """POST /jobs/{id}/inject-failure is a development switch like the crash endpoint; armed failures are retried, then a human is asked."""
     res = await client.post("/api/v1/jobs", json={"prompt": "Get 480V switchgear ordered for the failure injection test", "project_id": "project-alpha"})
     job_id = res.json()["data"]["job_id"]
     monkeypatch.delenv("AMBER_ENABLE_CRASH_ENDPOINT", raising=False)

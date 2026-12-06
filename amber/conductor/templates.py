@@ -70,7 +70,7 @@ def missing_package_items(project: ProjectContext, phrase: Optional[str]) -> Lis
             suggested_actions=["Add the package documents to the project", "Name one of the known packages", "Draft an RFQ asking vendors to quote it"],
         ),
         MissingContextItem(key="bids", what=f"No bids for the '{label}' package in {where}", why="Without bids there is nothing to compare or award.",
-                           suggested_actions=["Upload the vendor bids", "Draft an RFQ asking vendors to quote"]),
+                           suggested_actions=["Upload the vendor bids"]),
         MissingContextItem(key="spec", what=f"No specification for the '{label}' package in {where}", why="Without the specification the bids cannot be checked for compliance.",
                            suggested_actions=["Upload the specification section"]),
     ]

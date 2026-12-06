@@ -176,7 +176,7 @@ The failing rows are kept on purpose. In every one, the small model misreads one
 ```bash
 pip install -r requirements-dev.txt
 python -m playwright install chromium     # for the browser tests (they skip without it)
-python -m pytest -m "not slow" -q          # 824 tests, about 10 minutes (whole jobs, both projects)
+python -m pytest -m "not slow" -q          # 829 tests, about 10 minutes (whole jobs, both projects)
 python -m pytest -m slow -q                # 17 tests, about 1 minute 15 s: real kill-and-restart of the server process
 python scripts/eval.py --mode deterministic   # the 14-scenario scorecard, no model needed
 python scripts/qa/ui_smoke.py              # browser check of both projects (needs playwright, see scripts/qa/README.md)

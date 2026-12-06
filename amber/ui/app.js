@@ -184,7 +184,41 @@ class AmberMissionControlUI {
     this.renderAll();
     this.populateInitialThoughtStream();
     await this.loadProjectContext();
-    this.showToast("Amber Workstation ready. Start a job to see the agent work.", "success");
+    const resumed = await this.restoreActiveJob();
+    this.showToast(resumed ? `Back on job ${resumed}.` : "Amber Workstation ready. Start a job to see the agent work.", "success");
+  }
+
+  // A reload must not lose the job being watched: its id is kept in this browser and read back from the server
+  rememberActiveJob() {
+    try {
+      if (store.activeJobId) localStorage.setItem("amber_active_job", JSON.stringify({ job_id: store.activeJobId, project_id: store.projectId }));
+      else localStorage.removeItem("amber_active_job");
+    } catch (_) {}
+  }
+
+  async restoreActiveJob() {
+    let saved = null;
+    try { saved = JSON.parse(localStorage.getItem("amber_active_job") || "null"); } catch (_) {}
+    if (!saved || !saved.job_id || saved.project_id !== store.projectId) return null;
+    let res;
+    try {
+      res = await this.apiFetch(`/api/v1/jobs/${encodeURIComponent(saved.job_id)}`, { timeoutMs: 4000 });
+    } catch (_) {
+      return null;       // the server is unreachable or no longer knows the job: start clean, the saved id stays for the next try
+    }
+    if (!res || !res.success || !res.data || res.data.job_id !== saved.job_id) {
+      try { localStorage.removeItem("amber_active_job"); } catch (_) {}
+      return null;
+    }
+    store.activeJobId = saved.job_id;
+    store.stepOutputs = {};
+    store.lastJournalSeq = 0;
+    store.journal = null;
+    store.usage = null;
+    this.connectWebSocket(store.activeJobId);
+    this.startPolling(store.activeJobId);
+    await this.refreshJob();
+    return saved.job_id;
   }
 
   // --------------------------------------------------------------------------
@@ -274,6 +308,8 @@ class AmberMissionControlUI {
         : "Production Mode Active. Click to enable Evaluation Sandbox.";
     }
 
+    if (!isSandbox && this.activeView === "sandbox") this.switchView("workspace");
+
     if (notify) {
       if (isSandbox) {
         this.showToast("Evaluation Sandbox Activated: Crash Test & Time Steppers enabled", "info");
@@ -291,6 +327,8 @@ class AmberMissionControlUI {
   switchView(viewName) {
     const validViews = ["workspace", "documents", "audit", "sandbox"];
     if (!validViews.includes(viewName)) return;
+    // the Sandbox page holds the crash button, which kills the real server: it exists only in sandbox mode
+    if (viewName === "sandbox" && this.workstationMode !== "sandbox") viewName = "workspace";
 
     this.activeView = viewName;
     const appRoot = document.getElementById("app-root");
@@ -388,8 +426,8 @@ class AmberMissionControlUI {
       if (!this.dom.prodSystemTime) return;
       const now = new Date();
       const dateStr = now.toLocaleDateString("en-US", { month: "short", day: "numeric", year: "numeric" });
-      const timeStr = now.toLocaleTimeString("en-US", { hour12: false, hour: "2-digit", minute: "2-digit" });
-      this.dom.prodSystemTime.textContent = `${dateStr} • ${timeStr} UTC`;
+      const timeStr = now.toLocaleTimeString("en-US", { hour12: false, hour: "2-digit", minute: "2-digit", timeZoneName: "short" });  // the computer's own time zone
+      this.dom.prodSystemTime.textContent = `${dateStr} • ${timeStr}`;
     };
     updateClock();
     setInterval(updateClock, 30000);
@@ -492,11 +530,15 @@ class AmberMissionControlUI {
     });
 
     // Submittal Search & Status Filter
-    this.dom.submittalSearch.addEventListener("input", () => this.renderSubmittalsTable());
+    this.dom.submittalSearch.addEventListener("input", () => {
+      const full = document.getElementById("full-submittal-search");
+      if (full) full.value = this.dom.submittalSearch.value;
+      this.renderSubmittalsTable();
+    });
     this.dom.submittalStatusChips.forEach(chip => {
       chip.addEventListener("click", () => {
-        this.dom.submittalStatusChips.forEach(c => c.classList.remove("active"));
-        chip.classList.add("active");
+        // the Workbench and the Documents page each have a row of filter buttons; both rows show the same choice
+        this.dom.submittalStatusChips.forEach(c => c.classList.toggle("active", c.dataset.status === chip.dataset.status));
         this.renderSubmittalsTable();
       });
     });
@@ -520,7 +562,10 @@ class AmberMissionControlUI {
     // View 2: Full Submittal Search
     const fullSubSearch = document.getElementById("full-submittal-search");
     if (fullSubSearch) {
-      fullSubSearch.addEventListener("input", () => this.renderSubmittalsTable());
+      fullSubSearch.addEventListener("input", () => {
+        this.dom.submittalSearch.value = fullSubSearch.value;
+        this.renderSubmittalsTable();
+      });
     }
 
     // View 3: Copy Audit Log Button
@@ -756,7 +801,7 @@ class AmberMissionControlUI {
   // The live job: everything below is read from the server
   // --------------------------------------------------------------------------
   stepStatusForUi(status) {
-    const map = { COMPLETED: "completed", RUNNING: "running", WAITING_APPROVAL: "waiting-approval", WAITING_HUMAN: "waiting-approval", FAILED: "failed", SKIPPED: "completed" };
+    const map = { COMPLETED: "completed", RUNNING: "running", WAITING_APPROVAL: "waiting-approval", WAITING_HUMAN: "waiting-approval", FAILED: "failed", SKIPPED: "skipped" };
     return map[status] || "pending";
   }
 
@@ -922,6 +967,7 @@ class AmberMissionControlUI {
           store.projectId = sel.value;
           store.activeJobId = null; store.job = null; store.stepOutputs = {}; store.dagSteps = []; store.journal = null; store.usage = null;
           store.escalations = []; store.lastJournalSeq = 0; store.auditLedger = [];
+          this.rememberActiveJob();
           this.populateInitialThoughtStream();
           await this.loadProjectContext();
           this.showToast("Project changed. Start a job for it.", "info");
@@ -1023,11 +1069,20 @@ class AmberMissionControlUI {
     const report = outputs.find(o => o.tool_name === "report");
     const search = outputs.find(o => o.tool_name === "search_documents");
     const notDone = (report && report.output && report.output.not_done) || [];
+    const declined = (report && report.output && report.output.declined) || [];
     const failed = job.status === "FAILED";
-    const title = failed ? (notDone.length ? "Not done" : "The job failed") : (notDone.length ? "Done, with changes" : "Done");
+    const title = failed ? (notDone.length ? "Not done" : "The job failed")
+      : declined.length ? "Finished, but you declined an action: nothing was ordered or sent for it"
+      : (notDone.length ? "Done, with changes" : "Done");
     let html = `<div class="staged-gate-alert-card" style="margin-bottom:8px; ${failed ? "" : "border-color:var(--success-text, #3fb950);"}">
       <div class="staged-gate-alert-title">Result · ${e(title)}</div>`;
-    if (report && report.output && report.output.headline) html += `<p style="font-size:11px; color:var(--text-secondary);">${e(report.output.headline)}</p>`;
+    if (report && report.output && report.output.headline) {
+      // the declined sentences are listed once, below, in red
+      const lead = declined.length ? "DECLINED BY A PERSON: " + declined.join(" ") + " " : "";
+      const headline = report.output.headline.startsWith(lead) ? report.output.headline.slice(lead.length) : report.output.headline;
+      html += `<p style="font-size:11px; color:var(--text-secondary);">${e(headline)}</p>`;
+    }
+    html += declined.map(m => `<p style="font-size:11px; color:var(--risk-text);">✗ ${e(m)}</p>`).join("");
     html += notDone.map(m => `<p style="font-size:11px; color:var(--risk-text);">✗ ${e(m)}</p>`).join("");
     if (search && search.output) {
       const o = search.output, cites = search.citations || [];
@@ -1254,6 +1309,7 @@ class AmberMissionControlUI {
         return;
       }
       store.activeJobId = res.data.job_id;
+      this.rememberActiveJob();
       store.stepOutputs = {};
       store.lastJournalSeq = 0;
       store.journal = null;
@@ -1357,7 +1413,8 @@ class AmberMissionControlUI {
       return;
     }
     let completedCount = store.dagSteps.filter(s => s.status === "completed").length;
-    this.dom.dagProgressBadge.textContent = `${completedCount}/${store.dagSteps.length} STEPS`;
+    const skippedCount = store.dagSteps.filter(s => s.status === "skipped").length;
+    this.dom.dagProgressBadge.textContent = `${completedCount}/${store.dagSteps.length} STEPS` + (skippedCount ? ` · ${skippedCount} SKIPPED` : "");
 
     const waiting = store.dagSteps.some(s => s.status === "waiting-approval");
     const failed = store.dagSteps.some(s => s.status === "failed");
@@ -1373,9 +1430,9 @@ class AmberMissionControlUI {
     } else if (failed) {
       this.dom.dagOverallStatus.textContent = "REJECTED";
       this.dom.dagOverallStatus.style.color = "var(--risk-text)";
-    } else if (completedCount === store.dagSteps.length) {
-      this.dom.dagOverallStatus.textContent = "COMPLETED";
-      this.dom.dagOverallStatus.style.color = "var(--success-text)";
+    } else if (completedCount + skippedCount === store.dagSteps.length) {
+      this.dom.dagOverallStatus.textContent = skippedCount ? "FINISHED, SOME STEPS SKIPPED" : "COMPLETED";
+      this.dom.dagOverallStatus.style.color = skippedCount ? "var(--risk-text)" : "var(--success-text)";
     } else {
       this.dom.dagOverallStatus.textContent = "EXECUTING";
       this.dom.dagOverallStatus.style.color = "var(--amber-primary)";
@@ -1389,6 +1446,8 @@ class AmberMissionControlUI {
         icon = `<svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><line x1="12" x2="12" y1="2" y2="6"/><line x1="12" x2="12" y1="18" y2="22"/><line x1="4.93" x2="7.76" y1="4.93" y2="7.76"/><line x1="16.24" x2="19.07" y1="16.24" y2="19.07"/><line x1="2" x2="6" y1="12" y2="12"/><line x1="18" x2="22" y1="12" y2="12"/></svg>`;
       } else if (step.status === "waiting-approval") {
         icon = `!`;
+      } else if (step.status === "skipped") {
+        icon = `–`;
       } else {
         icon = `•`;
       }
@@ -1598,6 +1657,15 @@ class AmberMissionControlUI {
 
     this.dom.tabCountSubmittals.textContent = store.submittals.length;
 
+    // the number on each filter button is counted from the register that is loaded
+    const statusKey = item => String(item.review_status || "").toUpperCase();
+    this.dom.submittalStatusChips.forEach(chip => {
+      const key = chip.dataset.status;
+      const base = chip.dataset.label || (chip.dataset.label = chip.textContent.replace(/\s*\(\d+\)$/, "").trim());
+      const count = key === "ALL" ? store.submittals.length : store.submittals.filter(s => statusKey(s) === key).length;
+      chip.textContent = `${base} (${count})`;
+    });
+
     const rowsHtml = filtered.map(item => {
       let statusClass = "pending";
       if (item.review_status === "Late") statusClass = "late";
@@ -1620,7 +1688,7 @@ class AmberMissionControlUI {
           <td>${floatHtml}</td>
           <td>
             <span class="table-status-pill ${statusClass}">
-              ${item.review_status} ${item.days_overdue > 0 ? `(+${item.days_overdue}d)` : ''}
+              ${String(item.review_status || "").replace(/_/g, " ")} ${item.days_overdue > 0 ? `(+${item.days_overdue}d)` : ''}
             </span>
           </td>
         </tr>

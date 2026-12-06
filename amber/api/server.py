@@ -219,7 +219,7 @@ service.register_ws_listener(ws_manager.sync_broadcast)
 # =============================================================================
 
 def standard_envelope(data: Any, status_code: int = 200, virtual_clock: Optional[str] = None) -> JSONResponse:
-    """Wrap output in docs/API_CONTRACT.md standard success envelope."""
+    """Wrap output in the standard success envelope."""
     now_iso = current_iso_time()
     v_clock = virtual_clock or service.get_simulation_state().get("current_virtual_time", service._default_virtual_date())
     return JSONResponse(
@@ -540,7 +540,7 @@ async def inject_failure(job_id: str, payload: InjectFailurePayload):
 
 @app.on_event("startup")
 async def recover_interrupted_jobs() -> None:
-    """A server that starts finds the jobs a dead one left behind (steps RUNNING), puts them back in line and carries on (4.5)."""
+    """A server that starts finds the jobs a dead one left behind (steps RUNNING), puts them back in line and carries on."""
     if os.getenv("AMBER_TEST_MODE") == "1":
         return
     try:
@@ -689,7 +689,7 @@ async def get_benchmark_dataset(dataset_name: str, project_id: Optional[str] = N
         raise HTTPException(status_code=404, detail=f"Benchmark dataset '{dataset_name}' not found")
 
 
-# Context endpoints matching docs/API_CONTRACT.md Section 3.5
+# Context endpoints
 @app.get("/api/v1/context/specs/{spec_code}")
 async def get_context_spec(spec_code: str, part: Optional[str] = None, project_id: Optional[str] = None):
     data = service.get_benchmark_dataset("spec", project_id)

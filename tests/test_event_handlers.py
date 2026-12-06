@@ -160,7 +160,7 @@ class TestVendorEmail:
     def test_other_kinds_of_email_are_kept_without_action(self, svc):
         job_id = start(svc)
         res = svc.advance_time(days=8, job_id=job_id)
-        assert handled(res, "EVT-MAIL-003")["outcome"] == "NO_ACTION"    # Brightline addendum: price changes are 4.2
+        assert handled(res, "EVT-MAIL-003")["outcome"] == "NO_ACTION"    # Brightline addendum: no automatic action
 
     def test_an_email_for_an_unknown_submittal_is_not_applied(self, svc, project_with):
         project_with({"event_id": "EVT-TEST-BAD", "scheduled_virtual_time": "2027-02-02T09:00:00Z", "event_type": "VENDOR_EMAIL_RECEIVED",
@@ -353,7 +353,7 @@ class TestRobustness:
         assert other.get_job(job_id)["steps"], "the job record is rebuilt from SQLite"
 
 
-# ================================================================================================ 4.2: more event types
+# ================================================================================================ more event types
 def approvals_of(svc: AmberService, job_id: str) -> List[Dict[str, Any]]:
     return svc.conductor.load(job_id)["approvals"]
 

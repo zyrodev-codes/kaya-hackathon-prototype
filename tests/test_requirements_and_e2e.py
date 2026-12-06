@@ -2,8 +2,8 @@
 
 Track 01: Amber General Intelligence (AGI)
 Audits:
-- All 25 Functional Requirements (FR-01 through FR-25) against docs/REQUIREMENTS.md
-- Full BDD Acceptance Scenarios against docs/ACCEPTANCE_CRITERIA.md
+- All 25 Functional Requirements (FR-01 through FR-25)
+- Full BDD Acceptance Scenarios
 - Scenario 1: Submittal chase, delinquency calculation, overdue transmittal generation, schedule impact detection
 - Scenario 2: 480V switchgear procurement, CSI 26 24 19 spec compliance checking (priority spec variances detected),
   3-bid leveling matrix, PERT lead-time forecast, Lexicographic MCDA winner selection, Tier 3 action gating, and PO package generation
@@ -694,7 +694,7 @@ class TestScenario2SwitchgearProcurementE2E:
         assert q(isolated_db, "SELECT COUNT(*) FROM purchase_orders")[0][0] == 1
 
     def test_mutation_changing_a_price_in_the_data_changes_every_output(self, tmp_path, monkeypatch):
-        """Checklist 1.2 acceptance test: change one price in a COPY of the project and every output follows it."""
+        """Acceptance test: change one price in a COPY of the project and every output follows it."""
         import shutil
         shutil.copytree(ALPHA.root, tmp_path / "project-alpha")
         bids_file = tmp_path / "project-alpha" / "bids" / "bids_26_24_19_switchgear.json"

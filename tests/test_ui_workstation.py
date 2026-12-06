@@ -368,3 +368,30 @@ def test_sources_journal_footer_and_project_hooks_exist():
     for typed in ("Submittal Register (15)", "3-Vendor", "Mailbox (4)", "3 Vendors", "TX #82F1", "Zero Latency", "100% IMMUTABLE"):
         assert typed not in html, typed
     assert 'textContent' in js and "escapeHtml" in js
+
+
+def test_filter_buttons_carry_no_typed_counts_and_cover_every_review_status():
+    """The numbers on the submittal filter buttons are counted from the register, never typed in the page (they were wrong once)."""
+    html = HTML_PATH.read_text(encoding="utf-8")
+    js = JS_PATH.read_text(encoding="utf-8")
+    buttons = re.findall(r'<button class="status-chip-btn[^"]*" data-status="([A-Z_]+)">([^<]*)</button>', html)
+    assert len(buttons) == 12, "two rows (Workbench and Documents) of six buttons"
+    for _, label in buttons:
+        assert not re.search(r"\(\d+\)", label), label
+    assert {s for s, _ in buttons} == {"ALL", "LATE", "PENDING", "UNDER_REVIEW", "REVISE_RESUBMIT", "APPROVED"}
+    assert "store.submittals.filter(s => statusKey(s) === key).length" in js
+
+
+def test_the_documents_tab_label_is_clean_and_the_clock_names_no_wrong_zone():
+    html = HTML_PATH.read_text(encoding="utf-8")
+    js = JS_PATH.read_text(encoding="utf-8")
+    assert re.search(r'data-doc-target="mailbox">Mailbox</button>', html)
+    assert "Mailbox<\n" not in html and "Mailbox<\r\n" not in html
+    assert "${timeStr} UTC" not in js and 'timeZoneName: "short"' in js
+
+
+def test_a_skipped_step_is_not_drawn_as_a_completed_one():
+    js = JS_PATH.read_text(encoding="utf-8")
+    css = CSS_PATH.read_text(encoding="utf-8")
+    assert 'SKIPPED: "skipped"' in js and ".dag-step-card.skipped" in css
+    assert "report.output.declined" in js and "you declined an action" in js

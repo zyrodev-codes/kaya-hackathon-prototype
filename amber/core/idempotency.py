@@ -1,7 +1,7 @@
 """Cryptographic Idempotency Ledger for Amber Computer.
 
 Guarantees zero-duplicate side-effects (e.g. duplicate PO dispatches or vendor emails)
-using SHA-256 hashed action keys and SQLite atomic ledger claims per docs/DATABASE.md.
+using SHA-256 hashed action keys and SQLite atomic ledger claims.
 """
 
 from __future__ import annotations

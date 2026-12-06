@@ -319,7 +319,7 @@ def check_request_values(prompt: str, resp: Any) -> List[str]:
         errors.append("The request asks to chase vendors (an external action), so the plan must end with a send_email step "
                       "taking message_ids from draft_chase_emails (`drafts[*].message_id`). The system gates it behind human approval.")
     already_said = bool(errors) and "send_email" in errors[-1]
-    # order / send / RFI: the plan must contain the action that was asked for (L11). A plan that stops to ask the person for missing
+    # order / send / RFI: the plan must contain the action that was asked for. A plan that stops to ask the person for missing
     # information is allowed to leave the action out: nothing starts until they answer.
     for message in ([] if getattr(resp, "missing_context", None) else missing_from_plan(prompt, tools_planned)):
         if already_said and "send_email" in message:

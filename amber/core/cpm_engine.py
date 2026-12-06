@@ -2,7 +2,7 @@
 
 Uses NetworkX to build activity DAGs, perform forward and backward passes,
 compute Early/Late dates, Total Float, Free Float, and forecast schedule slippage
-and negative float (TF < 0) per docs/AI_ARCHITECTURE.md Section 3.4.
+and negative float (TF < 0).
 """
 
 from __future__ import annotations

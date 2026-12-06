@@ -10,18 +10,18 @@ Handled events:
 * ``VENDOR_EMAIL_RECEIVED``
     - ``ADVANCE_SUBMITTAL_DRAFT``: the submittal row gets a note citing the e-mail, the overdue list and the schedule risk are re-run, a new report.
     - ``LEAD_TIME_WARNING``: a conditional slip is recorded as the pessimistic case only, then the same re-run as a firm slip.
-    - anything else (for example a bid addendum): kept in the mailbox, no automatic action (price changes are 4.2).
+    - anything else (for example a bid addendum): kept in the mailbox, no automatic action (price changes are handled separately, below).
 * ``SUPPLY_CHAIN_LEAD_TIME_SLIP``: the new lead time is recorded (cited), the forecast is re-run; before the PO is issued the vendor is
   selected again and a new PO draft with a NEW approval is staged while the old approval is INVALIDATED; after the PO is issued a human
   is asked (expedite, change order or accept).
 * ``MISSING_DOCUMENT_NOTICE``: a follow-up task, and a question to a human when the deadline is near.
 * ``SUBMITTAL_VARIANCE_DISCOVERED``: a note on the submittal row, the specification audit is re-run for that vendor, a human decides.
-* ``PRICE_CHANGE_AFTER_QUOTE`` (4.2): the new price is recorded (cited), the bids are leveled and the vendor selected again; a pending PO approval is
+* ``PRICE_CHANGE_AFTER_QUOTE``: the new price is recorded (cited), the bids are leveled and the vendor selected again; a pending PO approval is
   INVALIDATED and re-staged with a diff ("price changed from X to Y, source: ..."); after the PO is issued a human is asked.
-* ``APPROVER_OUT_OF_OFFICE`` (4.2): the absence is recorded; a pending approval assigned to that person is rerouted to the next person whose approval
+* ``APPROVER_OUT_OF_OFFICE``: the absence is recorded; a pending approval assigned to that person is rerouted to the next person whose approval
   limit covers it, or marked as waiting for them when nobody else can approve it. Every change is an audit row.
-* ``TOOL_FAILURE`` (4.2): arms a fault: the named tool fails N times in this job (`FAULT_ARMED` row; the retries and escalation are 4.3).
-* ``DOCUMENT_ARRIVED`` (4.2): a missing document is filed into the project; a MISSING_CONTEXT question it answers is closed and the job resumes.
+* ``TOOL_FAILURE``: arms a fault: the named tool fails N times in this job (`FAULT_ARMED` row).
+* ``DOCUMENT_ARRIVED``: a missing document is filed into the project; a MISSING_CONTEXT question it answers is closed and the job resumes.
 """
 
 from __future__ import annotations
@@ -419,7 +419,7 @@ def _out_of_office(ev: Any, steps: List["StepView"], project: Any, virtual_date:
 
 
 def _tool_failure(ev: Any, steps: List["StepView"], project: Any, virtual_date: str) -> Reaction:
-    """Arms a fault: the named tool fails `times` times in this job (consumed by the tool-failure handling of 4.3)."""
+    """Arms a fault: the named tool fails `times` times in this job."""
     from amber.tools import get_registry
 
     payload = ev.payload or {}

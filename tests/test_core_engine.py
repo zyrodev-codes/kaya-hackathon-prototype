@@ -449,7 +449,7 @@ def test_crash_recovery_rehydration(memory_db):
     assert recovered[0]["dangling_actions_recovered"] == 1
 
     # The dangling action is reported and LEFT IN_PROGRESS: when its step runs again the Tier 3 executor looks for the side effect and
-    # either marks the action done or takes the claim over (4.5 / 4.6); marking it FAILED here would throw that evidence away.
+    # either marks the action done or takes the claim over; marking it FAILED here would throw that evidence away.
     cur = memory_db.cursor()
     cur.execute("SELECT status FROM idempotency_ledger WHERE idempotency_key = 'key-dangling-01'")
     assert cur.fetchone()["status"] == "IN_PROGRESS"

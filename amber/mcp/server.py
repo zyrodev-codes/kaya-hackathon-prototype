@@ -2,7 +2,7 @@
 
 Exposes domain tools and grounded project resources to autonomous agents
 (Claude Desktop, Amber Conductor, and external tool orchestrators)
-per docs/API_CONTRACT.md Section 5.
+.
 
 Supports both stdio transport (CLI) and SSE transport (HTTP).
 """
@@ -282,7 +282,7 @@ def amber_get_job_status(job_id: str) -> Dict[str, Any]:
 
 
 # =============================================================================
-# Aliased MCP Tools matching docs/API_CONTRACT.md Section 5.2
+# Aliased MCP tools
 # =============================================================================
 
 @mcp_server.tool(name="parse_spec_section", description="Parses CSI MasterFormat technical specifications and extracts mandatory requirements by article")

@@ -163,7 +163,7 @@ class BaseSpecialist(ABC):
     description: str = "Base vertical specialist"
     output_schema: Type[BaseModel]
     # Specialists whose answer must come only from the project files set this False. The LLM path sends just the raw
-    # input (ids), so it cannot ground an answer; it is re-enabled per specialist once a grounded prompt exists (Plan 3.1).
+    # input (ids), so it cannot ground an answer; it is re-enabled per specialist once a grounded prompt exists.
     llm_enabled: bool = True
 
     def __init__(self, force_offline: bool = False, llm_client: Optional[Any] = None):

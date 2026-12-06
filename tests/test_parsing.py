@@ -100,7 +100,7 @@ def test_parse_quantity(text: str, unit: str, expected: float) -> None:
 
 
 def test_kaic_is_a_number_not_a_substring() -> None:
-    """Checklist 1.6: '650 kAIC' must not be confused with '65', and '50 C' is not a rating."""
+    """'650 kAIC' must not be confused with '65', and '50 C' is not a rating."""
     assert parse_quantity("650 kAIC", "kA") == 650.0
     assert parse_quantity("rated 65 kAIC when tested at 50 C", "kA") == 65.0
     assert parse_quantity("tested at 50 C", "kA") is None

@@ -2,7 +2,7 @@
 
     Planner.plan(prompt, project_id, virtual_date) -> PlanningOutcome
 
-With an LLM the planner asks for a plan in the format of section 5.5, validates it, and re-prompts once with the list of
+With an LLM the planner asks for a plan in the plan format, validates it, and re-prompts once with the list of
 problems. Without an LLM (or when the LLM fails twice) it uses a data-driven template if one clearly fits. Otherwise it
 returns ``CANNOT_PLAN`` with exactly what is needed. It never runs a default plan.
 """

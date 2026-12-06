@@ -51,7 +51,7 @@ def arm(job_id: str, phase: str = "after") -> None:
     _armed[job_id] = phase
 
 
-# ------------------------------------------------------------------------------------------------ tool failures (4.3)
+# ------------------------------------------------------------------------------------------------ tool failures
 def _audit_data(conn: sqlite3.Connection, job_id: str, event_type: str) -> list:
     """The `event_data` of every audit row of this type for this job, as dicts (matched in Python, never with text search)."""
     out = []

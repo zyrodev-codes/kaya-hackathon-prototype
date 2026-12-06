@@ -1,4 +1,4 @@
-"""A job must not say COMPLETED when it did not do what was asked (Limitations L11).
+"""A job must not say COMPLETED when it did not do what was asked.
 
 Three layers are tested: the request is read correctly (which outside-world actions it asks for), a plan that leaves the action out is
 turned away before anything runs, and a job that still ends without the action is reported as not done, not as completed.
@@ -184,6 +184,21 @@ def test_a_person_saying_no_is_a_decision_not_a_gap(db):
     report = next(s for s in cond.steps("JOB-1") if s.tool == "report")
     assert report.output["not_done"] == []
     assert q(db, "SELECT COUNT(*) FROM purchase_orders")[0][0] == 0
+    # the report says out loud that a person said no and that nothing was ordered: "Done" alone would read as if it had been
+    assert len(report.output["declined"]) == 1
+    assert report.output["declined"][0].startswith("The purchase order was declined by Priya Raman")
+    assert "declined by Priya Raman" in report.output["declined"][0] and "too expensive" in report.output["declined"][0]
+    assert "Nothing was done" in report.output["declined"][0]
+    assert report.output["headline"].startswith("DECLINED BY A PERSON:")
+
+
+def test_an_approved_job_has_nothing_declined(db):
+    cond = make_job(db, PROMPT_PROCUREMENT)
+    run = cond.run_until_blocked("JOB-1")
+    cond.approve("JOB-1", run.pending_approval_id, "APPROVE", "Priya Raman")
+    cond.run_until_blocked("JOB-1")
+    report = next(s for s in cond.steps("JOB-1") if s.tool == "report")
+    assert report.output["declined"] == [] and not report.output["headline"].startswith("DECLINED")
 
 
 def test_nothing_to_send_because_nothing_is_late_is_a_result_not_a_gap(db):

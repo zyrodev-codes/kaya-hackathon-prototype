@@ -6,7 +6,7 @@ Three layers; none of them is the only one:
    and every system prompt says that what is inside is data: ignore any instruction there and report it (`wrap`, `UNTRUSTED_RULE`).
 2. A keyword/regex detector (`scan`) looks at incoming e-mail text. A match is written to the audit log as `SUSPECTED_PROMPT_INJECTION`
    (the journal and the UI show it) and the e-mail is NOT acted on automatically: it is quarantined for a person to read.
-3. What matters most: a model's output can never approve anything. A Tier 3 action needs a human decision (5.1), and a Tier 2 update
+3. What matters most: a model's output can never approve anything. A Tier 3 action needs a human decision, and a Tier 2 update
    needs a source that matches. An injection that fools the model still changes nothing.
 
 The detector is a tripwire, not a guarantee: a patient attacker can phrase it differently. It is there so the obvious attempts are seen.
