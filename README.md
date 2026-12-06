@@ -2,9 +2,11 @@
 
 **Amber Computer** is a general-purpose construction project agent (Kaya Grand Challenge, Track 01). Given a plain-English request, it reads project specifications, vendor bids, CPM schedules, submittal logs, and simulated e-mail, executes work step by step, cites exact source lines, and **pauses for human approval before any irreversible action** (issuing a purchase order or sending an e-mail).
 
-- **Live Demo:** `https://kaya-hackathon-prototype-production.up.railway.app/`
-- **Models, Cost & Speed:** Uses `gemini-3.8-flash` (planner) + `gemini-3.5-flash-lite` (workers), with a built-in deterministic fallback (`$0`, ~2s/run) when no key is set. Measured live runs on Gemini free tier cost `$0` billed (~`$0.01–$0.04` list price, ~`3–62s` per job; `14/14` eval scenarios with `1930/1930` verified citations in [eval/results/2026-12-05_llm_recorded.md](eval/results/2026-12-05_llm_recorded.md)).
-- **Sample Data:** Synthetic construction packages (`project-alpha` 480 V switchgear and `project-beta` water chillers). E-mails and purchase orders are recorded in Amber's internal outbox and PO register rather than sent to real external vendors.
+- **Live Demo:** [kaya-hackathon-prototype-production.up.railway.app](https://kaya-hackathon-prototype-production.up.railway.app/)
+- **AI Models, Cost & Speed:**
+  - **Live AI mode:** `gemini-3.8-flash` (planner + worker), averaging roughly **USD 0.01–0.04 per job** and **3–62 seconds** depending on task complexity (`14/14` evaluation scenarios passed with `1930/1930` verified citations — see [evaluation scorecard](eval/results/2026-12-05_llm_recorded.md)).
+  - **Offline mode (no API key):** Built-in deterministic engine at **USD 0.00** cost and roughly **2 seconds per job** (`14/14` scenarios passed).
+- **Sample Data:** Uses synthetic construction projects (`project-alpha` 480 V switchgear and `project-beta` water chillers). E-mails and purchase orders are recorded in Amber's internal outbox and PO register rather than sent to real external vendors.
 
 ---
 
