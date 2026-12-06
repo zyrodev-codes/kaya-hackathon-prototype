@@ -32,7 +32,7 @@ def run_web_server(host: str = "0.0.0.0", port: int = 8000, reload: bool = False
     logging.basicConfig(level=logging.INFO, format="%(message)s")
     print(startup_line())
     print("=" * 70)
-    print("  AMBER COMPUTER — DEVIN FOR CONSTRUCTION (TRACK 01)")
+    print("  AMBER COMPUTER (TRACK 01)")
     print(f"  Starting Mission Control Web Station at http://{host}:{port}")
     print(f"  FastMCP SSE Endpoint active at http://{host}:{port}/mcp/sse")
     print(f"  WebSocket Telemetry active at ws://{host}:{port}/api/v1/ws/{{job_id}}")
@@ -68,7 +68,7 @@ def run_benchmark_e2e(approve_as: Optional[str] = None) -> bool:
     """
     print("=" * 78)
     print("  AMBER COMPUTER // AUTONOMOUS BENCHMARK VERIFICATION SUITE")
-    print("  Track 01: Devin for Construction (General Contractor Workstation)")
+    print("  Track 01: General Contractor Workstation")
     print("=" * 78)
 
     service = get_amber_service()
@@ -132,10 +132,10 @@ def run_benchmark_e2e(approve_as: Optional[str] = None) -> bool:
     ))
     if appr:
         print(f"  ✓ TIER 3 GATE HALTED: {appr['summary']}")
-        print(f"    approval id {appr['approval_id']}, token '{appr['approval_token']}'")
+        print(f"    approval id {appr['approval_id']} (expires {appr['expires_at']})")
         if approve_as:
             appr_res = service.approve_action(
-                job_id=job_id_a, approval_token=appr["approval_token"], user_id=f"{approve_as} (via benchmark runner, simulated)",
+                job_id=job_id_a, approval_id=appr["approval_id"], user_id=f"{approve_as} (via benchmark runner, simulated)",
                 decision_reason="Simulated approval recorded by the --approve-as benchmark option.",
             )
             print(f"  ✓ Approval recorded as '{approve_as}' (simulated, labelled): action committed (idempotency key {appr_res['idempotency_key'][:16]}...)")
@@ -237,7 +237,7 @@ def _count_audit(service, job_id: str, event_type: str) -> int:
 def main() -> None:
     """CLI Entrypoint parser."""
     parser = argparse.ArgumentParser(
-        description="Amber Computer — Devin for Construction (Track 01 CLI)",
+        description="Amber Computer (Track 01 CLI)",
     )
     parser.add_argument(
         "--port",

@@ -1,4 +1,4 @@
-"""Amber Computer — Devin for Construction Entrypoint Script.
+"""Amber Computer entry point.
 
 Usage:
   python main.py                    # Starts FastAPI web server at http://localhost:8000

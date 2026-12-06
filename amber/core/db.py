@@ -3,7 +3,7 @@
 Implements SQLite 3 with Write-Ahead Logging (WAL), foreign key enforcement,
 safe transaction wrappers, and schema migrations.
 
-Schema version 2 (Execution_Plan tasks 1.7 / 1.8):
+Schema version 2:
 - ``plan_steps`` is keyed by ``(job_id, step_id)`` so step IDs such as ``STEP-001``
   can be reused by every job without one job overwriting another.
 - Tables that reference a step carry ``job_id`` and use a composite foreign key.
@@ -393,7 +393,7 @@ def transaction_context(conn: sqlite3.Connection) -> Generator[sqlite3.Cursor, N
 
 def _existing_tables(conn: sqlite3.Connection) -> set[str]:
     rows = conn.execute(
-        "SELECT name FROM sqlite_master WHERE type = 'table' AND name NOT LIKE 'sqlite_%'"
+        "SELECT name FROM sqlite_master WHERE type = 'table' AND substr(name, 1, 7) != 'sqlite_'"
     ).fetchall()
     return {r[0] for r in rows}
 

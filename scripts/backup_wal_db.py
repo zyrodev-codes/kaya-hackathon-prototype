@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """
 Amber Computer — Production-Grade SQLite WAL Online Backup Utility
-Track 01: Amber General Intelligence (AGI) — "The Devin for Construction"
+Track 01: Amber General Intelligence (AGI)
 
 Features:
 - Zero-lock online atomic backup utilizing SQLite 3 `VACUUM INTO`

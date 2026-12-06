@@ -1,4 +1,4 @@
-"""Event handlers (Execution_Plan 4.1): what the job does when the simulated clock delivers a message or a notice.
+"""Event handlers: what the job does when the simulated clock delivers a message or a notice.
 
 An event does not run code of its own. A handler decides what the event means for THIS job and answers with follow-up steps (or nothing):
 the steps are added to the stored plan as a new plan version (`PLAN_REVISED`, trigger `EVENT: ...`) and run by the same loop as every other
@@ -35,6 +35,7 @@ from typing import TYPE_CHECKING, Any, Callable, Dict, List, Optional
 from amber.conductor.plan_models import LLMPlanStep, PlannerResponse
 from amber.conductor.plan_store import load_plan, save_plan
 from amber.conductor.plan_validation import validate_plan
+from amber.llm.injection import scan_event
 
 if TYPE_CHECKING:  # pragma: no cover
     from amber.conductor.loop import Conductor, StepView
@@ -251,6 +252,27 @@ def _vendor_fact_reaction(ev: Any, steps: List["StepView"], project: Any, virtua
 
 def _lead_time_reaction(ev: Any, steps: List["StepView"], project: Any, virtual_date: str, *, weeks: Optional[int], firm: bool, handler: str) -> Reaction:
     return _vendor_fact_reaction(ev, steps, project, virtual_date, kind="lead", value=None if weeks is None else float(weeks), firm=firm, handler=handler)
+
+
+def _quarantine(ev: Any, injection: Dict[str, Any]) -> Reaction:
+    """An e-mail that talks to the AI: flag it in the journal (SUSPECTED_PROMPT_INJECTION) and take no action on it. A person reads it."""
+    vendor = (ev.payload or {}).get("vendor") or "the sender"
+    rules = ", ".join(injection["rules"])
+
+    def record(conn: sqlite3.Connection, cond: "Conductor") -> Dict[str, Any]:
+        cond._audit(conn, ev.job_id, "SUSPECTED_PROMPT_INJECTION", 1, "SYSTEM", "INJECTION_DETECTOR",
+                    {"event_id": ev.event_id, "event_type": ev.event_type, "vendor": vendor, "rules": injection["rules"], "matches": injection["matches"],
+                     "action": "quarantined: no automatic action was taken on this message; a person should read it"},
+                    _job_clock(conn, ev.job_id))
+        return {"suspected_prompt_injection": True, "injection_rules": injection["rules"]}
+
+    return Reaction("quarantine", f"{ev.event_id} from {vendor} looks like an instruction to the AI ({rules}). It was NOT acted on: nothing was approved, "
+                    "sent or changed because of it. A person should read the message.", "NO_ACTION", in_tx=record)
+
+
+def _job_clock(conn: sqlite3.Connection, job_id: str) -> str:
+    row = conn.execute("SELECT virtual_clock_date FROM jobs WHERE job_id = ?", (job_id,)).fetchone()
+    return row["virtual_clock_date"] if row else _now()
 
 
 def _vendor_email(ev: Any, steps: List["StepView"], project: Any, virtual_date: str) -> Reaction:
@@ -487,7 +509,10 @@ def handle_event(cond: "Conductor", ev: Any) -> Dict[str, Any]:
         return {**base, "handled": False, "outcome": "IGNORED", "summary": "no job with this id", "steps_added": [], "re_evaluations": []}
     try:
         steps = cond.steps(ev.job_id)
-        if job["status"] in ("FAILED", "CANCELLED"):
+        injection = scan_event(None, ev.payload)
+        if injection["suspected"]:      # text that tries to instruct the agent is never acted on automatically
+            reaction = _quarantine(ev, injection)
+        elif job["status"] in ("FAILED", "CANCELLED"):
             reaction = Reaction("none", f"The job is {job['status']}; the event is only logged.", "NO_ACTION")
         else:
             project = cond._project(job)

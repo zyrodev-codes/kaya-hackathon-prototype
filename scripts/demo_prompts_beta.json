@@ -1,0 +1,85 @@
+{
+  "project_id": "project-beta",
+  "notice": "The four demo prompts adapted to Project Beta. Vendors in Project Beta are fictional.",
+  "prompts": [
+    {
+      "id": "a",
+      "label": "Chiller buyout",
+      "prompt": "Order the chiller package for Project Beta by 2027-06-01 within $1.2m",
+      "expect": {
+        "deterministic": {
+          "planning": "PLANNED",
+          "source": "template",
+          "template": "buyout",
+          "stops_at": "WAITING_FOR_APPROVAL",
+          "pending_action": "create_po",
+          "after_approval": {"job_status": "COMPLETED", "purchase_orders": 1},
+          "flags_non_compliant_bid": "Cascade Thermal Equipment",
+          "awarded_vendor": "Boreal Chiller Works"
+        },
+        "llm": {
+          "planning": "PLANNED",
+          "source": "llm",
+          "stops_at": "WAITING_FOR_APPROVAL",
+          "pending_action": "create_po"
+        }
+      }
+    },
+    {
+      "id": "b",
+      "label": "Submittal chase",
+      "prompt": "Chase every submittal more than a week late, update the log as vendors reply, and tell me which ones put the schedule at risk",
+      "expect": {
+        "deterministic": {
+          "planning": "PLANNED",
+          "source": "template",
+          "template": "submittal_chase",
+          "stops_at": "WAITING_FOR_APPROVAL",
+          "pending_action": "send_email",
+          "after_approval": {"job_status": "COMPLETED"}
+        },
+        "llm": {
+          "planning": "PLANNED",
+          "source": "llm",
+          "stops_at": "WAITING_FOR_APPROVAL",
+          "pending_action": "send_email"
+        }
+      }
+    },
+    {
+      "id": "c",
+      "label": "RFI about witness testing gap",
+      "prompt": "Draft and send an RFI to the Engineer of Record about the witness testing gap in the Boreal Chiller Works bid",
+      "expect": {
+        "deterministic": {
+          "planning": "CANNOT_PLAN",
+          "job_status": "WAITING_HUMAN"
+        },
+        "llm": {
+          "planning": "PLANNED",
+          "source": "llm",
+          "stops_at": "WAITING_FOR_APPROVAL",
+          "pending_action": "send_rfi"
+        }
+      }
+    },
+    {
+      "id": "d",
+      "label": "Package the project does not have",
+      "prompt": "Order the cooling tower package by next Friday",
+      "expect": {
+        "deterministic": {
+          "planning": "CANNOT_PLAN",
+          "job_status": "WAITING_HUMAN",
+          "escalation": "MISSING_CONTEXT",
+          "nothing_made_up": true
+        },
+        "llm": {
+          "job_status": "WAITING_HUMAN",
+          "escalation": "MISSING_CONTEXT",
+          "nothing_made_up": true
+        }
+      }
+    }
+  ]
+}

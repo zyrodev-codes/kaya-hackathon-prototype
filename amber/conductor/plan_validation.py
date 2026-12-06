@@ -1,4 +1,4 @@
-"""Validation of a planner response (Execution_Plan 2.3, rules in section 5.5).
+"""Validation of a planner response.
 
 Checks (every problem is reported, so one re-prompt can fix them all):
 1. every tool exists in the registry (and is not the system's own approval gate);
@@ -13,15 +13,57 @@ Checks (every problem is reported, so one re-prompt can fix them all):
 from __future__ import annotations
 
 from collections import deque
-from typing import Any, Dict, List, Optional, Set, Tuple
+import re
+import types
+from typing import Any, Dict, List, Optional, Set, Tuple, Union, get_args, get_origin
 
-from pydantic import TypeAdapter, ValidationError
+from pydantic import BaseModel, TypeAdapter, ValidationError
 
 from amber.conductor.plan_models import (
     GATE_TOOL, MAX_STEPS, PlanSpec, PlanStepSpec, PlannerResponse,
 )
-from amber.conductor.refs import RefError, collect_refs, first_key, parse_path
+from amber.conductor.outcome_check import missing_from_plan
+from amber.conductor.refs import RefError, collect_refs, parse_path
 from amber.tools.registry import ToolRegistry
+
+
+def _unwrap_optional(ann: Any) -> Any:
+    origin = get_origin(ann)
+    if origin in (Union, types.UnionType):
+        args = [a for a in get_args(ann) if a is not type(None)]
+        return args[0] if len(args) == 1 else ann
+    return ann
+
+
+def _validate_ref_path(output_model: type[BaseModel], path: str) -> Optional[str]:
+    """Walk the full `$from` path against `output_model` annotations; returns an error message or None."""
+    current: Any = output_model
+    for idx, (kind, key) in enumerate(parse_path(path)):
+        current = _unwrap_optional(current)
+        if current is Any or current is object:
+            return None
+        if kind == "key":
+            if isinstance(current, type) and issubclass(current, BaseModel):
+                if key not in current.model_fields:
+                    avail = ", ".join(current.model_fields)
+                    if idx == 0:
+                        return f"has no output field '{key}'. Its outputs are: {avail}"
+                    return f"path '{path}': {current.__name__} has no field '{key}'. Available fields: {avail}"
+                current = current.model_fields[key].annotation
+            elif get_origin(current) is dict:
+                return None
+            else:
+                return f"cannot access key '{key}' on {getattr(current, '__name__', str(current))}"
+        else:
+            origin = get_origin(current)
+            if origin in (list, tuple, set):
+                args = get_args(current)
+                current = args[0] if args else Any
+            elif current in (list, tuple, set):
+                return None
+            else:
+                return f"cannot index/iterate '{path}' on non-list {getattr(current, '__name__', str(current))}"
+    return None
 
 
 def _has_ref(value) -> bool:
@@ -111,10 +153,9 @@ def validate_plan(
                 except RefError as exc:
                     errors.append(f"{s.step_id}: {exc}")
                     continue
-                key = first_key(path)
-                outputs = registry.get(src_tool).output_model.model_fields
-                if key is None or key not in outputs:
-                    errors.append(f"{s.step_id}: step {src} ({src_tool}) has no output field '{key}'. Its outputs are: {', '.join(outputs)}")
+                path_err = _validate_ref_path(registry.get(src_tool).output_model, path)
+                if path_err:
+                    errors.append(f"{s.step_id}: step {src} ({src_tool}) {path_err}")
 
     if errors:
         return None, errors
@@ -270,4 +311,18 @@ def check_request_values(prompt: str, resp: Any) -> List[str]:
         if not any(day.isoformat() in t for t in used_text):
             errors.append(f"The request states the date {day.isoformat()} but no step uses it. Pass it to the step that needs it "
                           f"(for example as planned_order_date), or return cannot_plan and say why it cannot be used.")
+    tools_planned = {s.tool for s in resp.steps}
+    wants_chase_or_send = bool(re.search(r"\b(chase|send)\b", prompt or "", re.I)) and not bool(
+        re.search(r"\b(?:only\s+draft|draft\s+only|do\s+not\s+send|don't\s+send)\b", prompt or "", re.I)
+    )
+    if wants_chase_or_send and "draft_chase_emails" in tools_planned and "send_email" not in tools_planned:
+        errors.append("The request asks to chase vendors (an external action), so the plan must end with a send_email step "
+                      "taking message_ids from draft_chase_emails (`drafts[*].message_id`). The system gates it behind human approval.")
+    already_said = bool(errors) and "send_email" in errors[-1]
+    # order / send / RFI: the plan must contain the action that was asked for (L11). A plan that stops to ask the person for missing
+    # information is allowed to leave the action out: nothing starts until they answer.
+    for message in ([] if getattr(resp, "missing_context", None) else missing_from_plan(prompt, tools_planned)):
+        if already_said and "send_email" in message:
+            continue
+        errors.append(message)
     return errors

@@ -48,17 +48,18 @@ from amber.mcp.server import (
     amber_level_bids,
     amber_plan_job,
     amber_track_submittals,
-    draft_purchase_order,
-    draft_vendor_transmittal,
-    execute_purchase_order,
     get_audit_log_resource,
     get_bids_resource,
     get_job_resource,
     get_spec_resource,
     get_submittals_resource,
     mcp_server,
-    send_vendor_transmittal,
 )
+
+
+async def decide(client, job_id, approval_id, decision="APPROVE", notes="", by="Priya Raman"):
+    """The human's click: exactly this approval of exactly this job."""
+    return await client.post(f"/api/v1/jobs/{job_id}/approvals/{approval_id}/decision", json={"decision": decision, "notes": notes, "decided_by": by})
 
 
 @pytest.fixture
@@ -152,7 +153,8 @@ async def test_02_job_lifecycle_rest_endpoints(client):
     res = await client.get(f"/api/v1/jobs/{job_id}/approvals/pending")
     assert res.status_code == 200
     appr_packet = res.json()["data"]
-    assert appr_packet["approval_token"] is not None
+    assert "approval_token" not in appr_packet, "the signing token stays on the server"
+    assert len(appr_packet["human_code"]) == 6 and appr_packet["expires_at"] and appr_packet["payload_hash"]
     assert appr_packet["action_tier"] == 3
     assert BIDS[BID_FULLY_COMPLIANT]["vendor_name"] in appr_packet["summary"]
     assert appr_packet["cost_impact_usd"] == leveled_total(BID_FULLY_COMPLIANT)
@@ -166,20 +168,12 @@ async def test_02_job_lifecycle_rest_endpoints(client):
     assert step_1["step_id"] == "S1"
     assert step_1["status"] == "COMPLETED"
 
-    # 7. Attempt Approval with invalid token (must fail with 403)
-    res = await client.post(f"/api/v1/jobs/{job_id}/approve", json={
-        "action": "APPROVE",
-        "approval_token": "INVALID_TOKEN_999",
-        "decision_reason": "Testing invalid token",
-    })
-    assert res.status_code == 403
+    # 7. An approval id that does not exist for this job is a 404, not a guess
+    res = await decide(client, job_id, "APPR-DOES-NOT-EXIST", notes="Testing an unknown approval")
+    assert res.status_code == 404
 
-    # 8. Submit Approval with Valid Cryptographic Token
-    res = await client.post(f"/api/v1/jobs/{job_id}/approve", json={
-        "action": "APPROVE",
-        "approval_token": appr_packet["approval_token"],
-        "decision_reason": "Approved. Meets all CSI 26 24 19 requirements.",
-    })
+    # 8. Approve exactly this approval
+    res = await decide(client, job_id, appr_packet["approval_id"], notes="Approved. Meets all CSI 26 24 19 requirements.")
     assert res.status_code == 200
     appr_res = res.json()["data"]
     assert appr_res["status"] == "APPROVED"
@@ -396,14 +390,9 @@ def test_07_mcp_domain_tools_execution():
     assert sim_out["success"] is True
     assert sim_out["data"]["advanced_days"] == 2
 
-    # 8. amber_approve_action (with dummy token)
-    try:
-        amber_approve_action(
-            job_id=job_id,
-            approval_token="TEST_TOKEN",
-        )
-    except Exception:
-        pass
+    # 8. amber_approve_action: without the human code from the approval card an agent cannot decide
+    refused = amber_approve_action(job_id=job_id, approval_id="APPR-X", decision="APPROVE", decided_by="agent")
+    assert refused["success"] is False
 
     # 9. amber_get_job_status
     status_out = amber_get_job_status(job_id=job_id)
@@ -451,79 +440,12 @@ async def test_09_static_ui_serving(client):
     assert fav_res.status_code == 204
 
 
-def test_10_mcp_purchase_order_and_transmittal_gate_verification():
-    """Verify execute_purchase_order and send_vendor_transmittal HMAC verification, WAL commit, and idempotency ledger."""
-    from amber.core.db import get_db_connection
-    from amber.core.service import get_amber_service
-    from amber.core.state_machine import StateMachineError
+def test_10_the_mcp_server_has_no_tool_that_approves_its_own_drafts():
+    """The old draft/execute tools staged an approval and accepted the token they had just returned: an agent could buy on its own."""
+    import amber.mcp.server as mcp_module
 
-    service = get_amber_service()
-
-    # --- 1. Purchase Order Gate Flow ---
-    draft_po = draft_purchase_order(
-        vendor_id="SCHNEIDER",
-        bid_id="BID-SCHNEIDER-001",
-        total_amount_usd=542000.0,
-        line_items=[{"item": "480V Switchgear Lineup", "amount": 542000.0}],
-    )
-    assert draft_po["status"] == "DRAFTED"
-    po_draft_id = draft_po["po_draft_id"]
-    approval_token = draft_po["approval_token"]
-    assert len(approval_token) > 0
-
-    # Test rejection with invalid token
-    with pytest.raises(StateMachineError):
-        execute_purchase_order(po_draft_id=po_draft_id, approval_token="INVALID_FORGED_TOKEN")
-
-    # Execute purchase order with valid cryptographic token
-    exec_res = execute_purchase_order(po_draft_id=po_draft_id, approval_token=approval_token)
-    assert exec_res["success"] is True
-    assert exec_res["status"] == "COMMITTED"
-    assert exec_res["idempotency_key"] is not None
-    assert exec_res["financial_commitment_usd"] == 542000.0
-
-    # Verify idempotency ledger in SQLite database has record
-    conn = get_db_connection(service.db_path)
-    try:
-        cur = conn.cursor()
-        cur.execute("SELECT * FROM idempotency_ledger WHERE idempotency_key = ?", (exec_res["idempotency_key"],))
-        ledger_row = cur.fetchone()
-        assert ledger_row is not None
-        assert ledger_row["status"] == "COMMITTED"
-
-        # Verify state machine human_approvals status is APPROVED
-        cur.execute("SELECT * FROM human_approvals WHERE approval_token = ?", (approval_token,))
-        appr_row = cur.fetchone()
-        assert appr_row is not None
-        assert appr_row["status"] == "APPROVED"
-    finally:
-        conn.close()
-
-    # Test replay / duplicate execution raises StateMachineError
-    with pytest.raises(StateMachineError):
-        execute_purchase_order(po_draft_id=po_draft_id, approval_token=approval_token)
-
-    # --- 2. Vendor Transmittal Gate Flow ---
-    draft_trm = draft_vendor_transmittal(
-        vendor_id="EATON",
-        submittal_id="SUB-26-001",
-        subject="Urgent: Submittal 26-001 Overdue Notice",
-        body_text="Please submit revised switchgear shop drawings immediately.",
-        urgency="High",
-    )
-    assert draft_trm["status"] == "DRAFTED"
-    trm_draft_id = draft_trm["transmittal_id"]
-    trm_token = draft_trm["approval_token"]
-
-    # Test rejection with forged token
-    with pytest.raises(StateMachineError):
-        send_vendor_transmittal(draft_id=trm_draft_id, approval_token="FORGED_TRANSMITTAL_TOKEN")
-
-    # Send vendor transmittal with valid cryptographic token
-    send_res = send_vendor_transmittal(draft_id=trm_draft_id, approval_token=trm_token)
-    assert send_res["success"] is True
-    assert send_res["status"] == "TRANSMITTED"
-    assert send_res["idempotency_key"] is not None
+    for gone in ("draft_purchase_order", "execute_purchase_order", "draft_vendor_transmittal", "send_vendor_transmittal"):
+        assert not hasattr(mcp_module, gone), gone
 
 
 @pytest.mark.asyncio
@@ -553,14 +475,9 @@ async def test_11_approval_workflow_resumes_and_updates_db(client):
     appr_res = await client.get(f"/api/v1/jobs/{job_id}/approvals/pending")
     assert appr_res.status_code == 200
     appr_data = appr_res.json()["data"]
-    token = appr_data["approval_token"]
 
     # 3. Submit Approval
-    approve_res = await client.post(f"/api/v1/jobs/{job_id}/approve", json={
-        "action": "APPROVE",
-        "approval_token": token,
-        "decision_reason": "Approved: Full technical and commercial compliance verified.",
-    })
+    approve_res = await decide(client, job_id, appr_data["approval_id"], notes="Approved: Full technical and commercial compliance verified.")
     assert approve_res.status_code == 200
     assert approve_res.json()["data"]["status"] == "APPROVED"
 
@@ -614,14 +531,11 @@ async def test_12_approval_rejection_updates_db(client):
 
     # Get pending approval token
     appr_res = await client.get(f"/api/v1/jobs/{job_id}/approvals/pending")
-    token = appr_res.json()["data"]["approval_token"]
+    approval_id = appr_res.json()["data"]["approval_id"]
 
-    # 3. Reject action
-    reject_res = await client.post(f"/api/v1/jobs/{job_id}/approve", json={
-        "action": "REJECT",
-        "approval_token": token,
-        "decision_reason": "Rejected: Budget variance exceeds owner tolerance.",
-    })
+    # 3. Reject action (a rejection needs a note)
+    assert (await decide(client, job_id, approval_id, "REJECT", notes="")).status_code == 422
+    reject_res = await decide(client, job_id, approval_id, "REJECT", notes="Rejected: Budget variance exceeds owner tolerance.")
     assert reject_res.status_code == 200
     assert reject_res.json()["data"]["status"] == "REJECTED"
 
@@ -669,60 +583,31 @@ async def test_api_v1_config_endpoint(client: AsyncClient):
 
 
 @pytest.mark.asyncio
-async def test_13_approval_with_mismatched_job_id_resolves_and_completes_job(client: AsyncClient):
-    """Verify submitting approval with a mismatched job_id in URL resolves the real job and updates status to COMPLETED in SQLite."""
-    # 1. Create a job
-    create_res = await client.post("/api/v1/jobs", json={
-        "prompt": "Evaluate switchgear vendor proposals, check CSI 26 24 19 spec compliance, level bids, and stage purchase order package.",
-        "project_id": "project-alpha",
-    })
-    assert create_res.status_code == 202
-    real_job_id = create_res.json()["data"]["job_id"]
+async def test_13_approval_through_another_jobs_url_is_refused(client: AsyncClient):
+    """An approval belongs to one job. Using it through another job's URL, or a made-up job id, changes nothing."""
+    ids = []
+    for _ in range(2):
+        create_res = await client.post("/api/v1/jobs", json={
+            "prompt": "Evaluate switchgear vendor proposals, check CSI 26 24 19 spec compliance, level bids, and stage purchase order package.",
+            "project_id": "project-alpha",
+        })
+        assert create_res.status_code == 202
+        ids.append(create_res.json()["data"]["job_id"])
+        await client.post(f"/api/v1/jobs/{ids[-1]}/execute", json={"auto_approve_tier3": False})
+    job_a, job_b = ids
+    approval_a = (await client.get(f"/api/v1/jobs/{job_a}/approvals/pending")).json()["data"]["approval_id"]
 
-    # 2. Advance to Tier 3 gate
-    await client.post(f"/api/v1/jobs/{real_job_id}/execute", json={"auto_approve_tier3": False})
+    assert (await decide(client, job_b, approval_a)).status_code == 404, "job A's approval through job B's URL"
+    assert (await decide(client, "completely-wrong-job-id-999", approval_a)).status_code == 404
+    assert (await client.get(f"/api/v1/jobs/{job_b}/approvals/{approval_a}")).status_code == 404
 
-    # Retrieve pending approval
-    appr_res = await client.get(f"/api/v1/jobs/{real_job_id}/approvals/pending")
-    assert appr_res.status_code == 200
-    appr_data = appr_res.json()["data"]
-    valid_token = appr_data["approval_token"]
-    approval_id = appr_data["approval_id"]
-
-    # 3. Submit approval using a completely mismatched job_id in the URL
-    mismatched_job_id = "completely-wrong-job-id-999"
-    approve_res = await client.post(f"/api/v1/jobs/{mismatched_job_id}/approve", json={
-        "approval_id": approval_id,
-        "approval_token": valid_token,
-        "action": "APPROVE",
-        "decision_reason": "Approved despite mismatched URL job_id.",
-    })
-    assert approve_res.status_code == 200
-    res_data = approve_res.json()["data"]
-    assert res_data["status"] == "APPROVED"
-    assert res_data["job_id"] == real_job_id
-
-    # 4. Subsequent GET on the real job must return COMPLETED, not WAITING_FOR_APPROVAL
-    job_res = await client.get(f"/api/v1/jobs/{real_job_id}")
-    assert job_res.status_code == 200
-    job_data = job_res.json()["data"]
-    assert job_data["status"] == "COMPLETED"
-    assert job_data["active_approval_id"] is None
-
-    # 5. Direct inspection in SQLite
     conn = get_db_connection(service.db_path)
     try:
-        cur = conn.cursor()
-        cur.execute("SELECT status FROM jobs WHERE job_id = ?", (real_job_id,))
-        row = cur.fetchone()
-        assert row is not None
-        assert row["status"] == "COMPLETED"
-
-        cur.execute("SELECT status FROM human_approvals WHERE approval_id = ?", (approval_id,))
-        appr_row = cur.fetchone()
-        assert appr_row["status"] == "APPROVED"
+        assert conn.execute("SELECT status FROM human_approvals WHERE approval_id = ?", (approval_a,)).fetchone()["status"] == "PENDING"
+        assert conn.execute("SELECT COUNT(*) FROM purchase_orders WHERE job_id IN (?, ?)", (job_a, job_b)).fetchone()[0] == 0
     finally:
         conn.close()
+    assert (await decide(client, job_a, approval_a, notes="ok")).status_code == 200      # the right job works
 
 
 @pytest.mark.asyncio
@@ -740,14 +625,10 @@ async def test_14_pending_approvals_endpoint_returns_null_when_resolved(client: 
     appr_res = await client.get(f"/api/v1/jobs/{job_id}/approvals/pending")
     assert appr_res.status_code == 200
     assert appr_res.json()["data"] is not None
-    token = appr_res.json()["data"]["approval_token"]
+    approval_id = appr_res.json()["data"]["approval_id"]
 
     # 3. Approve action
-    await client.post(f"/api/v1/jobs/{job_id}/approve", json={
-        "approval_token": token,
-        "action": "APPROVE",
-        "decision_reason": "Approved and committed.",
-    })
+    await decide(client, job_id, approval_id, notes="Approved and committed.")
 
     # 4. Now GET /pending must return 200 with data: null
     pending_res = await client.get(f"/api/v1/jobs/{job_id}/approvals/pending")

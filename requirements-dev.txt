@@ -1,0 +1,7 @@
+# Everything needed to run the tests: pip install -r requirements-dev.txt
+-r requirements.txt
+pytest==9.2.0
+pytest-asyncio==1.5.0
+pytest-timeout==2.4.0
+# Browser tests need Chromium too: python -m playwright install chromium (they skip without it)
+playwright==1.65.2

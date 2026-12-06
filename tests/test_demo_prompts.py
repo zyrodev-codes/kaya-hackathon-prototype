@@ -1,4 +1,4 @@
-"""Execution_Plan 2.6: the four demo prompts behave as written in scripts/demo_prompts.json, in both modes.
+"""The four demo prompts behave as written in scripts/demo_prompts.json, in both modes.
 
 Deterministic mode = no LLM configured (templates, honest CANNOT_PLAN). LLM mode = planner replies replayed from
 tests/fixtures/llm (hand-written until the first live Gemini run caches real ones; see that folder's README).
@@ -36,7 +36,7 @@ def service(tmp_path, *fixtures):
 def approve(svc, job_id, who="Priya Raman"):
     card = svc.get_pending_approval(job_id)
     assert card is not None, "expected a pending approval"
-    return card, svc.approve_action(job_id=job_id, approval_token=card["approval_token"], user_id=who, decision_reason="Demo approval")
+    return card, svc.approve_action(job_id=job_id, approval_id=card["approval_id"], user_id=who, decision_reason="Demo approval")
 
 
 def test_the_demo_file_has_the_four_prompts():

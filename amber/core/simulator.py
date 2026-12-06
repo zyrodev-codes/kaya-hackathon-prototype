@@ -197,6 +197,11 @@ class DiscreteEventSimulator:
         conn = self._get_conn()
         close_after = self._external_conn is None
         try:
+            # Read the job's own virtual clock so projects with different baseline dates never jump to a stale global clock.
+            if job_id:
+                row = conn.execute("SELECT virtual_clock_date FROM jobs WHERE job_id = ?", (job_id,)).fetchone()
+                if row and row["virtual_clock_date"]:
+                    self.current_virtual_time = row["virtual_clock_date"]
             # Parse current time
             curr_dt = datetime.fromisoformat(self.current_virtual_time.replace("Z", "+00:00"))
             new_dt = curr_dt + timedelta(days=days)

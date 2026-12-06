@@ -1,4 +1,4 @@
-"""LLM client: one entry point for every model call (Execution_Plan 2.7, section 5.8).
+"""LLM client: one entry point for every model call.
 
     result = client.complete_json(role="planner", system=..., user=..., schema=SomePydanticModel, job_id=..., step_id=...)
 

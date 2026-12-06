@@ -1,4 +1,4 @@
-"""Tool failure handling (Execution_Plan 4.3): transient failures are retried with backoff, then a person is asked with the error trail.
+"""Tool failure handling: transient failures are retried with backoff, then a person is asked with the error trail.
 
 Failures are injected three ways: `AMBER_FAULTS="tool:n"`, the `TOOL_FAILURE` event, and `POST /api/v1/jobs/{id}/inject-failure`. No network.
 The tool used in the examples is `level_bids` (it is part of the switchgear buy-out plan; `read_bids` is not).

@@ -1,4 +1,4 @@
-"""Integrity tests for the Project Alpha sample data and the ProjectContext loader (Execution_Plan 1.1).
+"""Integrity tests for the Project Alpha sample data and the ProjectContext loader.
 
 These replace the old benchmark-data tests: the data now lives in data/projects/project-alpha/ and is the only source of
 facts for the specialists, so its internal consistency (quotes really appear in the page they cite, ids resolve, no real
@@ -19,7 +19,7 @@ from tests.alpha_data import ALPHA, BIDS, PKG
 
 PROJECT_DIR = ALPHA.root
 
-# Real manufacturers/products must not appear in the sample data (Execution_Plan 0.6)
+# Real manufacturers/products must not appear in the sample data
 REAL_BRANDS = re.compile(
     r"schneider|eaton|siemens|masterpact|magnum|digitrip|micrologic|square d|\basco\b|cummins|\babb\b|vertiv|atkore|acuity|prolec|procore",
     re.IGNORECASE,

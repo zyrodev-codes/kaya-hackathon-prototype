@@ -1,4 +1,4 @@
-"""A real crash test (Execution_Plan 4.5): a separate process is killed in the middle of a job (os._exit, no cleanup), another process is started on
+"""A real crash test: a separate process is killed in the middle of a job (os._exit, no cleanup), another process is started on
 the same SQLite file, and the job resumes at the same step with no repeated action. No network: the child processes run offline."""
 
 from __future__ import annotations

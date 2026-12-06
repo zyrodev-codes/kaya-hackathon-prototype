@@ -1,6 +1,6 @@
 """FastAPI REST and WebSocket Application for Amber Computer.
 
-Track 01: Devin for Construction (Amber General Intelligence).
+Track 01: Amber General Intelligence.
 Exposes:
 - OpenAPI 3.1 REST API at /api/v1
 - Real-time Bidirectional WebSocket at /api/v1/ws/{job_id}
@@ -66,8 +66,11 @@ from amber.core.models import (
     StandardResponse,
     current_iso_time,
 )
+from amber.core import job_reports
 from amber.core.service import get_amber_service
-from amber.core.state_machine import StateMachineError
+from amber.data import source_view
+from amber.data.project_store import ProjectContext, ProjectDataError, projects_root
+from amber.core.state_machine import ApprovalConflict, ApprovalNotFound, EscalationNotFound, StateMachineError
 from amber.mcp.server import mcp_server
 
 logger = logging.getLogger("amber.api.server")
@@ -83,7 +86,7 @@ ENABLE_DEV_TOOLS = os.getenv("ENABLE_DEV_TOOLS", "false").lower() in ("true", "1
 
 # Create FastAPI app
 app = FastAPI(
-    title="Amber Computer - Devin for Construction API",
+    title="Amber Computer API",
     description="Mission Control Backend providing Autonomous Construction Workflow Orchestration, FastMCP, and Real-time WebSockets.",
     version="1.0.0",
     docs_url="/docs",
@@ -313,6 +316,111 @@ async def get_job_journal(job_id: str, include_thoughts: bool = Query(default=Fa
     return standard_envelope(journal)
 
 
+@app.get("/api/v1/jobs/{job_id}/journal/export")
+async def export_job_journal(job_id: str, format: str = Query(default="json", pattern="^(json|md)$")):
+    """The journal as a file for the project manager: JSON (every row) or Markdown (readable top to bottom)."""
+    journal = service.get_journal(job_id, include_thoughts=False)
+    if journal is None:
+        raise HTTPException(status_code=404, detail=f"Job '{job_id}' not found")
+    info = job_reports.usage(service.db_path, journal["job_id"])
+    if format == "md":
+        return Response(content=job_reports.journal_markdown(journal, info), media_type="text/markdown; charset=utf-8",
+                        headers={"Content-Disposition": f'attachment; filename="journal-{journal["job_id"]}.md"'})
+    return Response(content=json.dumps({**journal, "usage": info}, indent=2, default=str), media_type="application/json",
+                    headers={"Content-Disposition": f'attachment; filename="journal-{journal["job_id"]}.json"'})
+
+
+@app.get("/api/v1/jobs/{job_id}/usage")
+async def get_job_usage(job_id: str):
+    """Models, tokens, latency (total and median per call), billed cost and list-price cost of one job, from its stored model calls."""
+    info = job_reports.usage(service.db_path, service._resolve_job_id(job_id) or job_id)
+    if info is None:
+        raise HTTPException(status_code=404, detail=f"Job '{job_id}' not found")
+    return standard_envelope(info)
+
+
+def _project_or_404(project_id: str) -> ProjectContext:
+    try:
+        return ProjectContext.load(project_id)
+    except ProjectDataError as exc:
+        raise HTTPException(status_code=404, detail=str(exc))
+
+
+@app.get("/api/v1/projects")
+async def list_projects():
+    """The projects on this server (a folder with a project.json under the projects directory)."""
+    out = []
+    for folder in sorted(p for p in projects_root().iterdir() if (p / "project.json").exists()):
+        try:
+            ctx = ProjectContext.load(folder.name)
+            out.append({"project_id": ctx.project_id, "project_name": ctx.project_name, "baseline_date": ctx.baseline_date,
+                        "packages": [{"package_id": k.get("package_id"), "name": k.get("name")} for k in ctx.packages()]})
+        except ProjectDataError:
+            continue
+    return standard_envelope(out)
+
+
+@app.get("/api/v1/projects/{project_id}/documents")
+async def list_project_documents(project_id: str):
+    return standard_envelope(source_view.list_documents(_project_or_404(project_id)))
+
+
+@app.get("/api/v1/projects/{project_id}/documents/{doc_id}/content")
+async def get_project_document_content(project_id: str, doc_id: str):
+    """The whole document (the project's own JSON file, with agent edits merged where the project store merges them)."""
+    project = _project_or_404(project_id)
+    try:
+        project.document_entry(doc_id)
+        data = project.submittal_doc() if project.document_entry(doc_id).get("type") == "submittal_log" else project.document(doc_id)
+    except ProjectDataError as exc:
+        raise HTTPException(status_code=404, detail=str(exc))
+    return standard_envelope(data)
+
+
+@app.get("/api/v1/projects/{project_id}/documents/{doc_id}")
+async def get_project_document(project_id: str, doc_id: str, locator: Optional[str] = None, page: Optional[int] = None, quote: Optional[str] = None):
+    """The cited place of a document with its surrounding text. With `locator` (and optionally `quote`) it is that passage, with the quoted
+    words located inside it; without a locator the quote is searched in the document."""
+    project = _project_or_404(project_id)
+    try:
+        return standard_envelope(source_view.source_view(project, document_id=doc_id, locator=locator, page=page, quote=quote))
+    except ProjectDataError as exc:
+        raise HTTPException(status_code=404, detail=str(exc))
+
+
+@app.get("/api/v1/projects/{project_id}/sources/find")
+async def find_project_source(project_id: str, quote: str = Query(min_length=3), title: Optional[str] = None, page: Optional[int] = None, document_id: Optional[str] = None):
+    """For a citation that carries only the document title, page and quote: find where the quote is in the project's own documents."""
+    project = _project_or_404(project_id)
+    try:
+        return standard_envelope(source_view.source_view(project, document_id=document_id, title=title, page=page, quote=quote))
+    except ProjectDataError as exc:
+        raise HTTPException(status_code=404, detail=str(exc))
+
+
+@app.get("/api/v1/projects/{project_id}/prompts")
+async def get_project_prompts(project_id: str):
+    """The example requests for this project: the files `scripts/demo_prompts*.json` whose `project_id` matches."""
+    _project_or_404(project_id)
+    out: List[Dict[str, Any]] = []
+    for path in sorted((Path(__file__).resolve().parents[2] / "scripts").glob("demo_prompts*.json")):
+        try:
+            doc = json.loads(path.read_text(encoding="utf-8"))
+        except ValueError:
+            continue
+        if doc.get("project_id") == project_id:
+            out += [{"id": p["id"], "label": p["label"], "prompt": p["prompt"]} for p in doc.get("prompts", [])]
+    return standard_envelope(out)
+
+
+@app.get("/api/v1/projects/{project_id}/mailbox")
+async def get_project_mailbox(project_id: str, as_of: Optional[str] = None):
+    """The messages that have arrived in the project's mailbox by `as_of` (an ISO time; default: the project's baseline date), oldest first."""
+    project = _project_or_404(project_id)
+    cutoff = as_of or f"{project.baseline_date}T23:59:59Z"
+    return standard_envelope(project.mailbox_messages(cutoff))
+
+
 @app.get("/api/v1/jobs/{job_id}/steps/{step_id}")
 async def get_step_detail(job_id: str, step_id: str):
     """Retrieve detailed step information including verifiable citations."""
@@ -457,71 +565,95 @@ async def recover_job(job_id: str):
 # REST Endpoints: Human Approval Gate (Tier 3 Non-Reversible Actions)
 # =============================================================================
 
-class ApprovalActionPayload(BaseModel):
-    action: Optional[str] = Field(default=None, description="APPROVE, REJECT, or MODIFY")
-    approval_token: Optional[str] = Field(default=None, description="HMAC digital approval token")
-    token: Optional[str] = Field(default=None, description="Alias for approval_token")
-    approved: Optional[bool] = Field(default=None, description="Boolean flag (true=APPROVE, false=REJECT)")
-    comments: Optional[str] = Field(default=None, description="User comments or notes")
-    user_id: Optional[str] = Field(default="pe-marcus-vance")
-    decision_reason: Optional[str] = Field(default=None)
-    approval_id: Optional[str] = None
-    step_id: Optional[str] = None
+class ApprovalDecisionPayload(BaseModel):
+    """What the approval card sends. The server-side signing token is never part of it (and never sent to any client)."""
+
+    decision: str = Field(description="APPROVE or REJECT")
+    notes: str = Field(default="", description="Why. Required for REJECT, optional for APPROVE. No default text is invented.")
+    decided_by: str = Field(min_length=1, max_length=120, description="Who is deciding; stored with the decision and in the audit log.")
+
+
+def _approval_http_error(exc: Exception) -> HTTPException:
+    if isinstance(exc, ApprovalNotFound):
+        return HTTPException(status_code=404, detail=str(exc))
+    if isinstance(exc, ApprovalConflict):
+        return HTTPException(status_code=409, detail=str(exc))
+    return HTTPException(status_code=403, detail=str(exc))
 
 
 @app.get("/api/v1/jobs/{job_id}/approvals/pending")
 async def get_pending_approval(job_id: str):
-    """Retrieve staged approval packet for Tier 3 operation."""
-    packet = service.get_pending_approval(job_id)
-    return standard_envelope(packet)
+    """The approval of exactly this job that waits for a human (data: null if none). Carries the human approval code: it is the approval card."""
+    if not service.get_job(job_id):
+        raise HTTPException(status_code=404, detail=f"Job '{job_id}' not found")
+    return standard_envelope(service.get_pending_approval(job_id))
 
 
-@app.post("/api/v1/jobs/{job_id}/approve")
-async def approve_job_action(job_id: str, payload: ApprovalActionPayload):
-    """Approve or reject Tier 3 gated action with HMAC token."""
+@app.get("/api/v1/jobs/{job_id}/approvals/{approval_id}")
+async def get_approval_card(job_id: str, approval_id: str):
+    """One approval in full: what will happen, to whom, amount, schedule effect, sources, confidence, rejected alternatives, exact payload and hash."""
     try:
-        resolved_token = (payload.approval_token or payload.token or "").strip()
-        if not resolved_token:
-            raise HTTPException(status_code=403, detail="Cryptographic approval token is required.")
-        resolved_action = payload.action or ("APPROVE" if payload.approved is not False else "REJECT")
-        resolved_reason = payload.decision_reason or payload.comments or ("Approved." if resolved_action == "APPROVE" else "Rejected by user.")
-        result = service.approve_action(
-            job_id=job_id,
-            approval_token=resolved_token,
-            approval_id=payload.approval_id,
-            step_id=payload.step_id,
-            action=resolved_action,
-            user_id=payload.user_id or "pe-marcus-vance",
-            decision_reason=resolved_reason,
-        )
+        return standard_envelope(service.get_approval(job_id, approval_id, include_code=True))
+    except StateMachineError as e:
+        raise _approval_http_error(e)
+
+
+@app.post("/api/v1/jobs/{job_id}/approvals/{approval_id}/decision")
+async def decide_approval(job_id: str, approval_id: str, payload: ApprovalDecisionPayload):
+    """Approve or reject exactly this approval of exactly this job. 404 unknown job/approval, 409 already decided / expired / changed."""
+    decision = payload.decision.strip().upper()
+    if decision not in ("APPROVE", "REJECT"):
+        raise HTTPException(status_code=422, detail="decision must be APPROVE or REJECT")
+    if decision == "REJECT" and not payload.notes.strip():
+        raise HTTPException(status_code=422, detail="Say why you reject: a note is required for a rejection.")
+    if not service.get_job(job_id):
+        raise HTTPException(status_code=404, detail=f"Job '{job_id}' not found")
+    try:
+        result = service.approve_action(job_id=job_id, approval_id=approval_id, action=decision, user_id=payload.decided_by,
+                                        decision_reason=payload.notes.strip())
         return standard_envelope(result)
     except StateMachineError as e:
-        raise HTTPException(status_code=403, detail=str(e))
+        raise _approval_http_error(e)
 
 
-@app.post("/api/v1/jobs/{job_id}/approvals/{approval_id}/action")
-async def submit_approval_decision(
-    job_id: str,
-    approval_id: str,
-    payload: ApprovalActionPayload,
-):
-    """RFC-compliant submission endpoint matching docs/API_CONTRACT.md Section 3.3.2."""
+# =============================================================================
+# REST Endpoints: Escalations ("Needs your input")
+# =============================================================================
+
+class EscalationAnswerPayload(BaseModel):
+    answered_by: str = Field(min_length=1, max_length=120, description="Who is answering; logged with the answer.")
+    option_id: Optional[str] = Field(default=None, description="One of the option ids of the escalation.")
+    decision: Optional[str] = Field(default=None, description="Alternative to option_id: retry, accept, skip, abort, use_a, use_b or investigate (must be offered).")
+    value: Optional[str] = Field(default=None, description="The reply to a question, or the text that completes a request that could not be planned.")
+    inputs: Optional[Dict[str, Any]] = Field(default=None, description="New values for the inputs of the step before it runs again.")
+
+
+def _escalation_http_error(exc: Exception) -> HTTPException:
+    if isinstance(exc, (EscalationNotFound, ApprovalNotFound)):
+        return HTTPException(status_code=404, detail=str(exc))
+    if "already" in str(exc):
+        return HTTPException(status_code=409, detail=str(exc))
+    return HTTPException(status_code=422, detail=str(exc))
+
+
+@app.get("/api/v1/jobs/{job_id}/escalations")
+async def list_escalations(job_id: str, status: Optional[str] = None):
+    """Every question the agent asked a person in this job: blocker, evidence with citations, confidence breakdown, options (each mapped to a conductor action, one recommended)."""
     try:
-        resolved_token = payload.approval_token or payload.token or ""
-        resolved_action = payload.action or ("APPROVE" if payload.approved is not False else "REJECT")
-        resolved_reason = payload.decision_reason or payload.comments or ("Approved." if resolved_action == "APPROVE" else "Rejected by user.")
-        result = service.approve_action(
-            job_id=job_id,
-            approval_token=resolved_token,
-            approval_id=approval_id,
-            step_id=payload.step_id,
-            action=resolved_action,
-            user_id=payload.user_id or "pe-marcus-vance",
-            decision_reason=resolved_reason,
-        )
+        return standard_envelope(service.get_escalations(job_id, status))
+    except StateMachineError as e:
+        raise _escalation_http_error(e)
+
+
+@app.post("/api/v1/jobs/{job_id}/escalations/{escalation_id}/answer")
+async def answer_escalation(job_id: str, escalation_id: str, payload: EscalationAnswerPayload):
+    """Answer one escalation of exactly this job; the conductor applies the chosen option and the job goes on (`ESCALATION_ANSWERED` in the journal)."""
+    try:
+        result = service.answer_escalation(job_id, escalation_id, payload.answered_by, option_id=payload.option_id, decision=payload.decision,
+                                           value=payload.value, inputs=payload.inputs, via="api")
         return standard_envelope(result)
     except StateMachineError as e:
-        raise HTTPException(status_code=403, detail=str(e))
+        raise _escalation_http_error(e)
 
 
 # =============================================================================
@@ -546,12 +678,12 @@ async def list_tools():
 
 
 @app.get("/api/v1/benchmark/{dataset_name}")
-async def get_benchmark_dataset(dataset_name: str):
+async def get_benchmark_dataset(dataset_name: str, project_id: Optional[str] = None):
     """Retrieve raw benchmark datasets (specs, submittal logs, vendor bids, CPM schedule)."""
     if ".." in dataset_name or "/" in dataset_name or "\\" in dataset_name:
         raise HTTPException(status_code=400, detail="Invalid dataset_name: Path traversal characters not permitted")
     try:
-        data = service.get_benchmark_dataset(dataset_name)
+        data = service.get_benchmark_dataset(dataset_name, project_id)
         return standard_envelope(data)
     except (FileNotFoundError, ValueError):
         raise HTTPException(status_code=404, detail=f"Benchmark dataset '{dataset_name}' not found")
@@ -559,20 +691,20 @@ async def get_benchmark_dataset(dataset_name: str):
 
 # Context endpoints matching docs/API_CONTRACT.md Section 3.5
 @app.get("/api/v1/context/specs/{spec_code}")
-async def get_context_spec(spec_code: str, part: Optional[str] = None):
-    data = service.get_benchmark_dataset("spec_26_24_19_switchgear")
+async def get_context_spec(spec_code: str, part: Optional[str] = None, project_id: Optional[str] = None):
+    data = service.get_benchmark_dataset("spec", project_id)
     return standard_envelope(data)
 
 
 @app.get("/api/v1/context/submittals")
-async def get_context_submittals(status: Optional[str] = None, division: Optional[str] = None):
-    data = service.get_benchmark_dataset("submittal_log_project_alpha")
+async def get_context_submittals(status: Optional[str] = None, division: Optional[str] = None, project_id: Optional[str] = None):
+    data = service.get_benchmark_dataset("submittal_log", project_id)
     return standard_envelope(data)
 
 
 @app.get("/api/v1/context/schedule")
-async def get_context_schedule():
-    data = service.get_benchmark_dataset("master_cpm_schedule")
+async def get_context_schedule(project_id: Optional[str] = None):
+    data = service.get_benchmark_dataset("schedule", project_id)
     return standard_envelope(data)
 
 

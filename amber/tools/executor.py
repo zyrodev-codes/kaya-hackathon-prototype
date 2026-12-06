@@ -1,4 +1,4 @@
-"""Tier 3 execution: the one place where an irreversible action (send an email or RFI, issue a PO) is performed (Execution_Plan 4.6).
+"""Tier 3 execution: the one place where an irreversible action (send an email or RFI, issue a PO) is performed.
 
 Order of events for every Tier 3 call, after the approval check:
 

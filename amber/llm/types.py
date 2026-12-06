@@ -1,4 +1,4 @@
-"""Shared types for the LLM layer (Execution_Plan 2.7)."""
+"""Shared types for the LLM layer."""
 
 from __future__ import annotations
 

@@ -1,0 +1,32 @@
+Connected over stdio. Amber offers 19 tools:
+  advance_simulation_clock, amber_advance_simulation, amber_answer_escalation, amber_approve_action, amber_audit_spec, amber_execute_step, amber_forecast_schedule, amber_get_approval_card, amber_get_job_status, amber_level_bids, amber_list_escalations, amber_list_tools, amber_plan_job, amber_track_submittals, calculate_schedule_slack, evaluate_spec_compliance, level_vendor_bids, parse_spec_section, query_submittal_log
+Tier 3 tools that only a person can release: send_email, send_rfi, create_po
+
+Request (project-alpha): Get the 480 V switchgear package for Project Alpha ordered by 2027-03-15 within budget $425k
+Planned job job-project-alpha-20261206-6477a0 with 9 steps: find_package > spec_audit > level_bids > forecast_schedule > select_vendor > draft_po > approval_gate > create_po > report
+  ran S1: COMPLETED (confidence 0.9) -> job is EXECUTING
+  ran S2: COMPLETED (confidence 0.9) -> job is EXECUTING
+  ran S3: COMPLETED (confidence 0.8) -> job is EXECUTING
+  ran S4: COMPLETED (confidence 0.833) -> job is EXECUTING
+  ran S5: COMPLETED (confidence 0.833) -> job is EXECUTING
+  ran S6: COMPLETED (confidence 0.9) -> job is EXECUTING
+  ran GATE-S7: WAITING_APPROVAL (confidence None) -> job is WAITING_FOR_APPROVAL
+
+Approval needed (this is what the person sees):
+  Action:     Issue purchase order PO-job-project-alpha-20261206-6477a0 to Northgate Power Systems for 385,000.00 USD (PKG-26-24-19)
+  Vendor:     Northgate Power Systems (Dana Whitfield, Senior Commercial Accounts)
+  Amount:     $385,000.00 against a budget of $425,000.00 ($40,000.00 under budget)
+  Schedule:   float 8 days, range -13 to 22 days
+  Confidence: 0.833
+  Sources:    12 cited places; 1 alternative(s) rejected
+  Approver:   Priya Raman (Project Manager)
+  Payload hash: f39422fd226aca2e0a6c54ff53e9fe14e60855cb0ac37bcd1087780f4a733cc4
+
+(unattended run: the approval code was read from the workstation card, standing in for the person)
+
+Tried without the code, as an agent would: refused (A human approval code is required: it is shown to the person in the approval card, and onl)
+Decision recorded for Priya Raman via MCP demo: APPROVED
+
+Job job-project-alpha-20261206-6477a0 is now COMPLETED.
+Final report step: COMPLETED
+Tools called: 20 calls (amber_approve_action, amber_execute_step, amber_get_approval_card, amber_get_job_status, amber_list_tools, amber_plan_job)

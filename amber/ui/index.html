@@ -4,7 +4,7 @@
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=5.0">
   <title>Amber Computer — Mission Control | Track 01: Amber General Intelligence</title>
-  <meta name="description" content="Devin for Construction: Long-horizon autonomous construction engineering workstation with execution DAG, transparent agent thought streams, and grounded document citations.">
+  <meta name="description" content="Amber Computer: Long-horizon autonomous construction engineering workstation with execution DAG, transparent agent thought streams, and grounded document citations.">
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;500;600;700&display=swap" rel="stylesheet">
@@ -29,7 +29,8 @@
         </a>
         <div class="project-pill" title="Current Active Project Workspace">
           <span class="project-dot" aria-hidden="true"></span>
-          <span class="project-name">Project: <strong id="current-project-name">Project Alpha</strong></span>
+          <span class="project-name">Project: <strong id="current-project-name">—</strong></span>
+          <select id="project-select" aria-label="Project" title="Switch project" style="margin-left:6px; background:var(--bg-elevated, #1b2230); color:var(--text-primary); border:1px solid var(--border-color, #2a3344); border-radius:4px; font-size:11px;"></select>
         </div>
       </div>
 
@@ -119,6 +120,10 @@
           <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><polygon points="13 2 3 14 12 14 11 22 21 10 12 10 13 2"/></svg>
           Crash & Restart
         </button>
+        <button id="btn-inject-failure" class="crash-test-btn" style="margin-top: 6px;" title="Sandbox: make the next calls of a step's tool fail. The agent retries 3 times, then asks you what to do (needs the sandbox switch on the server)." aria-label="Inject a tool failure">
+          <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><circle cx="12" cy="12" r="10"/><line x1="12" x2="12" y1="8" y2="12"/><line x1="12" x2="12.01" y1="16" y2="16"/></svg>
+          Inject tool failure
+        </button>
       </div>
     </aside>
 
@@ -153,7 +158,7 @@
           <div class="guide-step-num">SOP 03</div>
           <div class="guide-step-heading">Tier 3 Human Approval Gates</div>
           <p class="guide-step-desc">
-            Non-reversible actions (e.g. Purchase Order PO-104 dispatch >$100k) trigger a secure human approval gate requiring PE concurrence and HMAC token verification.
+            Non-reversible actions (purchase orders and e-mails to outside parties) always wait for a named person to approve them. The approval card shows what will be sent, to whom, the amount, the sources and what was rejected.
           </p>
         </div>
         <div class="guide-step-card">
@@ -187,18 +192,18 @@
           </div>
 
           <!-- Quantitative Confidence Gauge -->
-          <div class="confidence-indicator-pill" id="confidence-pill" title="Quantitative Confidence Assessment (Spec Grounding: 98%, Submittals: 95%, Cost: 94%, Lead Time: 92%)" role="progressbar" aria-valuenow="96" aria-valuemin="0" aria-valuemax="100">
+          <div class="confidence-indicator-pill" id="confidence-pill" title="Confidence of the job (from the step confidences; shown when a job has run)" role="progressbar" aria-valuenow="0" aria-valuemin="0" aria-valuemax="100">
             <span class="confidence-label" style="font-size: 10px; font-weight: 600; color: var(--text-muted);">CONF:</span>
             <div class="confidence-meter" aria-hidden="true">
               <div class="confidence-fill" id="confidence-meter-fill"></div>
             </div>
-            <span class="confidence-score" id="confidence-score-val">96%</span>
+            <span class="confidence-score" id="confidence-score-val">—</span>
           </div>
 
           <!-- Critical Path Schedule Risk Indicator -->
           <div class="schedule-risk-badge" id="schedule-risk-badge" title="Critical Path Schedule Float Margin">
             <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><circle cx="12" cy="12" r="10"/><line x1="12" x2="12" y1="8" y2="12"/><line x1="12" x2="12.01" y1="16" y2="16"/></svg>
-            <span id="schedule-risk-text">+14d Float Safe</span>
+            <span id="schedule-risk-text">—</span>
           </div>
         </div>
       </div>
@@ -232,41 +237,11 @@
             <span class="preset-label">Quick Workflows:</span>
             <span class="preset-subtext">Click any workflow to load directive and begin autonomous execution:</span>
           </div>
-          <div class="starter-cards-grid">
-            <button id="btn-scenario-procure" class="starter-card scenario-chip active" type="button" title="480V switchgear equipment buyout, 100 kAIC spec audit, and 3-vendor bid leveling" aria-label="Buy out 480V Switchgear">
-              <div class="starter-card-title">
-                <span class="starter-card-icon" style="color: var(--amber-primary);">
-                  <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M13 2L3 14h9l-1 8 10-12h-9l1-8z"/></svg>
-                </span>
-                <span>480V Switchgear Buyout</span>
-              </div>
-              <div class="starter-card-desc">Buy out 480V Switchgear & stage PO</div>
-            </button>
-
-            <button id="btn-scenario-submittals" class="starter-card scenario-chip" type="button" title="Audit submittal register, detect delinquent items, and draft chase notices" aria-label="Chase Overdue Submittals">
-              <div class="starter-card-title">
-                <span class="starter-card-icon" style="color: var(--subm-color);">
-                  <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M16 4h2a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2h2"/><rect x="8" y="2" width="8" height="4" rx="1" ry="1"/><path d="M9 12h6"/><path d="M9 16h6"/></svg>
-                </span>
-                <span>Chase Late Submittals</span>
-              </div>
-              <div class="starter-card-desc">Chase Overdue Submittals in log</div>
-            </button>
-
-            <button id="btn-scenario-audit" class="starter-card scenario-chip" type="button" title="Cross-examine Div 26 CSI specifications against shop drawings and submittals" aria-label="Spec Compliance Audit">
-              <div class="starter-card-title">
-                <span class="starter-card-icon" style="color: var(--spec-color);">
-                  <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><circle cx="11" cy="11" r="8"/><path d="m21 21-4.3-4.3"/><path d="m9 11 2 2 4-4"/></svg>
-                </span>
-                <span>Spec Compliance Audit</span>
-              </div>
-              <div class="starter-card-desc">Verify cuts against CSI specs</div>
-            </button>
-          </div>
+          <div class="starter-cards-grid" id="quick-prompts-grid"><!-- example requests for the selected project, supplied by the server --></div>
         </div>
 
         <!-- Action Required Pulsing Button (shown if user dismisses modal while approval is pending) -->
-        <button type="button" id="btn-staged-approval-banner" class="staged-approval-badge hidden" title="Human authorization required for Purchase Order PO-104 ($385,000.00)" aria-label="Review Staged Approval Gate">
+        <button type="button" id="btn-staged-approval-banner" class="staged-approval-badge hidden" title="A person must approve a staged action" aria-label="Review Staged Approval Gate">
           <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="m21.73 18-8-14a2 2 0 0 0-3.48 0l-8 14A2 2 0 0 0 4 21h16a2 2 0 0 0 1.73-3Z"/><line x1="12" x2="12.01" y1="17" y2="17"/></svg>
           <span>Action Required: Review Staged Approval</span>
         </button>
@@ -299,9 +274,13 @@
           <div class="pane-content">
             <div class="dag-container">
               <div class="dag-header-summary">
-                <span class="dag-status-pill" id="dag-overall-status">WAITING APPROVAL</span>
-                <span class="dag-time-est" id="dag-time-est">Elapsed: 3.3s</span>
+                <span class="dag-status-pill" id="dag-overall-status">NO JOB</span>
+                <span class="dag-time-est" id="dag-time-est">—</span>
               </div>
+
+              <!-- Questions the agent needs a person to answer (GET /escalations?status=OPEN) -->
+              <div id="needs-input-card"></div>
+              <div id="result-card"></div>
 
               <!-- Dynamic DAG Step Cards Container -->
               <div class="dag-steps-list" id="dag-steps-list">
@@ -370,23 +349,23 @@
           <nav class="workbench-tabs-nav" role="tablist" aria-label="Document Artifact Tabs">
             <button class="workbench-tab-btn active" role="tab" aria-selected="true" data-tab="tab-submittals" id="tab-btn-submittals">
               Submittal Log
-              <span class="workbench-tab-badge" id="tab-count-submittals">15</span>
+              <span class="workbench-tab-badge" id="tab-count-submittals">0</span>
             </button>
             <button class="workbench-tab-btn" role="tab" aria-selected="false" data-tab="tab-spec" id="tab-btn-spec">
-              CSI 26 24 19 Spec
-              <span class="workbench-tab-badge">Rev 2.0</span>
+              Specification
+              <span class="workbench-tab-badge" id="spec-rev-badge">—</span>
             </button>
             <button class="workbench-tab-btn" role="tab" aria-selected="false" data-tab="tab-bids" id="tab-btn-bids">
               Bid Matrix
-              <span class="workbench-tab-badge">3 Vendors</span>
+              <span class="workbench-tab-badge" id="bid-count-badge">—</span>
             </button>
             <button class="workbench-tab-btn" role="tab" aria-selected="false" data-tab="tab-cpm" id="tab-btn-cpm">
               CPM Gantt
-              <span class="workbench-tab-badge danger" id="tab-badge-cpm">Float 14d</span>
+              <span class="workbench-tab-badge danger" id="tab-badge-cpm">—</span>
             </button>
             <button class="workbench-tab-btn" role="tab" aria-selected="false" data-tab="tab-mailbox" id="tab-btn-mailbox">
               Mailbox
-              <span class="workbench-tab-badge" id="tab-count-mailbox">4</span>
+              <span class="workbench-tab-badge" id="tab-count-mailbox">0</span>
             </button>
           </nav>
 
@@ -427,12 +406,13 @@
 
           <!-- Tab 2: CSI 26 24 19 Spec Viewer -->
           <div class="workbench-tab-content" id="tab-spec" role="tabpanel" aria-labelledby="tab-btn-spec" style="display: none;">
+            <div class="bid-matrix-container" id="spec-compliance-matrix" style="margin-bottom:10px;"></div>
             <div class="spec-document-card" id="spec-viewer-card">
               <!-- Rendered via app.js -->
             </div>
           </div>
 
-          <!-- Tab 3: 3-Vendor Bid Normalization Matrix -->
+          <!-- Tab 3: bid normalization matrix -->
           <div class="workbench-tab-content" id="tab-bids" role="tabpanel" aria-labelledby="tab-btn-bids" style="display: none;">
             <div class="bid-matrix-container" id="bid-matrix-container">
               <!-- Rendered via app.js -->
@@ -441,6 +421,7 @@
 
           <!-- Tab 4: CPM Gantt Schedule -->
           <div class="workbench-tab-content" id="tab-cpm" role="tabpanel" aria-labelledby="tab-btn-cpm" style="display: none;">
+            <div id="cpm-forecast-block" style="margin-bottom:10px;"></div>
             <div class="cpm-gantt-wrapper" id="cpm-gantt-wrapper">
               <!-- Rendered via app.js -->
             </div>
@@ -472,11 +453,13 @@
         </div>
         <!-- Document Switcher Tabs inside View 2 -->
         <nav class="full-doc-nav-tabs" role="tablist" aria-label="Full-Screen Document Tabs">
-          <button class="full-doc-tab-btn active" role="tab" aria-selected="true" data-doc-target="submittals">Submittal Register (15)</button>
-          <button class="full-doc-tab-btn" role="tab" aria-selected="false" data-doc-target="spec">CSI 26 24 19 Spec</button>
-          <button class="full-doc-tab-btn" role="tab" aria-selected="false" data-doc-target="bids">3-Vendor Bid Matrix</button>
+          <button class="full-doc-tab-btn active" role="tab" aria-selected="true" data-doc-target="submittals">Submittal Register</button>
+          <button class="full-doc-tab-btn" role="tab" aria-selected="false" data-doc-target="spec">Specification</button>
+          <button class="full-doc-tab-btn" role="tab" aria-selected="false" data-doc-target="bids">Bid Matrix</button>
           <button class="full-doc-tab-btn" role="tab" aria-selected="false" data-doc-target="cpm">CPM Gantt Schedule</button>
-          <button class="full-doc-tab-btn" role="tab" aria-selected="false" data-doc-target="mailbox">Mailbox (4)</button>
+          <button class="full-doc-tab-btn" role="tab" aria-selected="false" data-doc-target="mailbox">Mailbox<
+          </button>
+          <button class="full-doc-tab-btn" role="tab" aria-selected="false" data-doc-target="sources">Project documents</button>
         </nav>
       </div>
 
@@ -517,6 +500,7 @@
 
         <!-- Full-Screen CSI Spec Panel -->
         <div class="full-doc-panel" id="full-panel-spec" style="display: none;">
+          <div class="bid-matrix-container" id="full-spec-compliance-matrix" style="margin-bottom:10px;"></div>
           <div class="spec-document-card" id="full-spec-viewer-card">
             <!-- Rendered via app.js -->
           </div>
@@ -531,8 +515,17 @@
 
         <!-- Full-Screen CPM Gantt Panel -->
         <div class="full-doc-panel" id="full-panel-cpm" style="display: none;">
+          <div id="full-cpm-forecast-block" style="margin-bottom:10px;"></div>
           <div class="cpm-gantt-wrapper" id="full-cpm-gantt-wrapper">
             <!-- Rendered via app.js -->
+          </div>
+        </div>
+
+        <!-- Project documents with citable places (GET /api/v1/projects/{id}/documents) -->
+        <div class="full-doc-panel" id="full-panel-sources" style="display: none;">
+          <div id="documents-browser" style="display:flex; gap:12px; width:100%;">
+            <div id="documents-list" style="min-width:260px; max-width:320px;"></div>
+            <div id="documents-viewer" style="flex:1; overflow:auto; font-size:12px;">Pick a document to read it.</div>
           </div>
         </div>
 
@@ -553,9 +546,9 @@
         <div class="full-view-header-left">
           <div class="full-view-title">
             <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="var(--amber-primary)" stroke-width="2" aria-hidden="true"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/><path d="m9 12 2 2 4-4"/></svg>
-            <span>Cryptographic Audit Ledger & Verified Persistence</span>
+            <span>Audit Ledger and Job Journal</span>
           </div>
-          <span class="full-view-subtitle">Immutable transaction ledger with cryptographic audit verification & zero-loss durability</span>
+          <span class="full-view-subtitle">Every action of the job, read back from the database; the same after a restart</span>
         </div>
         <div class="full-view-header-actions">
           <button class="filter-btn" id="btn-copy-audit-log" title="Copy full audit ledger as JSON">
@@ -569,24 +562,36 @@
       <div class="audit-kpi-ribbon">
         <div class="audit-kpi-card">
           <div class="audit-kpi-label">Transaction Audit Journal</div>
-          <div class="audit-kpi-val" id="ledger-tx-badge" style="color: var(--success-text);">TX #82F1 COMMITTED</div>
-          <div class="audit-kpi-sub">Verified Synchronized • Zero Latency</div>
+          <div class="audit-kpi-val" id="ledger-tx-badge" style="color: var(--success-text);">—</div>
+          <div class="audit-kpi-sub">Latest audit row number of this job</div>
         </div>
         <div class="audit-kpi-card">
           <div class="audit-kpi-label">WebSocket Channel</div>
-          <div class="audit-kpi-val" style="color: var(--success-text);">CONNECTED</div>
-          <div class="audit-kpi-sub" id="ws-connection-status">Live Project Stream (Connected)</div>
+          <div class="audit-kpi-val" id="ws-state-badge" style="color: var(--text-muted);">—</div>
+          <div class="audit-kpi-sub" id="ws-connection-status">Not connected yet</div>
         </div>
         <div class="audit-kpi-card">
           <div class="audit-kpi-label">Model Telemetry</div>
-          <div class="audit-kpi-val" id="token-count-badge" style="color: var(--text-primary);">18,240 Tokens</div>
-          <div class="audit-kpi-sub">Expenditure: <span id="cost-badge">$0.32 USD</span> (Local Ollama $0)</div>
+          <div class="audit-kpi-val" id="token-count-badge" style="color: var(--text-primary);">—</div>
+          <div class="audit-kpi-sub">Billed: <span id="cost-badge">—</span> · <span id="model-usage-line">no job yet</span></div>
         </div>
         <div class="audit-kpi-card">
           <div class="audit-kpi-label">Ledger Integrity</div>
-          <div class="audit-kpi-val" style="color: var(--amber-primary);">100% IMMUTABLE</div>
-          <div class="audit-kpi-sub">Cryptographic Token Verification</div>
+          <div class="audit-kpi-val" id="ledger-count" style="color: var(--amber-primary);">—</div>
+          <div class="audit-kpi-sub">Audit rows of this job (read from the database)</div>
         </div>
+      </div>
+
+      <!-- Job journal timeline (GET /api/v1/jobs/{id}/journal) -->
+      <div class="full-view-content" style="padding-bottom:0;">
+        <div style="display:flex; align-items:center; justify-content:space-between; margin:8px 0;">
+          <strong style="font-size:13px;">Job journal: plan, steps, approvals, events, questions, crashes</strong>
+          <span>
+            <a class="filter-btn" id="btn-journal-md" href="#" target="_blank" rel="noopener">Download Markdown</a>
+            <a class="filter-btn" id="btn-journal-json" href="#" target="_blank" rel="noopener">Download JSON</a>
+          </span>
+        </div>
+        <div id="journal-timeline" style="font-size:12px; max-height:46vh; overflow:auto;">Run a job to see its journal.</div>
       </div>
 
       <!-- Dedicated Full Audit Table -->
@@ -684,64 +689,66 @@
 
         <div class="modal-body-content">
           <div>
-            <span class="tier-badge tier-3">TIER 3: LEGAL & FINANCIAL COMMITMENT</span>
-            <h3 style="font-size: 15px; font-weight: 700; color: var(--text-primary); margin-top: 6px;" id="modal-action-summary">
-              Dispatch Signed Purchase Order PO-104 to Schneider Electric
-            </h3>
-            <p style="font-size: 11px; color: var(--text-muted); margin-top: 2px;">
-              Target Entity: <strong>Schneider Electric North America</strong> | Package: 480V Low-Voltage Main Switchgear
-            </p>
+            <span class="tier-badge tier-3" id="modal-tier-badge">TIER 3: LEGAL &amp; FINANCIAL COMMITMENT</span>
+            <h3 style="font-size: 15px; font-weight: 700; color: var(--text-primary); margin-top: 6px;" id="modal-action-summary">—</h3>
+            <p style="font-size: 11px; color: var(--text-muted); margin-top: 2px;" id="modal-target">—</p>
           </div>
 
-          <!-- Financial & Risk Cards -->
+          <!-- Financial & Risk Cards (filled from GET /api/v1/jobs/{id}/approvals/pending) -->
           <div class="modal-financial-grid">
             <div class="financial-metric-card">
-              <div class="metric-label">Approved PO Value</div>
-              <div class="metric-value highlight-amber" id="modal-po-value">$385,000.00</div>
-              <div style="font-size: 10px; color: var(--text-muted);">Allocated Budget: $425,000.00</div>
+              <div class="metric-label">Amount</div>
+              <div class="metric-value highlight-amber" id="modal-po-value">—</div>
+              <div style="font-size: 10px; color: var(--text-muted);" id="modal-budget-note">—</div>
             </div>
             <div class="financial-metric-card">
               <div class="metric-label">Budget Variance</div>
-              <div class="metric-value highlight-green" id="modal-variance">-$40,000.00 Under</div>
-              <div style="font-size: 10px; color: var(--success-text);">9.4% Contingency Saved</div>
+              <div class="metric-value" id="modal-variance">—</div>
+              <div style="font-size: 10px; color: var(--text-muted);" id="modal-variance-note">—</div>
             </div>
             <div class="financial-metric-card">
               <div class="metric-label">Critical Path Float</div>
-              <div class="metric-value highlight-green" id="modal-float">+14 Days Float</div>
-              <div style="font-size: 10px; color: var(--text-muted);">Lead Time: 20 Weeks</div>
+              <div class="metric-value" id="modal-float">—</div>
+              <div style="font-size: 10px; color: var(--text-muted);" id="modal-float-note">—</div>
             </div>
           </div>
 
-          <!-- Side-by-Side Payload Diff -->
           <div class="diff-section-box">
-            <div class="diff-heading">Staged Outgoing Payload & Project Ledger Impact</div>
-            <table class="diff-table">
-              <tbody>
-                <tr class="addition">
-                  <td style="width: 25px;">+</td>
-                  <td><strong>Vendor Dispatch:</strong> Issue PO-104 ($385k) to Dave Miller (dave.miller@se-orders.com)</td>
-                </tr>
-                <tr class="addition">
-                  <td>+</td>
-                  <td><strong>Master Submittal Log:</strong> Item SUB-26-001 updated to <em>"ORDERED / COMMITTED"</em></td>
-                </tr>
-                <tr class="addition">
-                  <td>+</td>
-                  <td><strong>CPM Schedule:</strong> ACT-120 marked <em>Completed</em>; ACT-130 triggered (20-week fabrication track)</td>
-                </tr>
-              </tbody>
-            </table>
+            <div class="diff-heading">Schedule effect</div>
+            <p style="font-size: 11px; color: var(--text-secondary); margin: 4px 0;" id="modal-schedule-statement">—</p>
           </div>
+
+          <div class="diff-section-box">
+            <div class="diff-heading">Exact payload to be sent (hash <span id="modal-payload-hash">—</span>)</div>
+            <table class="diff-table"><tbody id="modal-payload-rows"><tr><td>—</td></tr></tbody></table>
+          </div>
+
+          <div class="diff-section-box">
+            <div class="diff-heading">Alternatives rejected and why</div>
+            <table class="diff-table"><tbody id="modal-alternatives-rows"><tr><td>—</td></tr></tbody></table>
+          </div>
+
+          <div class="diff-section-box">
+            <div class="diff-heading">Sources (verbatim quotes)</div>
+            <table class="diff-table"><tbody id="modal-sources-rows"><tr><td>—</td></tr></tbody></table>
+          </div>
+
+          <p style="font-size: 10px; color: var(--text-muted);" id="modal-meta-line">—</p>
 
           <!-- HMAC Token & Reason Area -->
           <div class="security-token-pill">
             <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect width="18" height="11" x="3" y="11" rx="2" ry="2"/><path d="M7 11V7a5 5 0 0 1 10 0v4"/></svg>
-            <span>Cryptographic Audit Token: <strong id="modal-hmac-token">AUTH-SEC-9B1F24D87E02</strong></span>
+            <span>Human approval code (only for an AI assistant you let record your decision): <strong id="modal-hmac-token">(shown once the approval is staged)</strong></span>
+          </div>
+
+          <div>
+            <label for="approval-decided-by" style="display: block; font-size: 11px; font-weight: 600; color: var(--text-secondary); margin-bottom: 4px;">Your name (logged with the decision):</label>
+            <input type="text" id="approval-decided-by" class="feedback-textarea" style="height: 34px; min-height: 34px; resize: none;" maxlength="120" autocomplete="name" placeholder="e.g. the person approving">
           </div>
 
           <div>
             <label for="approval-feedback-text" style="display: block; font-size: 11px; font-weight: 600; color: var(--text-secondary); margin-bottom: 4px;">
-              Engineer Decision Notes / Instructions (Optional):
+              Notes (optional to approve, required to reject):
             </label>
             <textarea id="approval-feedback-text" class="feedback-textarea" placeholder="Add engineering concurrence or client change-order reference before authorization..."></textarea>
           </div>
@@ -753,11 +760,23 @@
           </button>
           <button class="approve-action-btn" id="btn-modal-approve">
             <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="20 6 9 17 4 12"/></svg>
-            Approve & Dispatch (Ctrl+Enter)
+            Approve (Ctrl+Enter)
           </button>
         </div>
       </div>
     </div>
+
+    <!-- Run footer: models, tokens, latency, cost of the active job (GET /api/v1/jobs/{id}/usage) -->
+    <div id="run-footer" role="status" style="position:fixed; left:0; right:0; bottom:0; z-index:40; padding:4px 12px; font-size:11px; background:var(--bg-surface, #10151f); border-top:1px solid var(--border-color, #2a3344); color:var(--text-secondary); white-space:nowrap; overflow:hidden; text-overflow:ellipsis;">No job yet.</div>
+
+    <!-- Source panel: where a number comes from (GET /api/v1/projects/{id}/documents/{doc}?locator=) -->
+    <aside id="source-panel" aria-label="Source" style="display:none; position:fixed; top:0; right:0; bottom:0; width:min(480px, 92vw); z-index:9999; overflow:auto; padding:16px; background:var(--bg-surface, #10151f); border-left:1px solid var(--border-color, #2a3344); box-shadow:-8px 0 24px rgba(0,0,0,.4);">
+      <div style="display:flex; justify-content:space-between; align-items:center;">
+        <strong id="source-panel-title" style="font-size:13px;">Source</strong>
+        <button type="button" id="source-panel-close" class="modal-close-btn" aria-label="Close source panel">&times;</button>
+      </div>
+      <div id="source-panel-body" style="font-size:12px; margin-top:10px;"></div>
+    </aside>
 
     <!-- Toast Notification Host -->
     <div class="toast-container" id="toast-container" aria-live="polite"></div>

@@ -1,7 +1,7 @@
 """Test helper: Project Alpha facts read from the data files at test time.
 
 Tests must assert values that come from ``data/projects/project-alpha/``, never numbers copied into the test,
-so that changing the data changes both the answer and the expectation (Execution_Plan 1.1 / 1.2).
+so that changing the data changes both the answer and the expectation.
 """
 
 from __future__ import annotations

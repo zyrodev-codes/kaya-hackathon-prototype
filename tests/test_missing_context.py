@@ -1,4 +1,4 @@
-"""Execution_Plan 2.5: the agent notices what is missing and asks, instead of inventing it.
+"""The agent notices what is missing and asks, instead of inventing it.
 
 Every case runs on a COPY of Project Alpha with one fact removed, so the tests prove behaviour on data, not on a script.
 """

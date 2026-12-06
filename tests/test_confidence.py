@@ -1,4 +1,4 @@
-"""Confidence comes from measured signals, not constants (Execution_Plan 3.5). No network."""
+"""Confidence comes from measured signals, not constants. No network."""
 
 from __future__ import annotations
 

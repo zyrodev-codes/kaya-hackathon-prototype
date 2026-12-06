@@ -1,4 +1,4 @@
-"""No double actions (Execution_Plan 4.6): every Tier 3 action goes through one executor that checks a ledger key before it acts, does the
+"""No double actions: every Tier 3 action goes through one executor that checks a ledger key before it acts, does the
 side effect and the ledger update in ONE transaction, and reconciles what a crash left behind. No network."""
 
 from __future__ import annotations

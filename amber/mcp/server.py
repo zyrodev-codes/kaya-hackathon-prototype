@@ -9,21 +9,14 @@ Supports both stdio transport (CLI) and SSE transport (HTTP).
 
 from __future__ import annotations
 
-import hashlib
 import json
 import logging
 import sys
-import time
-import uuid
 from typing import Any, Dict, List, Optional
 
-try:
-    from mcp.server.fastmcp import FastMCP
-except (ImportError, ModuleNotFoundError):
-    from mcp.server.mcpserver import MCPServer as FastMCP
+from mcp.server.mcpserver import MCPServer as FastMCP   # mcp 2.x (pinned in requirements.txt); mcp 1.x called it mcp.server.fastmcp.FastMCP
 
 from amber.core.db import get_db_connection
-from amber.core.models import current_iso_time
 from amber.core.service import get_amber_service
 from amber.core.state_machine import StateMachineError
 from amber.data.project_store import ProjectContext, ProjectDataError
@@ -37,7 +30,7 @@ logger = logging.getLogger("amber.mcp.server")
 # Initialize FastMCP Server
 mcp_server = FastMCP(
     name="amber-computer-mcp",
-    instructions="Amber Computer - Construction Intelligence Workstation MCP Server (Track 01: Devin for Construction)",
+    instructions="Amber Computer - Construction Intelligence Workstation MCP Server (Track 01)",
     description="MCP Server exposing Construction Domain Tools, Dynamic Job Orchestration, and CSI Project Resources.",
     version="1.0.0",
 )
@@ -205,31 +198,69 @@ def amber_advance_simulation(
     }
 
 
-@mcp_server.tool(name="amber_approve_action", description="Submits cryptographic token to approve/reject Tier 3 gated actions")
+@mcp_server.tool(name="amber_get_approval_card", description=(
+    "Read the approval card of the Tier 3 action that is waiting for a person in one job: what will happen, to whom, the amount, the schedule effect, the sources, "
+    "the confidence, the alternatives that were rejected and the exact payload. It does NOT contain the human approval code; the person reads that in the workstation."))
+def amber_get_approval_card(job_id: str) -> Dict[str, Any]:
+    service = get_amber_service()
+    try:
+        card = service.get_pending_approval(job_id, include_code=False)
+    except StateMachineError as exc:
+        return {"success": False, "error_type": type(exc).__name__, "error": str(exc)}
+    if card is None:
+        return {"success": True, "data": None, "note": "No approval is waiting in this job."}
+    return {"success": True, "data": card,
+            "next": "Show this to the person. To record their decision call amber_approve_action with the human approval code they read in the Amber workstation."}
+
+
+@mcp_server.tool(name="amber_approve_action", description=(
+    "Record a HUMAN's decision on one Tier 3 approval (a purchase order or an e-mail that cannot be undone). You cannot decide this yourself: "
+    "the person must read the 6-character human approval code in the approval card of the Amber workstation and give it to you. "
+    "Without the right code the call is refused and logged. Give the exact job_id and approval_id, and the name of the person in decided_by."))
 def amber_approve_action(
     job_id: str,
-    approval_token: str,
-    approval_id: Optional[str] = None,
-    step_id: Optional[str] = None,
-    action: str = "APPROVE",
-    user_id: str = "pe-marcus-vance",
-    decision_reason: str = "",
+    approval_id: str,
+    decision: str,
+    human_code: str = "",
+    decided_by: str = "",
+    notes: str = "",
 ) -> Dict[str, Any]:
-    """Submits cryptographic token to approve/reject Tier 3 gated actions."""
+    """Records a person's decision. Needs the human approval code; the signing token is server-side only."""
     service = get_amber_service()
-    result = service.approve_action(
-        job_id=job_id,
-        approval_token=approval_token,
-        approval_id=approval_id,
-        step_id=step_id,
-        action=action,
-        user_id=user_id,
-        decision_reason=decision_reason,
-    )
+    try:
+        result = service.approve_action(job_id=job_id, approval_id=approval_id, action=decision, user_id=decided_by, decision_reason=notes,
+                                        human_code=human_code, require_code=True)
+    except StateMachineError as exc:
+        return {"success": False, "error_type": type(exc).__name__, "error": str(exc),
+                "hint": "Ask the person for the human approval code shown in the approval card, then call again."}
     return {
         "success": True,
         "data": result,
     }
+
+
+@mcp_server.tool(name="amber_list_escalations", description=(
+    "List the questions Amber asked a person in one job (low confidence, a disagreement between two readings, missing documents, a failing tool...). "
+    "Each has the blocker, the evidence with citations, the confidence breakdown and the options; every option says what will happen and one is recommended."))
+def amber_list_escalations(job_id: str, status: str = "OPEN") -> Dict[str, Any]:
+    service = get_amber_service()
+    try:
+        return {"success": True, "data": service.get_escalations(job_id, status or None)}
+    except StateMachineError as exc:
+        return {"success": False, "error_type": type(exc).__name__, "error": str(exc)}
+
+
+@mcp_server.tool(name="amber_answer_escalation", description=(
+    "Answer one escalation of one job with an option_id from amber_list_escalations (or a decision it offers), and optionally a value (the reply, or the text that "
+    "completes a request that could not be planned). This is NOT an approval of a purchase or an e-mail, so you may do it when the person told you what to answer; "
+    "say who in answered_by. Your call is logged as made through MCP."))
+def amber_answer_escalation(job_id: str, escalation_id: str, answered_by: str, option_id: str = "", decision: str = "", value: str = "") -> Dict[str, Any]:
+    service = get_amber_service()
+    try:
+        return {"success": True, "data": service.answer_escalation(job_id, escalation_id, answered_by, option_id=option_id or None, decision=decision or None,
+                                                                   value=value or None, via="MCP")}
+    except StateMachineError as exc:
+        return {"success": False, "error_type": type(exc).__name__, "error": str(exc)}
 
 
 @mcp_server.tool(name="amber_get_job_status", description="Returns current DAG, step states, artifacts, and thought traces")
@@ -299,295 +330,6 @@ def calculate_schedule_slack(
         planned_order_date=target_order_date,
         required_on_site_date=required_on_site_date,
     )
-
-
-def _resolve_approval(
-    service: Any,
-    entity_id: str,
-    approval_token: str,
-    action_type_hint: str = "PURCHASE_ORDER",
-) -> Optional[Dict[str, Any]]:
-    """Resolve approval record from SQLite WAL or active conductors."""
-    clean_token = approval_token.strip() if approval_token else ""
-    conn = get_db_connection(service.db_path)
-    try:
-        cursor = conn.cursor()
-        # 1. Search by exact approval token
-        if clean_token:
-            cursor.execute("SELECT * FROM human_approvals WHERE approval_token = ?", (clean_token,))
-            row = cursor.fetchone()
-            if row:
-                return dict(row)
-
-        # 2. Search by approval_id
-        if entity_id:
-            cursor.execute("SELECT * FROM human_approvals WHERE approval_id = ?", (entity_id.strip(),))
-            row = cursor.fetchone()
-            if row:
-                return dict(row)
-
-            # 3. Search by step_id
-            cursor.execute("SELECT * FROM human_approvals WHERE step_id = ?", (entity_id.strip(),))
-            row = cursor.fetchone()
-            if row:
-                return dict(row)
-
-            # 4. Search by proposed_payload_json containing entity_id
-            cursor.execute(
-                "SELECT * FROM human_approvals WHERE proposed_payload_json LIKE ?",
-                (f"%{entity_id.strip()}%",),
-            )
-            row = cursor.fetchone()
-            if row:
-                return dict(row)
-
-        # 5. Search for any PENDING approval matching action_type_hint
-        cursor.execute(
-            "SELECT * FROM human_approvals WHERE status = 'PENDING' AND (action_type LIKE ? OR action_type LIKE ?) ORDER BY created_at DESC LIMIT 1",
-            (f"%{action_type_hint}%", "%GATE%"),
-        )
-        row = cursor.fetchone()
-        if row:
-            return dict(row)
-    finally:
-        conn.close()
-
-    return None
-
-
-@mcp_server.tool(name="draft_vendor_transmittal", description="Generates internal draft transmittal email to chase overdue vendor submittals")
-def draft_vendor_transmittal(
-    vendor_id: str,
-    submittal_id: str,
-    subject: str,
-    body_text: str,
-    urgency: Optional[str] = "Normal",
-) -> Dict[str, Any]:
-    service = get_amber_service()
-    transmittal_id = f"TRM-{submittal_id}"
-    approval_id = f"APPR-TRM-{uuid.uuid4().hex[:6].upper()}"
-    token_seed = f"TRM:{vendor_id}:{submittal_id}:{urgency}:{time.time()}"
-    approval_token = hashlib.sha256(token_seed.encode("utf-8")).hexdigest()[:24]
-
-    conn = get_db_connection(service.db_path)
-    try:
-        with conn:
-            cursor = conn.cursor()
-            cursor.execute("SELECT job_id FROM jobs ORDER BY created_at DESC LIMIT 1")
-            jrow = cursor.fetchone()
-            now_str = current_iso_time()
-            if not jrow:
-                job_id = f"job-mcp-{uuid.uuid4().hex[:6]}"
-                conn.execute(
-                    "INSERT INTO jobs (job_id, project_id, job_prompt, current_phase, status, created_at, updated_at) VALUES (?, 'project-alpha', 'MCP Vendor Transmittal Staging', 'EXECUTION', 'EXECUTING', ?, ?)",
-                    (job_id, now_str, now_str),
-                )
-            else:
-                job_id = jrow["job_id"]
-
-            # Ensure step exists in plan_steps to satisfy foreign key constraint
-            cursor.execute("SELECT step_id FROM plan_steps WHERE job_id = ? AND step_id = ?", (job_id, transmittal_id))
-            if not cursor.fetchone():
-                conn.execute(
-                    """
-                    INSERT INTO plan_steps (
-                        step_id, job_id, step_index, title, description, assigned_specialist, status, created_at
-                    ) VALUES (?, ?, 5, ?, ?, 'CONDUCTOR', 'PENDING', ?)
-                    """,
-                    (transmittal_id, job_id, f"Vendor Transmittal Gate {transmittal_id}", f"Transmittal gate for {vendor_id}", now_str),
-                )
-
-            conn.execute(
-                """
-                INSERT OR REPLACE INTO human_approvals (
-                    approval_id, job_id, step_id, action_type, action_tier,
-                    proposed_payload_json, risk_level, status, approval_token, created_at
-                ) VALUES (?, ?, ?, 'SEND_VENDOR_TRANSMITTAL', 3, ?, 'HIGH', 'PENDING', ?, ?)
-                """,
-                (
-                    approval_id,
-                    job_id,
-                    transmittal_id,
-                    json.dumps({
-                        "transmittal_id": transmittal_id,
-                        "vendor_id": vendor_id,
-                        "submittal_id": submittal_id,
-                        "subject": subject,
-                        "body_text": body_text,
-                        "urgency": urgency,
-                    }),
-                    approval_token,
-                    now_str,
-                ),
-            )
-    finally:
-        conn.close()
-
-    return {
-        "status": "DRAFTED",
-        "transmittal_id": transmittal_id,
-        "approval_id": approval_id,
-        "approval_token": approval_token,
-        "vendor_id": vendor_id,
-        "subject": subject,
-        "body": body_text,
-        "urgency": urgency,
-    }
-
-
-@mcp_server.tool(name="send_vendor_transmittal", description="Transmits formal vendor correspondence (Tier 3 Gate)")
-def send_vendor_transmittal(draft_id: str, approval_token: str) -> Dict[str, Any]:
-    service = get_amber_service()
-    appr_info = _resolve_approval(service, entity_id=draft_id, approval_token=approval_token, action_type_hint="TRANSMITTAL")
-
-    if not appr_info:
-        raise StateMachineError(
-            f"No pending approval gate found for transmittal draft '{draft_id}'. Ensure a Tier 3 approval packet is staged."
-        )
-
-    approval_id = appr_info["approval_id"]
-    job_id = appr_info.get("job_id", "project-alpha")
-    step_id = appr_info.get("step_id")
-
-    res = service.approve_action(
-        job_id=job_id,
-        approval_id=approval_id,
-        approval_token=approval_token,
-        step_id=step_id,
-        approved=True,
-        decision_reason=f"Approved and dispatched vendor transmittal {draft_id}.",
-    )
-
-    return {
-        "success": True,
-        "status": "TRANSMITTED",
-        "draft_id": draft_id,
-        "approval_id": res.get("approval_id", approval_id),
-        "approval_token": approval_token,
-        "idempotency_key": res.get("idempotency_key"),
-        "dispatched_at": res.get("committed_at", current_iso_time()),
-        "audit_log_id": res.get("audit_log_id"),
-        "data": res,
-    }
-
-
-@mcp_server.tool(name="draft_purchase_order", description="Compiles formal purchase order packet for equipment buyout")
-def draft_purchase_order(
-    vendor_id: str,
-    bid_id: str,
-    total_amount_usd: float,
-    line_items: List[Dict[str, Any]],
-) -> Dict[str, Any]:
-    service = get_amber_service()
-    po_draft_id = f"PO-DRAFT-{vendor_id}"
-    approval_id = f"APPR-PO-{uuid.uuid4().hex[:6].upper()}"
-    token_seed = f"PO:{vendor_id}:{bid_id}:{total_amount_usd}:{time.time()}"
-    approval_token = hashlib.sha256(token_seed.encode("utf-8")).hexdigest()[:24]
-
-    conn = get_db_connection(service.db_path)
-    try:
-        with conn:
-            cursor = conn.cursor()
-            cursor.execute("SELECT job_id FROM jobs ORDER BY created_at DESC LIMIT 1")
-            jrow = cursor.fetchone()
-            now_str = current_iso_time()
-            if not jrow:
-                job_id = f"job-mcp-{uuid.uuid4().hex[:6]}"
-                conn.execute(
-                    "INSERT INTO jobs (job_id, project_id, job_prompt, current_phase, status, created_at, updated_at) VALUES (?, 'project-alpha', 'MCP Purchase Order Staging', 'EXECUTION', 'EXECUTING', ?, ?)",
-                    (job_id, now_str, now_str),
-                )
-            else:
-                job_id = jrow["job_id"]
-
-            # Ensure step exists in plan_steps to satisfy foreign key constraint
-            cursor.execute("SELECT step_id FROM plan_steps WHERE job_id = ? AND step_id = ?", (job_id, po_draft_id))
-            if not cursor.fetchone():
-                conn.execute(
-                    """
-                    INSERT INTO plan_steps (
-                        step_id, job_id, step_index, title, description, assigned_specialist, status, created_at
-                    ) VALUES (?, ?, 5, ?, ?, 'CONDUCTOR', 'PENDING', ?)
-                    """,
-                    (po_draft_id, job_id, f"Purchase Order Gate {po_draft_id}", f"PO commitment gate for {vendor_id}", now_str),
-                )
-
-            conn.execute(
-                """
-                INSERT OR REPLACE INTO human_approvals (
-                    approval_id, job_id, step_id, action_type, action_tier,
-                    proposed_payload_json, risk_level, status, approval_token, created_at
-                ) VALUES (?, ?, ?, 'EXECUTE_PURCHASE_ORDER', 3, ?, 'CRITICAL', 'PENDING', ?, ?)
-                """,
-                (
-                    approval_id,
-                    job_id,
-                    po_draft_id,
-                    json.dumps({
-                        "po_draft_id": po_draft_id,
-                        "vendor_id": vendor_id,
-                        "bid_id": bid_id,
-                        "total_amount_usd": total_amount_usd,
-                        "line_items": line_items,
-                    }),
-                    approval_token,
-                    now_str,
-                ),
-            )
-    finally:
-        conn.close()
-
-    return {
-        "status": "DRAFTED",
-        "po_draft_id": po_draft_id,
-        "approval_id": approval_id,
-        "approval_token": approval_token,
-        "vendor_id": vendor_id,
-        "total_amount_usd": total_amount_usd,
-        "line_items": line_items,
-    }
-
-
-@mcp_server.tool(name="execute_purchase_order", description="Formally commits legal and financial purchase order (Tier 3 Gate)")
-def execute_purchase_order(po_draft_id: str, approval_token: str) -> Dict[str, Any]:
-    service = get_amber_service()
-    appr_info = _resolve_approval(service, entity_id=po_draft_id, approval_token=approval_token, action_type_hint="PURCHASE")
-
-    if not appr_info:
-        raise StateMachineError(
-            f"No pending approval gate found for PO '{po_draft_id}'. Ensure a Tier 3 approval packet is staged."
-        )
-
-    approval_id = appr_info["approval_id"]
-    job_id = appr_info.get("job_id", "project-alpha")
-    step_id = appr_info.get("step_id")
-
-    try:
-        committed_amount = json.loads(appr_info.get("proposed_payload_json") or "{}").get("total_amount_usd")
-    except (TypeError, ValueError):
-        committed_amount = None
-
-    res = service.approve_action(
-        job_id=job_id,
-        approval_id=approval_id,
-        approval_token=approval_token,
-        step_id=step_id,
-        approved=True,
-        decision_reason=f"Approved purchase order {po_draft_id} via MCP execution tool.",
-    )
-
-    return {
-        "success": True,
-        "status": "COMMITTED",
-        "po_draft_id": po_draft_id,
-        "approval_id": res.get("approval_id", approval_id),
-        "approval_token": approval_token,
-        "idempotency_key": res.get("idempotency_key"),
-        "financial_commitment_usd": committed_amount,
-        "committed_at": res.get("committed_at", current_iso_time()),
-        "audit_log_id": res.get("audit_log_id"),
-        "data": res,
-    }
 
 
 @mcp_server.tool(name="advance_simulation_clock", description="Advances virtual calendar date by N days and triggers event queue polling")

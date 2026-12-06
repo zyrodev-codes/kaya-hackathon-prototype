@@ -1,4 +1,4 @@
-"""Telemetry must be measured or absent, never invented (Execution_Plan 1.3)."""
+"""Telemetry must be measured or absent, never invented."""
 
 from __future__ import annotations
 

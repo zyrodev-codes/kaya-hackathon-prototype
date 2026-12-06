@@ -1,4 +1,4 @@
-"""Post-step checks (Execution_Plan section 5.6): what the conductor verifies after every tool call.
+"""Post-step checks: what the conductor verifies after every tool call.
 
 Order: (1) output schema (done by the registry), (2) citations verified, (3) confidence above the threshold,
 (4) specialist disagreement. A check returns an `EscalationRequest` when a human must look, or ``None``.

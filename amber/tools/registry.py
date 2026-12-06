@@ -1,4 +1,4 @@
-"""Tool registry: the catalogue of everything the agent can do (Execution_Plan 2.2, section 5.4).
+"""Tool registry: the catalogue of everything the agent can do.
 
 The planner chooses tools from this catalogue; the conductor loop runs them and enforces the rules written here:
 

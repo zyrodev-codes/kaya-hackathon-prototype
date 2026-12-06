@@ -60,8 +60,8 @@ class SourceAttributionEngine:
         with open(p, "r", encoding="utf-8") as f:
             data = json.load(f)
 
-        doc_id = data.get("document_id", "DOC-CSI-262419-REV2")
-        doc_title = data.get("document_title", "Section 26 24 19 Low-Voltage Switchgear.pdf")
+        doc_id = data.get("document_id", p.stem)
+        doc_title = data.get("document_title", p.name)
 
         page_texts: Dict[int, str] = {}
         for section in data.get("sections", []):

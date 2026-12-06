@@ -1,4 +1,4 @@
-"""The schedule forecaster solves the project's CPM network (Execution_Plan 3.4). No network.
+"""The schedule forecaster solves the project's CPM network. No network.
 
 Hand calculation for Project Alpha (all from data/projects/project-alpha/schedule/master_cpm_schedule.json):
 

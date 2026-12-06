@@ -1,4 +1,4 @@
-"""Crash injection for the restart test (Execution_Plan 4.5). Development only.
+"""Crash injection for the restart test. Development only.
 
 A real crash is the process dying with no chance to clean up: `os._exit`. Two ways to ask for one, both refused unless
 `AMBER_ENABLE_CRASH_ENDPOINT=1` is set in the environment of the process:
@@ -52,6 +52,17 @@ def arm(job_id: str, phase: str = "after") -> None:
 
 
 # ------------------------------------------------------------------------------------------------ tool failures (4.3)
+def _audit_data(conn: sqlite3.Connection, job_id: str, event_type: str) -> list:
+    """The `event_data` of every audit row of this type for this job, as dicts (matched in Python, never with text search)."""
+    out = []
+    for r in conn.execute("SELECT event_data FROM action_audit_log WHERE job_id = ? AND event_type = ?", (job_id, event_type)):
+        try:
+            out.append(json.loads(r[0]))
+        except (TypeError, ValueError):
+            continue
+    return out
+
+
 def env_faults() -> Dict[str, int]:
     """`AMBER_FAULTS="read_bids:2,level_bids:1"`: every job's first N calls of that tool fail (transient). Bad entries raise ValueError."""
     out: Dict[str, int] = {}
@@ -88,10 +99,8 @@ def take_tool_failure(db_path: Optional[str], job_id: str, tool: str, step_id: s
     env_n = env_faults().get(tool, 0)
     conn = get_db_connection(db_path)
     try:
-        armed = sum(int(json.loads(r[0]).get("times", 0)) for r in conn.execute(
-            "SELECT event_data FROM action_audit_log WHERE job_id = ? AND event_type = 'FAULT_ARMED' AND event_data LIKE ?", (job_id, f'%"tool": "{tool}"%')))
-        used = conn.execute("SELECT COUNT(*) FROM action_audit_log WHERE job_id = ? AND event_type = 'FAULT_INJECTED' AND event_data LIKE ?",
-                            (job_id, f'%"tool": "{tool}"%')).fetchone()[0]
+        armed = sum(int(d.get("times", 0)) for d in _audit_data(conn, job_id, "FAULT_ARMED") if d.get("tool") == tool)
+        used = sum(1 for d in _audit_data(conn, job_id, "FAULT_INJECTED") if d.get("tool") == tool)
         owed = env_n + armed - used
         if owed <= 0:
             return None
@@ -123,8 +132,7 @@ def maybe_crash(db_path: Optional[str], job_id: str, step_id: str, phase: str) -
     conn: Optional[sqlite3.Connection] = None
     try:
         conn = get_db_connection(db_path)
-        done = conn.execute("SELECT 1 FROM action_audit_log WHERE job_id = ? AND event_type = 'CRASH_INJECTED' AND event_data LIKE ? LIMIT 1",
-                            (job_id, f'%"step_id": "{step_id}"%')).fetchone()
+        done = any(d.get("step_id") == step_id for d in _audit_data(conn, job_id, "CRASH_INJECTED"))
         if done:
             return                       # this step was already crashed once; the restarted process carries on
         _armed.pop(job_id, None)

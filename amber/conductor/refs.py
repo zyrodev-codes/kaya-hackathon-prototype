@@ -1,4 +1,4 @@
-"""`$from` references between plan steps (Execution_Plan 2.3 / 2.4, section 5.5).
+"""`$from` references between plan steps.
 
 A step input may be a literal, or ``{"$from": "S1", "path": "package_id"}`` meaning "take this value from the stored
 output of step S1". The path is a small JSON path: ``a.b[0].c``, and ``[*]`` maps over a list

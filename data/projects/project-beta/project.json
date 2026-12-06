@@ -1,0 +1,104 @@
+{
+  "project_id": "project-beta",
+  "project_name": "Project Beta Data Hall Cooling Plant",
+  "notice": "SYNTHETIC SAMPLE DATA written for the Kaya hackathon. See DATA_SOURCES.md.",
+  "baseline_virtual_date": "2027-04-01T08:00:00Z",
+  "documents": [
+    {
+      "doc_id": "DOC-CSI-236426-REV1",
+      "type": "spec",
+      "title": "Section 23 64 26 Rotary-Screw Water Chillers.pdf",
+      "path": "specs/spec_23_64_26_chillers.json"
+    },
+    {
+      "doc_id": "DOC-BIDS-23-64-26",
+      "type": "bid_set",
+      "title": "Bid Set: Rotary-Screw Water Chiller Package (23 64 26)",
+      "path": "bids/bids_23_64_26_chillers.json"
+    },
+    {
+      "doc_id": "DOC-SUBM-LOG-BETA",
+      "type": "submittal_log",
+      "title": "Project Beta Mechanical Submittal Log",
+      "path": "submittals/submittal_log.json"
+    },
+    {
+      "doc_id": "DOC-CPM-BETA-R2",
+      "type": "schedule",
+      "title": "Project Beta Central Cooling Plant CPM Schedule - Rev 2",
+      "path": "schedule/master_cpm_schedule.json"
+    },
+    {
+      "doc_id": "DOC-MAILBOX-BETA",
+      "type": "mailbox",
+      "title": "Project Beta Mailbox",
+      "path": "mailbox/mailbox.json"
+    }
+  ],
+  "packages": [
+    {
+      "package_id": "PKG-23-64-26",
+      "name": "Rotary-Screw Water Chiller Package",
+      "aliases": [
+        "chiller",
+        "chillers",
+        "water chiller",
+        "water chillers",
+        "chiller package",
+        "water chiller package",
+        "rotary-screw chiller",
+        "rotary screw chiller",
+        "rotary-screw water chillers",
+        "hvac chiller",
+        "hvac chillers"
+      ],
+      "csi_code": "23 64 26",
+      "spec_doc_id": "DOC-CSI-236426-REV1",
+      "bid_doc_id": "DOC-BIDS-23-64-26",
+      "budget_usd": 1200000.0,
+      "required_on_site_date": "2028-02-04",
+      "target_order_date": "2027-04-15",
+      "cpm_order_activity_id": "ACT-120",
+      "cpm_fabrication_activity_id": "ACT-200",
+      "cpm_delivery_activity_id": "ACT-210"
+    }
+  ],
+  "people": [
+    {
+      "person_id": "pe-b01",
+      "role": "Project Engineer",
+      "name": "Nadia Kowalski",
+      "email": "pe-nadia-kowalski@projectbeta.example.com",
+      "approval_limit_usd": 150000,
+      "out_of_office": []
+    },
+    {
+      "person_id": "pm-b01",
+      "role": "Project Manager",
+      "name": "Tariq Al-Mansoor",
+      "email": "pm-tariq-almansoor@projectbeta.example.com",
+      "approval_limit_usd": 1500000,
+      "out_of_office": []
+    },
+    {
+      "person_id": "dir-b01",
+      "role": "Director of Construction",
+      "name": "Hannah Lindholm",
+      "email": "dir-hannah-lindholm@projectbeta.example.com",
+      "approval_limit_usd": 5000000,
+      "out_of_office": []
+    },
+    {
+      "person_id": "eor-b01",
+      "role": "Engineer of Record",
+      "name": "David Park",
+      "email": "eor-david-park@park-mep.example.com",
+      "approval_limit_usd": 0,
+      "out_of_office": []
+    }
+  ],
+  "policies": {
+    "submittal_overdue_threshold_days": 7,
+    "note": "Used only when a job does not state its own threshold. 'More than a week late' means strictly greater than 7 days."
+  }
+}

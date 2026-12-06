@@ -1,6 +1,6 @@
-"""Deterministic plan templates used when no LLM is available (Execution_Plan 2.3 step 3).
+"""Deterministic plan templates used when no LLM is available.
 
-Two job types are known: a procurement buyout and a submittal chase. A template is used only when
+Three job types are known: a procurement buyout, a submittal chase and a question about the project's documents. A template is used only when
 1. the request clearly belongs to exactly one of them, and
 2. the project data the template needs exists (the package must be found, not assumed).
 Every value in the plan (package, budget, dates, threshold) comes from the request or the project data. When the
@@ -19,6 +19,7 @@ from amber.data.project_store import ProjectContext
 
 _ORDER = re.compile(r"\b(order(?:ed|ing)?|buy(?:out)?|purchase|procure(?:ment)?|award|level(?:ing)?\s+(?:the\s+)?bids?)\b", re.I)
 _SUBMITTAL = re.compile(r"\b(submittals?|chase|chasing|overdue|delinquent|late)\b", re.I)
+_LOOKUP = re.compile(r"^\s*(?:please\s+|can\s+you\s+|could\s+you\s+)?(?:what|which|where|who|when|how\s+(?:many|much|long|often)|does|do|is|are|find|search|look\s+up|show|list|tell\s+me|explain|summari[sz]e)\b", re.I)
 _RFI = re.compile(r"\b(rfis?|request for information)\b", re.I)
 _PACKAGE_PHRASE = re.compile(r"\b(?:order|buy|purchase|procure|award|get)\s+(?:the\s+|a\s+|an\s+)?(?P<what>[A-Za-z0-9][A-Za-z0-9 \-/]{1,40}?)\s+(?:package|equipment|bids?)\b", re.I)
 
@@ -34,7 +35,11 @@ def classify(prompt: str) -> Tuple[Optional[str], str]:
         return "submittal_chase", "the request is about late submittals"
     if order and submittal:
         return None, "the request mixes procurement and submittal work, so the intent is ambiguous"
-    return None, "the request does not match a procurement buyout or a submittal chase"
+    from amber.conductor.outcome_check import requested_actions
+
+    if _LOOKUP.search(prompt) and not requested_actions(prompt):
+        return "lookup", "the request is a question about the project's documents"
+    return None, "the request does not match a procurement buyout, a submittal chase or a question about the documents"
 
 
 def _package_phrase(prompt: str) -> Optional[str]:
@@ -76,12 +81,37 @@ def build_template_plan(prompt: str, project: ProjectContext) -> Tuple[Optional[
     kind, why = classify(prompt)
     if kind is None:
         return None, None, [no_template_item(why)], why
+    from amber.conductor.outcome_check import wants_chase, wants_purchase
+
+    # a question or a "compare the bids" request must not end in an order or in e-mails; everything else keeps the full plan
     if kind == "buyout":
-        return _buyout(prompt, project)
-    return _submittal_chase(prompt, project)
+        return _buyout(prompt, project, act=wants_purchase(prompt))
+    if kind == "lookup":
+        return _lookup(prompt, project)
+    return _submittal_chase(prompt, project, act=wants_chase(prompt))
 
 
-def _buyout(prompt: str, project: ProjectContext):
+def _lookup(prompt: str, project: ProjectContext):
+    """A question about the documents: search them all, quote what was found, say what was not."""
+    from amber.data.search import search
+
+    found = search(project, prompt, "9999-12-31T00:00:00Z", limit=1)        # any e-mail that will ever arrive counts; this only asks "is it about this project at all?"
+    if not found.hits:
+        what = ", ".join(found.unmatched or found.terms) or prompt.strip()[:80]
+        item = MissingContextItem(
+            key="documents", what=f"No project document mentions '{what}'",
+            why="Searched the specification, bids, submittal log, schedule and mailbox of " + project.project_id + ".",
+            question=f"None of the project's documents mentions '{what}'. How should I proceed?",
+            suggested_actions=["Upload the document that covers it", "Rephrase the question with words the documents use", "Draft an RFI asking for it"])
+        return None, "lookup", [item], f"the project documents say nothing about '{what}'"
+    steps = [LLMPlanStep(step_id="S1", title="Search every project document", tool="search_documents", inputs={"query": prompt.strip()[:300]}, depends_on=[],
+                         why="Find the passages that answer the question, with the exact words and where they are.")]
+    resp = PlannerResponse(goal_summary=f"Answer from the project documents: {prompt.strip()[:200]}", parsed_constraints={},
+                           assumptions=["Only the project's own documents are used; words that appear in none of them are listed as unmatched."], steps=steps)
+    return resp, "lookup", [], "matched the document question template"
+
+
+def _buyout(prompt: str, project: ProjectContext, act: bool = True):
     package = project.find_package_in_text(prompt)
     if package is None:
         phrase = _package_phrase(prompt)
@@ -140,11 +170,15 @@ def _buyout(prompt: str, project: ProjectContext):
         LLMPlanStep(step_id="S7", title="Issue the purchase order", tool="create_po", inputs={"po": {"$from": "S6"}}, depends_on=["S6"],
                     why="Irreversible commitment: runs only after a named human approves the card."),
     ]
+    if not act:         # "compare the bids", "when should we order": the analysis, up to the recommended vendor, and no purchase
+        steps = steps[:5]
+        goal = goal.replace("Buy out", "Compare the bids for", 1) + " (analysis only, no purchase order)"
+        assumptions.append("The request does not ask for an order, so the plan stops at the recommendation.")
     resp = PlannerResponse(goal_summary=goal, parsed_constraints=constraints, assumptions=assumptions, steps=steps)
-    return resp, "buyout", [], "matched the procurement buyout template"
+    return resp, "buyout" if act else "bid_comparison", [], "matched the procurement buyout template" if act else "matched the bid comparison template"
 
 
-def _submittal_chase(prompt: str, project: ProjectContext):
+def _submittal_chase(prompt: str, project: ProjectContext, act: bool = True):
     threshold = parse_late_threshold_days(prompt)
     assumptions: List[str] = []
     constraints: Dict[str, Any] = {}
@@ -178,5 +212,9 @@ def _submittal_chase(prompt: str, project: ProjectContext):
                     why="External communication is irreversible: runs only after a named human approves the drafts."),
     ]
     goal = f"Chase submittals more than {constraints['threshold_days']} days late and report schedule risk"
+    if not act:         # "which submittals are late?": find them and the schedule risk; nobody is e-mailed
+        steps = [s for s in steps if s.step_id in ("S1", "S2", "S3")]
+        goal = f"Report submittals more than {constraints['threshold_days']} days late and the schedule risk (no e-mails)"
+        assumptions.append("The request does not ask to chase anyone, so nothing is drafted or sent.")
     resp = PlannerResponse(goal_summary=goal, parsed_constraints=constraints, assumptions=assumptions, steps=steps)
-    return resp, "submittal_chase", [], "matched the submittal chase template"
+    return resp, "submittal_chase" if act else "submittal_status", [], "matched the submittal chase template" if act else "matched the submittal status template"

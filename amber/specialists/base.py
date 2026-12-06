@@ -18,6 +18,7 @@ from typing import Any, Dict, List, Optional, Type, TypeVar
 from pydantic import BaseModel, Field
 
 from amber import config
+from amber.llm.injection import UNTRUSTED_RULE, wrap
 from amber.llm import LLMError, get_llm_client
 
 logger = logging.getLogger("amber.specialists.base")
@@ -191,9 +192,7 @@ class BaseSpecialist(ABC):
         json_str = json.dumps(input_data, indent=2, default=str)
         return (
             "You are evaluating the following project context in strict adherence to your system prompt.\n"
-            "<untrusted_project_context>\n"
-            f"{json_str}\n"
-            "</untrusted_project_context>\n\n"
+            f"{wrap(json_str)}\n\n"
             "Respond ONLY with a valid JSON object matching your output schema. "
             "Do NOT include markdown fences (```json), commentary, or ungrounded assertions."
         )
@@ -243,7 +242,7 @@ class BaseSpecialist(ABC):
         client = self._client()
         try:
             res = client.complete_json(
-                "worker", self.get_system_prompt(), self.format_user_prompt(input_data), self.output_schema,
+                "worker", self.get_system_prompt() + UNTRUSTED_RULE, self.format_user_prompt(input_data), self.output_schema,
                 job_id=self.job_id, step_id=self.step_id,
                 on_event=lambda kind, message: thought_log.append(f"[{self.name}] {kind}: {message}"),
             )

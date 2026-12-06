@@ -1,4 +1,4 @@
-"""Tool registry and built-in tools (Execution_Plan 2.2)."""
+"""Tool registry and built-in tools."""
 
 from amber.tools.registry import (
     ApprovalGrant,

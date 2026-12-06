@@ -1,4 +1,4 @@
-"""LLM client: real usage recorded, retries, cache, fallback, key hygiene (Execution_Plan 2.7). No network."""
+"""LLM client: real usage recorded, retries, cache, fallback, key hygiene. No network."""
 
 from __future__ import annotations
 

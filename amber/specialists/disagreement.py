@@ -1,4 +1,4 @@
-"""Disagreements between two ways of reading the same bid (Execution_Plan 3.6).
+"""Disagreements between two ways of reading the same bid.
 
 When the model is on, the specialists read each proposal with the LLM (A) and the project's structured data also holds the values (B). The two
 are compared on every key value. A difference beyond the tolerance is a `Disagreement` that shows BOTH sides with their quotes and verified
@@ -106,7 +106,7 @@ def compare_bid(project: ProjectContext, structured: Dict[str, Any], view: Dict[
         key = req["parameter_key"]
         if key == "warranty_months":
             continue   # compared once, below, with the other commercial values
-        kind = {"min_number": "number"}.get(req["comparator"], "text")
+        kind = {"min_number": "number", "max_number": "number"}.get(req["comparator"], "text")
         add(_compare(project, structured, key, req["label"], kind, req.get("unit"), (structured.get("parameters") or {}).get(key),
                      (view.get("parameters") or {}).get(key), model))
     add(_compare(project, structured, "base_equipment_price_usd", "Base equipment price", "money", "USD", structured.get("base_equipment_price_usd"),

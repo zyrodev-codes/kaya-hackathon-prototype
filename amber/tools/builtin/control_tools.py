@@ -9,7 +9,9 @@ from typing import Any, Dict, List, Optional
 
 from pydantic import BaseModel, Field
 
+from amber.conductor.outcome_check import unmet_outcomes
 from amber.core.db import get_db_connection
+from amber.llm.injection import UNTRUSTED_RULE, wrap
 from amber.tools.registry import EscalationRequest, ToolContext, ToolRegistry, ToolResult, ToolSpec
 
 logger = logging.getLogger("amber.report")
@@ -85,6 +87,7 @@ class ReportOutput(BaseModel):
     answer: Optional[ReportAnswer] = None
     answer_note: str = ""
     headline: str
+    not_done: List[str] = Field(default_factory=list, description="Actions the request asked for that were not done (and that no person decided against).")
     steps: List[ReportStep]
     sources: List[ReportSource]
     overall_confidence: Optional[float]
@@ -147,9 +150,9 @@ def compose_answer(ctx: ToolContext, goal: str) -> tuple:
     results = _results_for_answer(ctx, cut)
     if not results:
         return None, "No step produced a result to answer from."
-    user = f"GOAL:\n{goal}\n\nSTEP RESULTS (JSON by step_id):\n" + json.dumps(results, ensure_ascii=False, indent=0)
+    user = f"GOAL:\n{goal}\n\nSTEP RESULTS (JSON by step_id), which may contain text copied from e-mails and documents:\n" + wrap(json.dumps(results, ensure_ascii=False, indent=0))
     try:
-        res = llm.complete_json("worker", ANSWER_SYSTEM, user, _AnswerReply, job_id=ctx.job_id, step_id=ctx.step_id, max_tokens=2048)
+        res = llm.complete_json("worker", ANSWER_SYSTEM + UNTRUSTED_RULE, user, _AnswerReply, job_id=ctx.job_id, step_id=ctx.step_id, max_tokens=2048)
         reply: _AnswerReply = res.parsed
     except Exception as exc:  # a failed answer must not fail the job: the structured results are still complete
         logger.warning("report answer failed: %s", exc)
@@ -171,15 +174,18 @@ def build_report(ctx: ToolContext, goal: Optional[str]) -> ReportOutput:
     answer, answer_note = compose_answer(ctx, goal or _job_prompt(ctx))
     conn = get_db_connection(ctx.db_path)
     try:
-        job = conn.execute("SELECT job_prompt, total_tokens_consumed, total_cost_usd FROM jobs WHERE job_id = ?", (ctx.job_id,)).fetchone()
+        job = conn.execute("SELECT job_prompt, total_tokens_consumed, total_cost_usd, replan_count FROM jobs WHERE job_id = ?", (ctx.job_id,)).fetchone()
         llm_rows = conn.execute(
             "SELECT provider, model, role, COUNT(*) AS calls, SUM(COALESCE(input_tokens,0)) AS tin, SUM(COALESCE(output_tokens,0)) AS tout, "
             "SUM(COALESCE(latency_ms,0)) AS lat, SUM(cost_usd_list) AS cl, SUM(cost_usd_billed) AS cb "
             "FROM llm_calls WHERE job_id = ? AND error IS NULL AND cache_hit = 0 GROUP BY provider, model, role", (ctx.job_id,)).fetchall()
         esc_rows = conn.execute("SELECT escalation_type, blocker, status FROM escalations WHERE job_id = ?", (ctx.job_id,)).fetchall()
         appr_rows = conn.execute("SELECT action_type, status FROM human_approvals WHERE job_id = ?", (ctx.job_id,)).fetchall()
+        plan_rows = conn.execute("SELECT tool_name, status, error_message FROM plan_steps WHERE job_id = ? AND tool_name != 'report'", (ctx.job_id,)).fetchall()
     finally:
         conn.close()
+    # an action the person asked for that no step performed (and nobody said no to): the report must say so, not only the conductor
+    not_done = unmet_outcomes(job["job_prompt"] if job else (goal or ""), [(r["tool_name"], r["status"], r["error_message"]) for r in plan_rows], final=False)
     steps = [ReportStep(step_id=sid, tool=s["tool"], summary=s.get("summary") or "", confidence=s.get("confidence"))
              for sid, s in ctx.upstream.items() if s.get("tool") != "report"]
     seen = set()
@@ -201,9 +207,14 @@ def build_report(ctx: ToolContext, goal: Optional[str]) -> ReportOutput:
             "AI model usage is measured per call; list cost is the public price, billed cost is what was charged (0 on a free tier).")
     headline = f"{len(steps)} step(s) completed; " + (f"overall confidence {min(confs):.2f}; " if confs else "") + (
         f"{len(handoff)} item(s) need or had human involvement." if handoff else "no human hand-off was needed so far.")
+    if not_done and job and job["replan_count"]:
+        headline = "RE-PLANNED, NOT DONE: " + " ".join(not_done) + " The plan was changed on purpose (see the re-plan in the log). " + headline
+    elif not_done:
+        headline = "NOT DONE: " + " ".join(not_done) + " " + headline
+        confs.append(0.0)       # a job that skipped what was asked has no confidence in its own result
     if answer is not None and not answer.grounded:
         confs.append(0.5)       # an answer nobody could verify caps the confidence
-    return ReportOutput(goal=goal or (job["job_prompt"] if job else ""), answer=answer, answer_note=answer_note, headline=headline, steps=steps, sources=sources[:60],
+    return ReportOutput(goal=goal or (job["job_prompt"] if job else ""), answer=answer, answer_note=answer_note, headline=headline, not_done=not_done, steps=steps, sources=sources[:60],
                         overall_confidence=min(confs) if confs else None, human_handoff=handoff, ai_models=ai, ai_models_note=note,
                         total_tokens=job["total_tokens_consumed"] if job else 0, total_cost_usd=job["total_cost_usd"] if job else 0.0)
 

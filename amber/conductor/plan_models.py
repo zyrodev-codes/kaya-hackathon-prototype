@@ -1,4 +1,4 @@
-"""Plan data model (Execution_Plan section 5.5).
+"""Plan data model.
 
 `PlannerResponse` is what the LLM is asked to return. `PlanSpec` is the validated plan the system stores and
 executes: tiers come from the tool registry and approval gates are inserted by the system, never by the LLM.

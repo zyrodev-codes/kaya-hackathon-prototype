@@ -1,6 +1,6 @@
 """Parsing helpers for money, dates and numeric quantities found in plain-English jobs and documents.
 
-Execution_Plan tasks 1.4 and 1.6:
+What it must get right:
 - ``"$425k"`` must be 425000 (not 425), ``"$1.2m"`` 1200000 (not 1.2), ``"425 thousand"`` 425000.
 - Dates are not limited to the 2020s.
 - Quantities such as kAIC ratings are parsed as NUMBERS, never matched as substrings
@@ -174,6 +174,18 @@ _QUANTITY_PATTERNS = {
     "V": [
         (re.compile(rf"{_QTY_NUMBER}\s*(?:volts?|V)\b", re.IGNORECASE), 1.0),
     ],
+    "tons": [
+        (re.compile(rf"{_QTY_NUMBER}\s*(?:refrigeration\s+tons?|tons?|RT)\b", re.IGNORECASE), 1.0),
+    ],
+    "kW/ton": [
+        (re.compile(rf"{_QTY_NUMBER}\s*kW\s*/\s*(?:ton|RT)\b", re.IGNORECASE), 1.0),
+    ],
+    "dBA": [
+        (re.compile(rf"{_QTY_NUMBER}\s*dB(?:\(A\)|A)(?!\w)", re.IGNORECASE), 1.0),
+    ],
+    "Hz": [
+        (re.compile(rf"{_QTY_NUMBER}\s*Hz\b", re.IGNORECASE), 1.0),
+    ],
 }
 
 _UNIT_ALIASES = {
@@ -181,6 +193,10 @@ _UNIT_ALIASES = {
     "a": "A", "amp": "A", "amps": "A", "ampere": "A", "amperes": "A",
     "month": "months", "months": "months", "week": "weeks", "weeks": "weeks",
     "day": "days", "days": "days", "v": "V", "volt": "V", "volts": "V",
+    "ton": "tons", "tons": "tons", "rt": "tons",
+    "kw/ton": "kW/ton", "kw/rt": "kW/ton",
+    "dba": "dBA", "db(a)": "dBA",
+    "hz": "Hz",
 }
 
 

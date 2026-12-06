@@ -21,6 +21,8 @@ import tempfile
 import unittest
 from unittest import mock
 
+import pytest
+
 from flow_helpers import approval_card, make_job, q, statuses, tool_output
 from llm_fakes import NoLLM
 
@@ -105,7 +107,7 @@ class TestAmberSpecialistsAndConductor(unittest.TestCase):
         self.assertIn("Overdue submittal", t.subject_line)
 
     def test_03b_exactly_at_threshold_is_not_overdue(self):
-        """'More than a week late' means strictly more than 7 days (checklist 1.6)."""
+        """'More than a week late' means strictly more than 7 days."""
         late_boundary = next(r for r in ALPHA.submittal_doc()["submittals"] if r["submittal_id"] == "SUB-26-005")
         from datetime import date, timedelta
         on_day_7 = (date.fromisoformat(late_boundary["scheduled_submission_date"]) + timedelta(days=7)).isoformat()
@@ -336,6 +338,45 @@ class TestAmberSpecialistsAndConductor(unittest.TestCase):
         self.assertEqual(card["transmittal_count"], len(vendors))                 # one email per vendor
         self.assertEqual({r["vendor"] for r in card["recipients"]}, vendors)
         self.assertIn("matches", tool_output(cond, "match_vendor_replies"))
+
+
+class TestDualProjectSpecialistsAndConductor:
+    """Parametrized specialist & MCDA checks over both project-alpha and project-beta via tests/project_oracle.py."""
+
+    @pytest.mark.parametrize("project_id", ["project-alpha", "project-beta"])
+    def test_specialists_and_mcda_against_oracle(self, project_id):
+        from tests.project_oracle import load_oracle
+
+        oracle = load_oracle(project_id)
+
+        inspector = SpecComplianceSpecialist(force_offline=True)
+        audits = {
+            bid_id: inspector.run({"bid_id": bid_id, "project_id": project_id})
+            for bid_id in oracle.bids
+        }
+        for bid_id in oracle.bids:
+            assert audits[bid_id].overall_compliant is oracle.spec_priority_passed(bid_id)
+
+        leveling = BidLevelingSpecialist(force_offline=True).run({"project_id": project_id})
+        assert leveling.bids_evaluated_count == len(oracle.bids)
+        assert leveling.allocated_budget_usd == oracle.budget_usd
+        by_id = {b.bid_id: b for b in leveling.normalized_bids}
+        for bid_id in oracle.bids:
+            assert by_id[bid_id].adjusted_total_usd == pytest.approx(oracle.leveled_total(bid_id))
+
+        sched = ScheduleForecasterSpecialist(force_offline=True).run({"project_id": project_id})
+        assert sched.planned_order_date == oracle.target_order_date
+        for ev in sched.vendor_evaluations:
+            bid_id = next(bid for bid, b in oracle.bids.items() if b["vendor_name"] == ev.vendor_name)
+            assert ev.total_float_remaining_days == oracle.expected_remaining_float_days(bid_id)
+
+        arb = MCDAConflictResolver.resolve_tradeoffs(spec_audits=audits, bid_leveling=leveling, schedule_forecast=sched)
+        winner_id = oracle.expected_winner_bid_id()
+        assert winner_id is not None
+        assert arb.award_status == "AWARDED"
+        assert arb.winning_bid_id == winner_id
+        assert arb.winning_vendor == oracle.bids[winner_id]["vendor_name"]
+        assert arb.total_approved_amount_usd == pytest.approx(oracle.leveled_total(winner_id))
 
 
 if __name__ == "__main__":

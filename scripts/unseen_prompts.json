@@ -1,6 +1,6 @@
 {
   "project_id": "project-alpha",
-  "notice": "Jobs the system was NOT designed for (Execution_Plan 2.8). Run live with scratchpad script or the eval (7.3). 'expect' is what a correct run does; verified live on 2026-12-03 with gemini-3.5-flash-lite.",
+  "notice": "Jobs the system was NOT designed for. Run live with scratchpad script or the eval (7.3). 'expect' is what a correct run does; verified live on 2026-12-03 with gemini-3.5-flash-lite.",
   "prompts": [
     {
       "id": "u01",

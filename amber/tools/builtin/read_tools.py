@@ -231,7 +231,72 @@ def read_mailbox(ctx: ToolContext, inp: ReadMailboxInput) -> ToolResult:
     return ToolResult(output=out.model_dump(), summary=f"{len(msgs)} mailbox message(s) have arrived as of {ctx.today}.", citations=cites, **scored(citations=cites))
 
 
+# ------------------------------------------------------------------------------------------------ search_documents
+class SearchDocumentsInput(BaseModel):
+    query: str = Field(description="What to look for, in the person's own words, e.g. 'seismic bracing' or 'which bids exclude prepaid freight'.")
+    limit: int = Field(default=8, ge=1, le=15, description="How many passages to return, best first.")
+    document_types: Optional[List[str]] = Field(
+        default=None, description="Only look in these kinds of document: spec, bid_set, submittal_log, schedule, mailbox. Default: all of them.")
+
+
+class SearchHit(BaseModel):
+    document_id: str
+    document_title: str
+    document_type: str
+    context: str
+    locator: str
+    page: int
+    section: Optional[str] = None
+    snippet: str
+    score: float
+    matched_terms: List[str]
+
+
+class SearchDocumentsOutput(BaseModel):
+    query: str
+    terms: List[str]
+    unmatched_terms: List[str] = Field(description="Words of the question that appear nowhere in the project's documents.")
+    searched_documents: List[str]
+    searched_passages: int
+    hit_count: int
+    hits: List[SearchHit]
+
+
+def search_documents(ctx: ToolContext, inp: SearchDocumentsInput) -> ToolResult:
+    from amber.data.search import DOCUMENT_TYPES, search
+
+    bad = [t for t in (inp.document_types or []) if t not in DOCUMENT_TYPES]
+    if bad:
+        raise ValueError(f"unknown document type(s) {bad}; use {list(DOCUMENT_TYPES)}")
+    res = search(ctx.project, inp.query, ctx.virtual_date, inp.limit, inp.document_types)
+    citations: List[CitationSpan] = []
+    for h in res.hits:
+        citations.append(ctx.project.cite(h["document_id"], h["snippet"], locator=h["locator"], page=h["page"], section_code=h["section"],
+                                          table_row_col=h["context"], title=h["document_title"]))
+    out = SearchDocumentsOutput(query=res.query, terms=res.terms, unmatched_terms=res.unmatched, searched_documents=res.searched_documents,
+                                searched_passages=res.searched_chunks, hit_count=len(res.hits), hits=[SearchHit(**h) for h in res.hits])
+    found = len(res.terms) - len(res.unmatched)
+    note = f" Nothing in the project mentions: {', '.join(res.unmatched)}." if res.unmatched and res.hits else ""
+    if not res.hits:
+        what = ", ".join(res.unmatched or res.terms) or inp.query
+        return ToolResult(
+            output=out.model_dump(), summary=f"No passage in {len(res.searched_documents)} document(s) mentions '{what}'.",
+            **scored(found=0, required=max(1, len(res.terms))),
+            escalate=EscalationRequest(
+                escalation_type="MISSING_CONTEXT", blocker=f"The project documents say nothing about '{what}'.",
+                question=f"None of the project's documents mentions '{what}'. How should I proceed?",
+                options=["Upload the document that covers it", "Rephrase the question with words the documents use", "Draft an RFI asking for it"],
+                evidence=[{"what": f"No passage mentions '{what}'", "why": "Searched: " + "; ".join(res.searched_documents), "question": inp.query}]))
+    return ToolResult(output=out.model_dump(), summary=f"Found {len(res.hits)} passage(s) for '{inp.query}' in {len(res.searched_documents)} document(s)." + note,
+                      citations=citations, **scored(citations=citations, found=found, required=max(1, len(res.terms))))
+
+
 def register(registry: ToolRegistry) -> None:
+    registry.register(ToolSpec(
+        name="search_documents", tier=1, group="read", input_model=SearchDocumentsInput, output_model=SearchDocumentsOutput, handler=search_documents,
+        description="Look through every project document (specification, bids, submittal log, schedule, mailbox) for the passages that answer a "
+                    "question, with the exact words and where they are. Use it for any question or job that no specialised tool covers; "
+                    "words that appear in no document are listed as unmatched_terms, so you can tell what the project does not say."))
     registry.register(ToolSpec(
         name="find_package", tier=1, group="read", input_model=FindPackageInput, output_model=FindPackageOutput, handler=find_package,
         description="Resolve a package name the user used (for example '480V switchgear') to a package in the project. Use it first for any "

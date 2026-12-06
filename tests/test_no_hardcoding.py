@@ -1,4 +1,4 @@
-"""Guards against project facts creeping back into the Python source (Execution_Plan 1.1 / 1.2 / 1.3).
+"""Guards against project facts creeping back into the Python source.
 
 If a banned literal is needed legitimately (for example in a docstring example), reword it; do not weaken this test.
 """

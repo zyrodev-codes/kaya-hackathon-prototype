@@ -1,4 +1,4 @@
-"""Environment handling (Execution_Plan 2.1)."""
+"""Environment handling."""
 
 from __future__ import annotations
 

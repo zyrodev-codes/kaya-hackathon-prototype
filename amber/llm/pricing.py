@@ -1,4 +1,4 @@
-"""List prices per 1M tokens (Execution_Plan 2.7, step 8).
+"""List prices per 1M tokens.
 
 Every row carries the page it came from and the date it was read. A model that is not listed has NO price:
 `list_cost()` returns None. It never returns 0 or a guess.

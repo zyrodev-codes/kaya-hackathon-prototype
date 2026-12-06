@@ -1,4 +1,4 @@
-"""Schedule Forecaster Specialist for Amber Computer (Execution_Plan 3.4).
+"""Schedule Forecaster Specialist for Amber Computer.
 
 The project's CPM network (durations and links from the schedule file) is solved by the CPM engine. For every vendor the
 fabrication activity gets that vendor's lead time (optimistic, most likely, PERT expected, pessimistic), the network is solved

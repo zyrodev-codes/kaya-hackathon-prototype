@@ -1,4 +1,4 @@
-"""Disagreement check (Execution_Plan 3.6): the data files and the model read the same proposal; a difference beyond the tolerance stops the job
+"""Disagreement check: the data files and the model read the same proposal; a difference beyond the tolerance stops the job
 and a person picks a side. No network: the model is a fake reader whose answer is the page, and the data files are altered to differ from it."""
 
 from __future__ import annotations

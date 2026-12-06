@@ -1,4 +1,4 @@
-"""Read a vendor's proposal with an LLM, then check every value it claims (Execution_Plan 3.1).
+"""Read a vendor's proposal with an LLM, then check every value it claims.
 
 The LLM is given the proposal pages (with locators) inside `<untrusted_project_context>` and the list of values to find. For each value it
 returns the exact words from the page (`value_text`), the page and a verbatim `quote`. Code does everything else:
@@ -96,7 +96,7 @@ def interpret(raw: str, comparator: Optional[str], unit: Optional[str]) -> Any:
     """Turn the words the model copied into a value. None means 'could not read it'."""
     if comparator == "boolean_true":
         return _boolean(raw)
-    if comparator == "min_number" or comparator == "number":
+    if comparator in ("min_number", "max_number", "number"):
         if unit:
             try:
                 q = parse_quantity(raw, unit)

@@ -63,10 +63,7 @@ def test_html_structural_elements():
     assert "btn-crash-test" in html_content
 
     # Scenario / Quick Workflow chips
-    assert "btn-scenario-submittals" in html_content
-    assert "btn-scenario-procure" in html_content
-    assert "Chase Overdue Submittals" in html_content or "Chase Late Submittals" in html_content
-    assert "480V Switchgear" in html_content
+    assert "quick-prompts-grid" in html_content, "the example requests are rendered from the server (GET /api/v1/projects/{id}/prompts)"
     assert "Quick Workflows:" in html_content or "Scenarios:" in html_content
 
     # 3 Workstation Panes
@@ -103,38 +100,13 @@ def test_html_structural_elements():
     assert "audit-drawer-content" not in html_content
 
 
-def test_javascript_logic_and_benchmark_data():
+def test_javascript_reads_the_project_from_the_api():
+    """The submittals, schedule and specification are loaded from the project endpoints, not typed into the script."""
     js_content = JS_PATH.read_text(encoding="utf-8")
-
-    # Check that 15 submittals are defined
-    assert "SUB-26-001" in js_content
-    assert "SUB-26-015" in js_content
-
-    # Check 3-vendor bids
-    assert "Schneider Electric" in js_content
-    assert "Eaton Electrical" in js_content
-    assert "Siemens Energy" in js_content
-    assert "385000" in js_content
-    assert "342000" in js_content
-    assert "395000" in js_content
-
-    # Check spec requirements
-    assert "26 24 19" in js_content
-    assert "4000" in js_content
-    assert "100 kAIC" in js_content
-    assert "NEMA 3R" in js_content
-
-    # Check CPM schedule activities
-    assert "ACT-100" in js_content
-    assert "ACT-120" in js_content
-    assert "ACT-150" in js_content
-
-    # Check discrete event simulation advance
-    assert "advanceSimulation" in js_content
-    assert "simulateCrashAndRestart" in js_content
-    assert "handleApprovalDecision" in js_content
-    assert "navigateToCitation" in js_content
-    assert "connectWebSocket" in js_content
+    for needle in ("loadProjectContext", "renderSpecViewer", "renderBidMatrix", "renderCpmGantt", "renderSubmittalsTable", "refreshJob"):
+        assert needle in js_content, needle
+    for typed in ("SUB-26-001", "ACT-120", "385000", "342000", "395000", "Eaton Electrical"):
+        assert typed not in js_content, typed
 
 
 def test_live_rest_api_wiring_in_app_js():
@@ -143,8 +115,7 @@ def test_live_rest_api_wiring_in_app_js():
 
     # 1. POST /api/v1/jobs with prompt, max_budget_usd, target_date
     assert "/api/v1/jobs" in js_content
-    assert "max_budget_usd" in js_content
-    assert "target_date" in js_content
+    assert "max_budget_usd" not in js_content, "the budget and date come from the request text, not from fixed values in the page"
 
     # 2. Polling & WebSocket listening to /api/v1/ws/
     assert "/api/v1/ws/" in js_content
@@ -159,11 +130,11 @@ def test_live_rest_api_wiring_in_app_js():
     assert "simulate-crash" in js_content
     assert "recover" in js_content
 
-    # 5. Human Gate modal approval (/api/v1/jobs/.../approve)
-    assert "/approve" in js_content
+    # 5. Human Gate modal approval (/api/v1/jobs/{job}/approvals/{approval}/decision): exact job and approval, no token in the browser
+    assert "/decision" in js_content
     assert "approval_id" in js_content
-    assert "approved: true" in js_content
-    assert "approved: false" in js_content
+    assert 'decision: isApproved ? "APPROVE" : "REJECT"' in js_content
+    assert "approval_token" not in js_content
 
 
 def test_anti_slop_double_submit_protection():
@@ -232,8 +203,7 @@ def test_interactive_testing_guide_and_visual_tooltips():
     assert ("SOP 04" in html_content or "Step 4" in html_content) and ("Telemetry" in html_content or "Crash Test" in html_content)
 
     # 3. Explicit visual tooltips & aria-labels for scenarios / workflows
-    assert "480V switchgear equipment buyout, 100 kAIC spec audit, and 3-vendor bid" in html_content or "Equipment buyout, spec audit (100 kAIC)" in html_content
-    assert "Audit submittal register" in html_content
+    assert "Quick Workflows" in html_content
 
     # 4. Tooltips for prompt bar and simulation steppers
     assert "Click to launch the autonomous agent to plan and execute this job" in html_content
@@ -318,9 +288,6 @@ def test_v2_calm_ergonomic_layout_and_technical_trace():
     assert "prompt-input" in html_content
     assert "Tell Amber what you need on the project today" in html_content
     assert "starter-cards-grid" in html_content
-    assert "Buy out 480V Switchgear" in html_content
-    assert "Chase Overdue Submittals" in html_content
-    assert "Spec Compliance Audit" in html_content
 
     # 5. Thought Stream: Clear Executive Summaries & Collapsed Technical Trace Accordion
     assert "technical-trace-accordion" in html_content or "technical-trace-accordion" in js_content
@@ -349,9 +316,55 @@ def test_toast_notifications_no_route_leaks_or_jargon():
         assert "[Live]" not in call, f"Developer debug tag leaked in toast: {call}"
         assert "rehydration" not in call, f"Internal state rehydration jargon leaked in toast: {call}"
 
-    # Confirm approved human-centered toast for PO-104 authorization exists
-    assert "Purchase Order PO-104 authorized and dispatched to Schneider Electric." in js_content
+    # The approval toasts say what the server did and who decided; nothing is claimed before the server answers
+    assert "The server did not accept the decision" in js_content and "Type your name: the decision is logged with it." in js_content
+    assert "Say why you reject: a note is required." in js_content
+    assert "PO-104" not in js_content and "Schneider" not in js_content
 
 
 
 
+
+
+def test_no_static_header_or_modal_values_in_the_page():
+    """No scripted figure, vendor name, e-mail or code in the HTML; the JS fills them from the API."""
+    html = HTML_PATH.read_text(encoding="utf-8") if "HTML_PATH" in globals() else (JS_PATH.parent / "index.html").read_text(encoding="utf-8")
+    assert not re.search(r"96%|14d|PO-104|385,000|Dave Miller|AUTH-SEC|se-orders|Schneider", html), re.findall(r"96%|14d|PO-104|385,000|Dave Miller|AUTH-SEC|se-orders|Schneider", html)
+
+
+def test_the_approval_card_is_filled_from_the_server_and_escapes_text():
+    js = JS_PATH.read_text(encoding="utf-8")
+    html = (JS_PATH.parent / "index.html").read_text(encoding="utf-8")
+    assert "/approvals/pending" in js and "renderApprovalCard" in js
+    for hook in ("modal-target", "modal-schedule-statement", "modal-payload-rows", "modal-alternatives-rows", "modal-sources-rows", "modal-meta-line", "approval-decided-by"):
+        assert f'id="{hook}"' in html, hook
+        assert hook in js, hook
+    assert "escapeHtml" in js and "textContent" in js
+    assert "approval_token" not in js
+
+
+def test_no_scripted_project_data_in_the_script():
+    """The panels are filled from the API; no benchmark constant, vendor names that are not in the data, or invented figures."""
+    js = JS_PATH.read_text(encoding="utf-8")
+    assert "BENCHMARK_DATA" not in js
+    for invented in ("Schneider", "Eaton", "Siemens", "Dave Miller", "PO-104", "TX-SE-2027"):
+        assert invented not in js, invented
+    for endpoint in ("/api/v1/projects", "/content", "/journal", "/steps/", "/advance-time", "/approvals/pending"):
+        assert endpoint in js, endpoint
+
+
+def test_sources_journal_footer_and_project_hooks_exist():
+    """The page has the places the script fills, and the script calls the endpoints that feed them."""
+    js = JS_PATH.read_text(encoding="utf-8")
+    html = (JS_PATH.parent / "index.html").read_text(encoding="utf-8")
+    for hook in ("project-select", "quick-prompts-grid", "source-panel", "source-panel-body", "journal-timeline", "btn-journal-md", "btn-journal-json",
+                 "run-footer", "spec-compliance-matrix", "cpm-forecast-block", "documents-list", "documents-viewer", "needs-input-card", "btn-inject-failure"):
+        assert f'id="{hook}"' in html, hook
+    for call in ("/api/v1/projects", "/prompts", "/mailbox", "/documents/", "/sources/find", "/usage", "/journal", "/journal/export", "/escalations?status=OPEN"):
+        assert call in js, call
+    for fn in ("chipHtml", "computedChipHtml", "openSource", "renderJournal", "renderFooter", "renderSpecViewer", "renderDocumentsBrowser", "loadQuickPrompts"):
+        assert fn in js, fn
+    # no typed counts or claims left in the labels
+    for typed in ("Submittal Register (15)", "3-Vendor", "Mailbox (4)", "3 Vendors", "TX #82F1", "Zero Latency", "100% IMMUTABLE"):
+        assert typed not in html, typed
+    assert 'textContent' in js and "escapeHtml" in js

@@ -84,7 +84,7 @@ IdempotencyStatus = Literal[
 
 ArtifactType = str  # validated in Python, not by a DB CHECK
 
-ClockEventType = str  # extendable event types (see Execution_Plan 4.1/4.2)
+ClockEventType = str  # extendable event types
 
 
 def current_iso_time() -> str:

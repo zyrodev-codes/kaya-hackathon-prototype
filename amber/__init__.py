@@ -1,4 +1,4 @@
-"""Amber Computer - The Devin for Construction (Track 01: AGI).
+"""Amber Computer: an AI agent for construction buyout and schedule decisions (Track 01).
 
 Autonomous engineering intelligence workstation for commercial construction.
 """

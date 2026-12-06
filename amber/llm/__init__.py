@@ -1,4 +1,4 @@
-"""LLM layer: provider-neutral client with real usage recording (Execution_Plan 2.7)."""
+"""LLM layer: provider-neutral client with real usage recording."""
 
 from amber.llm.client import LLMClient, get_llm_client, reset_llm_client
 from amber.llm.types import LLMError, LLMResult

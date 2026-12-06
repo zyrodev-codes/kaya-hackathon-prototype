@@ -1,0 +1,304 @@
+{
+  "document_id": "DOC-CSI-236426-REV1",
+  "document_title": "Section 23 64 26 Rotary-Screw Water Chillers.pdf",
+  "csi_code": "23 64 26",
+  "title": "Rotary-Screw Water Chillers",
+  "revision": "1.0",
+  "release_date": "2027-01-20",
+  "pages_count": 12,
+  "sections": [
+    {
+      "part_number": "PART 1",
+      "part_title": "GENERAL",
+      "articles": [
+        {
+          "article_code": "1.1",
+          "article_title": "RELATED DOCUMENTS",
+          "page_number": 1,
+          "paragraphs": [
+            {
+              "paragraph_index": 1,
+              "text": "Drawings and general provisions of the Contract, including General and Supplementary Conditions and Division 01 Specification Sections, apply to this Section."
+            }
+          ]
+        },
+        {
+          "article_code": "1.2",
+          "article_title": "SUMMARY",
+          "page_number": 2,
+          "paragraphs": [
+            {
+              "paragraph_index": 1,
+              "text": "This Section includes two (2) packaged, water-cooled, helical rotary-screw water chillers with variable-frequency drives and unit-mounted controls for central data hall cooling plant service."
+            }
+          ]
+        },
+        {
+          "article_code": "1.3",
+          "article_title": "SUBMITTALS",
+          "page_number": 3,
+          "paragraphs": [
+            {
+              "paragraph_index": 1,
+              "text": "Product Data: Submit AHRI-certified performance ratings at full load and part load, refrigerant selection, electrical data, sound pressure levels, and dimensional outlines."
+            },
+            {
+              "paragraph_index": 2,
+              "text": "Seismic Qualification Submittals: Submit manufacturer seismic qualification certificates and structural anchorage calculations compliant with IBC 2024 and ASCE 7-22."
+            }
+          ]
+        },
+        {
+          "article_code": "1.4",
+          "article_title": "QUALITY ASSURANCE",
+          "page_number": 4,
+          "paragraphs": [
+            {
+              "paragraph_index": 1,
+              "text": "Comply with AHRI Standard 550/590 for water-chilling packages, AHRI Standard 575 for sound rating, ASME Boiler and Pressure Vessel Code Section VIII, and ASHRAE Standard 15 safety requirements."
+            }
+          ]
+        },
+        {
+          "article_code": "1.5",
+          "article_title": "WARRANTY",
+          "page_number": 5,
+          "paragraphs": [
+            {
+              "paragraph_index": 1,
+              "text": "Manufacturer's standard warranty shall provide parts, refrigerant, and factory-authorized field labor coverage for a minimum period of two (2) years from substantial completion."
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "part_number": "PART 2",
+      "part_title": "PRODUCTS",
+      "articles": [
+        {
+          "article_code": "2.1",
+          "article_title": "MANUFACTURERS",
+          "page_number": 6,
+          "paragraphs": [
+            {
+              "paragraph_index": 1,
+              "text": "Acceptable Manufacturers: Subject to compliance with requirements, provide equipment by one of the following: Boreal Chiller Works, Cascade Thermal Equipment, or Kestrel Cooling Corp."
+            }
+          ]
+        },
+        {
+          "article_code": "2.2",
+          "article_title": "CAPACITY, EFFICIENCY & REFRIGERANT",
+          "page_number": 7,
+          "paragraphs": [
+            {
+              "paragraph_index": 1,
+              "text": "Minimum net cooling capacity of each of the two (2) chillers shall be 500 tons at AHRI Standard 550/590 conditions (44 deg F leaving chilled water, 85 deg F entering condenser water)."
+            },
+            {
+              "paragraph_index": 2,
+              "text": "Full-load power input shall not exceed 0.58 kW/ton at design evaporator and condenser water temperatures. Integrated Part-Load Value (IPLV.IP) shall not exceed 0.38 kW/ton."
+            },
+            {
+              "paragraph_index": 3,
+              "text": "Chillers shall utilize low-GWP refrigerant R-513A or R-1234ze; R-134a and R-22 are prohibited."
+            }
+          ]
+        },
+        {
+          "article_code": "2.3",
+          "article_title": "ELECTRICAL & ACOUSTIC CHARACTERISTICS",
+          "page_number": 8,
+          "paragraphs": [
+            {
+              "paragraph_index": 1,
+              "text": "Electrical power supply shall be 480V, 3-phase, 60 Hz with single-point power connection and factory-mounted VFD starter."
+            },
+            {
+              "paragraph_index": 2,
+              "text": "Maximum full-load A-weighted sound pressure level shall not exceed 85 dBA at 1 meter per AHRI 575."
+            }
+          ]
+        },
+        {
+          "article_code": "2.4",
+          "article_title": "FACTORY TESTING & SEISMIC ANCHORAGE",
+          "page_number": 9,
+          "paragraphs": [
+            {
+              "paragraph_index": 1,
+              "text": "Furnish witnessed factory AHRI performance run test at 100%, 75%, 50%, and 25% load points prior to shipment."
+            },
+            {
+              "paragraph_index": 2,
+              "text": "Provide IBC/ASCE 7 seismic certification and manufacturer anchorage calculations for Ss = 1.25g and Ip = 1.5."
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "part_number": "PART 3",
+      "part_title": "EXECUTION",
+      "articles": [
+        {
+          "article_code": "3.1",
+          "article_title": "INSTALLATION",
+          "page_number": 11,
+          "paragraphs": [
+            {
+              "paragraph_index": 1,
+              "text": "Set chillers on concrete inertia bases with spring-neoprene seismic isolators anchored per structural details and pipe per manufacturer clearances."
+            }
+          ]
+        },
+        {
+          "article_code": "3.2",
+          "article_title": "FIELD COMMISSIONING & BALANCING",
+          "page_number": 12,
+          "paragraphs": [
+            {
+              "paragraph_index": 1,
+              "text": "Provide factory-certified startup technician and coordinate with independent Testing, Adjusting, and Balancing (TAB) agency for full-load functional verification."
+            }
+          ]
+        }
+      ]
+    }
+  ],
+  "notice": "SYNTHETIC SAMPLE DATA written for the Kaya hackathon. See DATA_SOURCES.md.",
+  "requirements": [
+    {
+      "requirement_id": "REQ-CAP",
+      "parameter_key": "cooling_capacity_tons",
+      "label": "Net Cooling Capacity (per chiller)",
+      "comparator": "min_number",
+      "required_value": 500,
+      "unit": "tons",
+      "severity_if_failed": "CODE_VIOLATION",
+      "part": "PART 2",
+      "article_code": "2.2",
+      "paragraph_index": 1,
+      "page_number": 7,
+      "quote": "Minimum net cooling capacity of each of the two (2) chillers shall be 500 tons at AHRI Standard 550/590 conditions"
+    },
+    {
+      "requirement_id": "REQ-EFF",
+      "parameter_key": "full_load_efficiency_kw_ton",
+      "label": "Full-Load Chiller Efficiency",
+      "comparator": "max_number",
+      "required_value": 0.58,
+      "unit": "kW/ton",
+      "severity_if_failed": "CODE_VIOLATION",
+      "part": "PART 2",
+      "article_code": "2.2",
+      "paragraph_index": 2,
+      "page_number": 7,
+      "quote": "Full-load power input shall not exceed 0.58 kW/ton at design evaporator and condenser water temperatures."
+    },
+    {
+      "requirement_id": "REQ-IPLV",
+      "parameter_key": "iplv_kw_ton",
+      "label": "Part-Load Efficiency (IPLV.IP)",
+      "comparator": "max_number",
+      "required_value": 0.38,
+      "unit": "kW/ton",
+      "severity_if_failed": "COMMERCIAL_VARIANCE",
+      "part": "PART 2",
+      "article_code": "2.2",
+      "paragraph_index": 2,
+      "page_number": 7,
+      "quote": "Integrated Part-Load Value (IPLV.IP) shall not exceed 0.38 kW/ton."
+    },
+    {
+      "requirement_id": "REQ-REFRIG",
+      "parameter_key": "refrigerant_type",
+      "label": "Low-GWP Refrigerant",
+      "comparator": "text_rules",
+      "required_any": [
+        "R-513A",
+        "R-1234ze"
+      ],
+      "prohibited": [
+        "R-134a",
+        "R-22"
+      ],
+      "severity_if_failed": "CODE_VIOLATION",
+      "part": "PART 2",
+      "article_code": "2.2",
+      "paragraph_index": 3,
+      "page_number": 7,
+      "quote": "Chillers shall utilize low-GWP refrigerant R-513A or R-1234ze; R-134a and R-22 are prohibited."
+    },
+    {
+      "requirement_id": "REQ-VOLT",
+      "parameter_key": "power_supply_voltage",
+      "label": "Electrical Power Supply",
+      "comparator": "text_rules",
+      "required_all": [
+        "480V",
+        "3-phase"
+      ],
+      "severity_if_failed": "CODE_VIOLATION",
+      "part": "PART 2",
+      "article_code": "2.3",
+      "paragraph_index": 1,
+      "page_number": 8,
+      "quote": "Electrical power supply shall be 480V, 3-phase, 60 Hz with single-point power connection"
+    },
+    {
+      "requirement_id": "REQ-SOUND",
+      "parameter_key": "sound_pressure_dba",
+      "label": "Acoustic Sound Pressure Level",
+      "comparator": "max_number",
+      "required_value": 85,
+      "unit": "dBA",
+      "severity_if_failed": "CODE_VIOLATION",
+      "part": "PART 2",
+      "article_code": "2.3",
+      "paragraph_index": 2,
+      "page_number": 8,
+      "quote": "Maximum full-load A-weighted sound pressure level shall not exceed 85 dBA at 1 meter per AHRI 575."
+    },
+    {
+      "requirement_id": "REQ-WITNESS",
+      "parameter_key": "factory_witness_testing_included",
+      "label": "Factory Witness Testing",
+      "comparator": "boolean_true",
+      "severity_if_failed": "COMMERCIAL_VARIANCE",
+      "part": "PART 2",
+      "article_code": "2.4",
+      "paragraph_index": 1,
+      "page_number": 9,
+      "quote": "Furnish witnessed factory AHRI performance run test at 100%, 75%, 50%, and 25% load points prior to shipment."
+    },
+    {
+      "requirement_id": "REQ-SEISMIC",
+      "parameter_key": "seismic_certification_included",
+      "label": "Seismic Certification & Anchorage",
+      "comparator": "boolean_true",
+      "severity_if_failed": "CODE_VIOLATION",
+      "part": "PART 2",
+      "article_code": "2.4",
+      "paragraph_index": 2,
+      "page_number": 9,
+      "quote": "Provide IBC/ASCE 7 seismic certification and manufacturer anchorage calculations for Ss = 1.25g and Ip = 1.5."
+    },
+    {
+      "requirement_id": "REQ-WARR",
+      "parameter_key": "warranty_months",
+      "label": "Warranty Duration",
+      "comparator": "min_number",
+      "required_value": 24,
+      "unit": "months",
+      "value_note": "spec states two (2) years",
+      "severity_if_failed": "COMMERCIAL_VARIANCE",
+      "part": "PART 1",
+      "article_code": "1.5",
+      "paragraph_index": 1,
+      "page_number": 5,
+      "quote": "minimum period of two (2) years from substantial completion"
+    }
+  ]
+}

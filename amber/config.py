@@ -1,4 +1,4 @@
-"""Runtime configuration: .env loading, offline mode, LLM provider selection (Execution_Plan 2.1).
+"""Runtime configuration: .env loading, offline mode, LLM provider selection.
 
 Rules
 - `load_env()` is called only by entry points (CLI, MCP stdio). Importing a module never reads `.env`, so tests are not

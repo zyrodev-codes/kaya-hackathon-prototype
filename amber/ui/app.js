@@ -1,6 +1,6 @@
 /**
  * Amber Computer — Mission Control Web Application
- * Track 01: Amber General Intelligence ("Devin for Construction")
+ * Track 01: Amber General Intelligence
  * 
  * High-performance vanilla ES6 module orchestrating:
  * - Real-time WebSocket event streaming with HTTP polling fallback
@@ -17,405 +17,7 @@
 // 1. Benchmark & Domain State Data
 // ============================================================================
 
-const BENCHMARK_DATA = {
-  project_id: "project-alpha",
-  project_name: "Project Alpha Hyperscale Facility",
-  baseline_date: "2027-02-01",
-  allocated_budget_usd: 425000.0,
-  target_order_date: "2027-02-15",
-  required_on_site_date: "2027-08-15",
-
-  // 15 realistic construction submittals
-  submittals: [
-    {
-      submittal_id: "SUB-26-001",
-      spec_section: "26 24 19",
-      description: "480V Low-Voltage Main Switchgear Lineup (Shop Drawings & Coordination)",
-      responsible_vendor: "Schneider Electric",
-      vendor_contact: "dave.miller@se-orders.com",
-      scheduled_submission_date: "2027-01-15",
-      actual_submission_date: null,
-      required_on_site_date: "2027-08-15",
-      lead_time_weeks: 20,
-      review_status: "Late",
-      days_overdue: 17,
-      critical_path_impact: true,
-      total_float_days: 14,
-      citation_reference: "Submittal Log Sheet Div 26, Line 1"
-    },
-    {
-      submittal_id: "SUB-26-002",
-      spec_section: "26 24 16",
-      description: "Distribution Panelboards 480V & 208V (Interior & Trims)",
-      responsible_vendor: "Eaton Electrical",
-      vendor_contact: "sarah.jenkins@eaton-commercial.com",
-      scheduled_submission_date: "2027-01-20",
-      actual_submission_date: null,
-      required_on_site_date: "2027-09-01",
-      lead_time_weeks: 16,
-      review_status: "Late",
-      days_overdue: 12,
-      critical_path_impact: false,
-      total_float_days: 24,
-      citation_reference: "Submittal Log Sheet Div 26, Line 2"
-    },
-    {
-      submittal_id: "SUB-26-003",
-      spec_section: "26 22 00",
-      description: "Dry-Type Low-Voltage Distribution Transformers (K-13 Rated)",
-      responsible_vendor: "Siemens Energy",
-      vendor_contact: "kurt.weber@siemens-solutions.com",
-      scheduled_submission_date: "2027-01-10",
-      actual_submission_date: "2027-01-08",
-      required_on_site_date: "2027-08-20",
-      lead_time_weeks: 14,
-      review_status: "Approved",
-      days_overdue: 0,
-      critical_path_impact: false,
-      total_float_days: 35,
-      citation_reference: "Submittal Log Sheet Div 26, Line 3"
-    },
-    {
-      submittal_id: "SUB-26-004",
-      spec_section: "26 32 13",
-      description: "2500 kW Standby Diesel Generator Set & Sound Attenuated Enclosure",
-      responsible_vendor: "Cummins Power Generation",
-      vendor_contact: "r.taylor@cummins-distrib.com",
-      scheduled_submission_date: "2027-01-05",
-      actual_submission_date: "2027-01-04",
-      required_on_site_date: "2027-10-01",
-      lead_time_weeks: 34,
-      review_status: "Approved",
-      days_overdue: 0,
-      critical_path_impact: true,
-      total_float_days: 5,
-      citation_reference: "Submittal Log Sheet Div 26, Line 4"
-    },
-    {
-      submittal_id: "SUB-26-005",
-      spec_section: "26 36 23",
-      description: "Automatic Transfer Switches (Bypass-Isolation Type, 4000A)",
-      responsible_vendor: "ASCO Power Technologies",
-      vendor_contact: "engineering@ascopower.com",
-      scheduled_submission_date: "2027-01-22",
-      actual_submission_date: null,
-      required_on_site_date: "2027-09-15",
-      lead_time_weeks: 22,
-      review_status: "Late",
-      days_overdue: 10,
-      critical_path_impact: true,
-      total_float_days: 2,
-      citation_reference: "Submittal Log Sheet Div 26, Line 5"
-    },
-    {
-      submittal_id: "SUB-26-006",
-      spec_section: "26 05 33",
-      description: "Raceways and Boxes for Electrical Systems (Rigid Galvanized Steel & EMT)",
-      responsible_vendor: "Allied Tube & Conduit",
-      vendor_contact: "sales@alliedtube.com",
-      scheduled_submission_date: "2027-01-02",
-      actual_submission_date: "2026-12-28",
-      required_on_site_date: "2027-03-01",
-      lead_time_weeks: 4,
-      review_status: "Approved",
-      days_overdue: 0,
-      critical_path_impact: false,
-      total_float_days: 60,
-      citation_reference: "Submittal Log Sheet Div 26, Line 6"
-    },
-    {
-      submittal_id: "SUB-26-007",
-      spec_section: "26 05 19",
-      description: "Low-Voltage Electrical Power Conductors & Cables (600V THHN/XHHW-2)",
-      responsible_vendor: "Southwire Company",
-      vendor_contact: "quotes@southwire.com",
-      scheduled_submission_date: "2027-01-12",
-      actual_submission_date: "2027-01-11",
-      required_on_site_date: "2027-04-15",
-      lead_time_weeks: 6,
-      review_status: "Approved",
-      days_overdue: 0,
-      critical_path_impact: false,
-      total_float_days: 45,
-      citation_reference: "Submittal Log Sheet Div 26, Line 7"
-    },
-    {
-      submittal_id: "SUB-26-008",
-      spec_section: "26 29 23",
-      description: "Variable-Frequency Motor Controllers (Harmonic Mitigating, 18-Pulse)",
-      responsible_vendor: "Danfoss Drives",
-      vendor_contact: "hvac-support@danfoss.com",
-      scheduled_submission_date: "2027-01-28",
-      actual_submission_date: "2027-01-27",
-      required_on_site_date: "2027-07-01",
-      lead_time_weeks: 14,
-      review_status: "Approved",
-      days_overdue: 0,
-      critical_path_impact: false,
-      total_float_days: 28,
-      citation_reference: "Submittal Log Sheet Div 26, Line 8"
-    },
-    {
-      submittal_id: "SUB-26-009",
-      spec_section: "26 27 26",
-      description: "Wiring Devices, Receptacles, and Industrial Pin & Sleeve Connectors",
-      responsible_vendor: "Hubbell Wiring Systems",
-      vendor_contact: "orders@hubbell.com",
-      scheduled_submission_date: "2027-01-18",
-      actual_submission_date: "2027-01-15",
-      required_on_site_date: "2027-06-01",
-      lead_time_weeks: 8,
-      review_status: "Approved",
-      days_overdue: 0,
-      critical_path_impact: false,
-      total_float_days: 50,
-      citation_reference: "Submittal Log Sheet Div 26, Line 9"
-    },
-    {
-      submittal_id: "SUB-26-010",
-      spec_section: "26 09 23",
-      description: "Lighting Control Devices, Occupancy Sensors, and 0-10V Dimming Panels",
-      responsible_vendor: "Lutron Electronics",
-      vendor_contact: "commercial@lutron.com",
-      scheduled_submission_date: "2027-01-25",
-      actual_submission_date: "2027-01-22",
-      required_on_site_date: "2027-07-15",
-      lead_time_weeks: 10,
-      review_status: "Approved",
-      days_overdue: 0,
-      critical_path_impact: false,
-      total_float_days: 30,
-      citation_reference: "Submittal Log Sheet Div 26, Line 10"
-    },
-    {
-      submittal_id: "SUB-26-011",
-      spec_section: "26 51 19",
-      description: "LED Interior High-Bay & Architectural Linear Luminaires",
-      responsible_vendor: "Acuity Brands Lighting",
-      vendor_contact: "quotes@acuitybrands.com",
-      scheduled_submission_date: "2027-02-05",
-      actual_submission_date: null,
-      required_on_site_date: "2027-08-01",
-      lead_time_weeks: 12,
-      review_status: "Pending",
-      days_overdue: 0,
-      critical_path_impact: false,
-      total_float_days: 40,
-      citation_reference: "Submittal Log Sheet Div 26, Line 11"
-    },
-    {
-      submittal_id: "SUB-26-012",
-      spec_section: "26 43 13",
-      description: "Surge Protective Devices (Type 1 & Type 2 SPDs, 200kA Rating)",
-      responsible_vendor: "Eaton Electrical",
-      vendor_contact: "spd-support@eaton.com",
-      scheduled_submission_date: "2027-01-14",
-      actual_submission_date: "2027-01-12",
-      required_on_site_date: "2027-06-15",
-      lead_time_weeks: 8,
-      review_status: "Approved",
-      days_overdue: 0,
-      critical_path_impact: false,
-      total_float_days: 45,
-      citation_reference: "Submittal Log Sheet Div 26, Line 12"
-    },
-    {
-      submittal_id: "SUB-26-013",
-      spec_section: "26 12 19",
-      description: "Medium-Voltage Pad-Mounted Transformers (13.8kV to 480V, 3500kVA)",
-      responsible_vendor: "Schneider Electric",
-      vendor_contact: "mv-quotes@se-orders.com",
-      scheduled_submission_date: "2027-01-08",
-      actual_submission_date: "2027-01-06",
-      required_on_site_date: "2027-09-01",
-      lead_time_weeks: 30,
-      review_status: "Approved",
-      days_overdue: 0,
-      critical_path_impact: true,
-      total_float_days: 10,
-      citation_reference: "Submittal Log Sheet Div 26, Line 13"
-    },
-    {
-      submittal_id: "SUB-26-014",
-      spec_section: "26 41 13",
-      description: "Lightning Protection for Structures (UL 96A Master Label System)",
-      responsible_vendor: "Erico / nVent",
-      vendor_contact: "lightning@nvent.com",
-      scheduled_submission_date: "2027-02-10",
-      actual_submission_date: null,
-      required_on_site_date: "2027-08-30",
-      lead_time_weeks: 6,
-      review_status: "Pending",
-      days_overdue: 0,
-      critical_path_impact: false,
-      total_float_days: 55,
-      citation_reference: "Submittal Log Sheet Div 26, Line 14"
-    },
-    {
-      submittal_id: "SUB-26-015",
-      spec_section: "26 05 26",
-      description: "Grounding and Bonding for Electrical Systems (Exothermic Connections)",
-      responsible_vendor: "Cadweld / nVent",
-      vendor_contact: "grounding@nvent.com",
-      scheduled_submission_date: "2027-01-04",
-      actual_submission_date: "2027-01-02",
-      required_on_site_date: "2027-03-15",
-      lead_time_weeks: 4,
-      review_status: "Approved",
-      days_overdue: 0,
-      critical_path_impact: false,
-      total_float_days: 65,
-      citation_reference: "Submittal Log Sheet Div 26, Line 15"
-    }
-  ],
-
-  // 3-Vendor bid leveling records
-  bids: [
-    {
-      vendor_name: "Schneider Electric",
-      bid_id: "BID-SE-2027-01",
-      base_price: 385000.0,
-      lead_time_weeks: 20,
-      bus_rating: "4000A, Silver-plated Copper",
-      interrupting_rating: "100 kAIC at 480V",
-      enclosure: "NEMA 3R walk-in outdoor weatherproof",
-      seismic: "Factory IBC kit included",
-      warranty: "24 months included",
-      scope_adjustments: 0.0,
-      adjusted_total: 385000.0,
-      budget_variance: -40000.0,
-      float_days: 14,
-      is_compliant: true,
-      ranking: "RECOMMENDED (WINNER)",
-      citation: "Schneider_Electric_Proposal_P27-0941.pdf, Page 3, Section 2.1"
-    },
-    {
-      vendor_name: "Eaton Electrical",
-      bid_id: "BID-EATON-2027-02",
-      base_price: 342000.0,
-      lead_time_weeks: 26,
-      bus_rating: "4000A, Tin-plated Copper",
-      interrupting_rating: "65 kAIC (VIOLATION)",
-      enclosure: "NEMA 3R outdoor enclosure",
-      seismic: "Anchorage kit included",
-      warranty: "12 months (+ $6,000 for 24 mo)",
-      scope_adjustments: 6000.0,
-      adjusted_total: 348000.0,
-      budget_variance: -77000.0,
-      float_days: -18,
-      is_compliant: false,
-      ranking: "DISQUALIFIED (Life-Safety & Schedule)",
-      citation: "Eaton_Magnum_DS_Quotation_E27-4401.pdf, Page 2, Section B"
-    },
-    {
-      vendor_name: "Siemens Energy",
-      bid_id: "BID-SIEMENS-2027-03",
-      base_price: 395000.0,
-      lead_time_weeks: 18,
-      bus_rating: "4000A, Copper Bus",
-      interrupting_rating: "100 kAIC at 480V",
-      enclosure: "NEMA 1 (Base) + $22k for NEMA 3R Walk-in",
-      seismic: "By others (+ $18,000 adder)",
-      warranty: "24 months included",
-      scope_adjustments: 30000.0,
-      adjusted_total: 425000.0,
-      budget_variance: 0.0,
-      float_days: 28,
-      is_compliant: true,
-      ranking: "QUALIFIED (High Cost / Zero Contingency)",
-      citation: "Siemens_Type_WL_Switchgear_Bid_S27-1092.pdf, Page 4"
-    }
-  ],
-
-  // CPM Schedule Activities
-  cpm_activities: [
-    { id: "ACT-100", name: "Project Notice to Proceed", duration: 0, early_start: "2027-02-01", early_finish: "2027-02-01", float: 0, critical: true },
-    { id: "ACT-110", name: "Finalize Switchgear Spec & Equalize Bids", duration: 14, early_start: "2027-02-01", early_finish: "2027-02-15", float: 0, critical: true },
-    { id: "ACT-120", name: "Issue Switchgear PO (PO-26-01)", duration: 7, early_start: "2027-02-15", early_finish: "2027-02-22", float: 0, critical: true },
-    { id: "ACT-130", name: "Vendor Switchgear Shop Drawings Submittal", duration: 14, early_start: "2027-02-22", early_finish: "2027-03-08", float: 0, critical: true },
-    { id: "ACT-140", name: "EOR Engineering Review & Approval", duration: 10, early_start: "2027-03-08", early_finish: "2027-03-18", float: 0, critical: true },
-    { id: "ACT-150", name: "Switchgear Factory Fabrication (20 wks)", duration: 140, early_start: "2027-03-18", early_finish: "2027-08-05", float: 14, critical: false },
-    { id: "ACT-160", name: "Delivery to Site & Pad Setting", duration: 5, early_start: "2027-08-05", early_finish: "2027-08-10", float: 14, critical: false },
-    { id: "ACT-170", name: "Electrical Rough-in & Feeder Terminations", duration: 20, early_start: "2027-08-10", early_finish: "2027-08-30", float: 14, critical: false }
-  ],
-
-  // Initial Mailbox
-  mailbox: [
-    {
-      id: "MSG-001",
-      sender: "Dave Miller <dave.miller@se-orders.com>",
-      subject: "Proposal P27-0941: 480V Low-Voltage Switchgear Package - Project Alpha",
-      date: "2027-01-26 14:15",
-      body: "Marcus,\nPlease find attached Schneider Electric's formal proposal for the 480V Low-Voltage Switchgear package. Our bid includes Masterpact MTZ2 drawout circuit breakers rated 100 kAIC at 480V, 4000A silver-plated copper bus, NEMA 3R walk-in outdoor weatherproof enclosure, IBC seismic calculation package with factory anchorage hardware, and our 2-year warranty.\n\nTotal Price: $385,000.00 FOB Jobsite Delivered.\nFactory Lead Time: 20 weeks from approved submittal drawings.",
-      attachments: ["Schneider_Electric_Proposal_P27-0941.pdf", "Masterpact_MTZ2_Catalog.pdf"],
-      staged: false
-    },
-    {
-      id: "MSG-002",
-      sender: "Sarah Jenkins <sarah.jenkins@eaton-commercial.com>",
-      subject: "Eaton Proposal E27-4401: Project Alpha Switchgear Package",
-      date: "2027-01-24 16:30",
-      body: "Marcus,\nEaton is pleased to submit our commercial quotation E27-4401 for the low-voltage switchgear lineup. We are featuring our Magnum DS drawout breakers with Digitrip 1150+ LSIG trip units, 4000A tin-plated copper bus, rated 65 kAIC at 480V in a NEMA 3R outdoor enclosure.\n\nTotal Price: $342,000.00 FOB Jobsite.\nLead Time: 26 weeks from receipt of approved submittals.\nWarranty: 12 months standard.",
-      attachments: ["Eaton_Magnum_DS_Quotation_E27-4401.pdf"],
-      staged: false
-    },
-    {
-      id: "MSG-003",
-      sender: "Kurt Weber <kurt.weber@siemens-solutions.com>",
-      subject: "Siemens Quotation S27-1092: Type WL Switchgear",
-      date: "2027-01-28 11:45",
-      body: "Marcus,\nAttached is Siemens quotation S27-1092 for the 480V Type WL Switchgear. Our solution offers 100 kAIC interrupting capacity, 4000A copper bus, ETU76B LSIG trip units, and shelter-clad outdoor construction with a 24-month warranty.\n\nBase Price: $395,000.00 FOB Factory. Lead Time: 18 weeks.\nNote: Seismic anchorage kit and freight are by others.",
-      attachments: ["Siemens_Type_WL_Switchgear_Bid_S27-1092.pdf"],
-      staged: false
-    },
-    {
-      id: "MSG-004",
-      sender: "Robert Chen, PE <robert.chen@apex-eng.com>",
-      subject: "CRITICAL: Spec Section 26 24 19 Mandatory Technical Baselines",
-      date: "2027-01-30 09:00",
-      body: "Marcus,\nAhead of your bid evaluation for the main switchgear, please be reminded that available fault current from utility 13.8kV/480V transformers is 82,400 symmetrical amperes. Consequently, the 100 kAIC minimum interrupting rating in Section 2.2.C is an absolute life-safety requirement. Do not accept any vendor proposal rated at 65 kAIC. Furthermore, copper bus and certified seismic anchorage to ASCE 7-22 are non-negotiable.",
-      attachments: ["Short_Circuit_Available_Fault_Current_Memo.pdf"],
-      staged: false
-    }
-  ],
-
-  // Simulated future events dequeued during time-stepping
-  simulated_events: [
-    {
-      day: 3,
-      date: "2027-02-04",
-      type: "VENDOR_EMAIL_RECEIVED",
-      sender: "Sarah Jenkins <sarah.jenkins@eaton-commercial.com>",
-      subject: "Factory Capacity Notice - Eaton Switchgear Manufacturing Slots",
-      body: "Marcus, please be advised that our assembly line in Greenwood, SC is experiencing component shortages for Magnum DS frames. Lead time will slip from 26 weeks to 30 weeks if order is not committed.",
-      attachments: ["Eaton_Factory_Lead_Time_Bulletin.pdf"],
-      risk_delta: "Critical Path Float drops by 4 weeks (-28d) on Eaton",
-      re_eval: "CPM Forecaster alerts: Eaton option completely infeasible."
-    },
-    {
-      day: 5,
-      date: "2027-02-06",
-      type: "VENDOR_EMAIL_RECEIVED",
-      sender: "Dave Miller <dave.miller@se-orders.com>",
-      subject: "Advance Draft: Schneider Masterpact MTZ Submittal Package (SUB-26-001)",
-      body: "Marcus, our engineering team has finalized preliminary drawing package for SUB-26-001. We are ready to upload into Procore immediately once PO-104 is officially authorized.",
-      attachments: ["SUB-26-001_Draft_Drawings.pdf"],
-      risk_delta: "Protects Submittal turnaround schedule",
-      re_eval: "Submittal Tracker notes ready-for-release package."
-    },
-    {
-      day: 7,
-      date: "2027-02-08",
-      type: "VENDOR_EMAIL_RECEIVED",
-      sender: "Kurt Weber <kurt.weber@siemens-solutions.com>",
-      subject: "Addendum 1 - Clarification on Siemens Seismic Kit and Freight",
-      body: "Marcus, in response to your procurement inquiry: Siemens can provide factory seismic calculation package and IBC anchorage hardware for an adder of $18,000. Freight to jobsite: $7,500.",
-      attachments: ["Addendum_1_Seismic_Pricing.pdf"],
-      risk_delta: "Siemens total cost rises to $420,500 ($14.5k higher than Schneider)",
-      re_eval: "Bid Analyst confirms Schneider maintains clear cost dominance."
-    }
-  ]
-};
+// No scripted project data lives in this file: every panel is filled from the API.
 
 // ============================================================================
 // 2. Application State Store
@@ -423,119 +25,51 @@ const BENCHMARK_DATA = {
 
 class WorkstationStore {
   constructor() {
-    this.currentProject = BENCHMARK_DATA.project_name;
+    this.currentProject = "—";
     this.virtualDay = 0;
     this.virtualDate = new Date("2027-02-01T08:00:00Z");
     this.activeScenario = "procure";
-    this.activeJobId = "job-alpha-2027-001";
-    this.confidenceScore = 96;
-    this.scheduleFloatDays = 14;
-    this.tokensConsumed = 18240;
-    this.runCostUSD = 0.32;
+    this.activeJobId = null;          // set when a job is started
+    this.job = null;                 // GET /api/v1/jobs/{id}
+    this.stepOutputs = {};           // step_id -> GET /api/v1/jobs/{id}/steps/{step_id}
+    this.lastJournalSeq = 0;
+    this.llmCalls = [];
+    this.usage = null;
+    this.journal = null;
+    this.projectId = null;
+    this.projects = [];
+    this.docs = [];
+    this.sourceRefs = [];
+    this.messages = [];
+    this.escalations = [];
+    this.schedule = null;
+    this.confidenceScore = null;      // set from the job / approval card; null shows "—"
+    this.scheduleFloatDays = null;
+    this.tokensConsumed = 0;
+    this.runCostUSD = 0;
     this.activeFilter = "all";
     this.autoScroll = true;
 
     // Active collections
-    this.submittals = JSON.parse(JSON.stringify(BENCHMARK_DATA.submittals));
-    this.mailbox = JSON.parse(JSON.stringify(BENCHMARK_DATA.mailbox));
-    this.cpmActivities = JSON.parse(JSON.stringify(BENCHMARK_DATA.cpm_activities));
-    this.auditLedger = [
-      { timestamp: "08:30:12", type: "STATE_CHECKPOINT", key: "chkpt_001_dag_init", status: "COMMITTED", payload: "sha256:4a8b...19e0" },
-      { timestamp: "08:31:02", type: "TOOL_EXEC", key: "tool_spec_rag_p14", status: "COMPLETED", payload: "sha256:7f12...bc44" },
-      { timestamp: "08:31:18", type: "TOOL_EXEC", key: "tool_bid_extract_3", status: "COMPLETED", payload: "sha256:990a...213e" },
-      { timestamp: "08:31:25", type: "TOOL_EXEC", key: "tool_cpm_forward_pass", status: "COMPLETED", payload: "sha256:3d44...98a2" },
-      { timestamp: "08:31:30", type: "GATE_STAGED", key: "gate_po104_schneider", status: "WAITING_APPROVAL", payload: "sha256:dd88...fa01" }
-    ];
+    this.submittals = [];
+    this.mailbox = [];
+    this.cpmActivities = [];
+    this.auditLedger = [];
 
     // Current DAG Steps
-    this.dagSteps = this.buildInitialDagSteps();
+    this.dagSteps = [];
 
     // Stream entries
     this.streamEntries = [];
 
     // Pending Tier 3 Approval Gate
-    this.stagedApproval = {
-      id: "appr-2027-001",
-      action: "EXECUTE_PURCHASE_ORDER",
-      tier: 3,
-      token: "hmac_sha256_9b1f24d87e029147a32bfa",
-      vendor: "Schneider Electric",
-      amountUSD: 385000.0,
-      floatDays: 14,
-      isStaged: true
-    };
+    this.stagedApproval = { id: null, humanCode: null, isStaged: false, card: null };   // filled from the server
 
     // Track handled approvals to prevent duplicate gate triggers
     this.handledApprovalIds = new Set();
   }
 
-  buildInitialDagSteps() {
-    return [
-      {
-        id: "step-1",
-        title: "Ingest & Parse CSI Section 26 24 19",
-        specialist: "spec_inspector",
-        tier: 1,
-        status: "completed",
-        duration: "0.8s",
-        desc: "Extracted 24 mandatory clauses: 4000A bus, 100 kAIC minimum, full copper bus, NEMA 3R walk-in outdoor enclosure."
-      },
-      {
-        id: "step-2",
-        title: "Audit Project Master Submittal Register",
-        specialist: "submittal_tracker",
-        tier: 1,
-        status: "completed",
-        duration: "0.4s",
-        desc: "15 electrical submittals scanned; flagged 3 delinquent items (SUB-26-001, SUB-26-002, SUB-26-005)."
-      },
-      {
-        id: "step-3",
-        title: "Level 3 Vendor Bids (Schneider, Eaton, Siemens)",
-        specialist: "bid_analyst",
-        tier: 2,
-        status: "completed",
-        duration: "1.2s",
-        desc: "Schneider ($385k) vs Eaton ($342k base + $6k warranty) vs Siemens ($395k base + $30k scope additions)."
-      },
-      {
-        id: "step-4",
-        title: "Calculate CPM Critical Path & Float Slip",
-        specialist: "schedule_cpm",
-        tier: 1,
-        status: "completed",
-        duration: "0.9s",
-        desc: "Schneider (20w) leaves +14d buffer. Eaton (26w) breaches on-site target by 18 days (-18d negative float)."
-      },
-      {
-        id: "step-5",
-        title: "Stage Purchase Order PO-104 ($385k Schneider)",
-        specialist: "conductor",
-        tier: 3,
-        status: "waiting-approval",
-        duration: "WAITING",
-        desc: "HUMAN GATE: Non-reversible commercial commitment. Requires digital token authorization."
-      },
-      {
-        id: "step-6",
-        title: "Dispatch Signed PO Package & Transmittal",
-        specialist: "conductor",
-        tier: 3,
-        status: "pending",
-        duration: "--",
-        desc: "Transmit formal authorization letter and specifications to Dave Miller (Schneider Electric)."
-      },
-      {
-        id: "step-7",
-        title: "Update Master Submittal Log to 'ORDERED'",
-        specialist: "submittal_tracker",
-        tier: 2,
-        status: "pending",
-        duration: "--",
-        desc: "Lock item SUB-26-001 into official project register with PO-104 cross-reference."
-      }
-    ];
-  }
+
 }
 
 const store = new WorkstationStore();
@@ -643,14 +177,14 @@ class AmberMissionControlUI {
 
   async init() {
     this.bindEvents();
+    this.bindSourcePanel();
     await this.initWorkstationMode();
     this.initActiveView();
     this.startClockTicker();
-    this.connectWebSocket();
-    this.startPolling(store.activeJobId);
     this.renderAll();
     this.populateInitialThoughtStream();
-    this.showToast("Amber Workstation Ready: Project ledger synchronized and operational", "success");
+    await this.loadProjectContext();
+    this.showToast("Amber Workstation ready. Start a job to see the agent work.", "success");
   }
 
   // --------------------------------------------------------------------------
@@ -815,7 +349,9 @@ class AmberMissionControlUI {
       btn.classList.toggle("active", isActive);
       btn.setAttribute("aria-selected", isActive ? "true" : "false");
     });
+    if (targetTab === "sources") this.renderDocumentsBrowser();
     const panels = {
+      sources: document.getElementById("full-panel-sources"),
       submittals: document.getElementById("full-panel-submittals"),
       spec: document.getElementById("full-panel-spec"),
       bids: document.getElementById("full-panel-bids"),
@@ -882,6 +418,8 @@ class AmberMissionControlUI {
 
     // Crash Test Button (Double-submit protected)
     if (this.dom.btnCrashTest) this.dom.btnCrashTest.addEventListener("click", () => this.simulateCrashAndRestart());
+    const btnInject = document.getElementById("btn-inject-failure");
+    if (btnInject) btnInject.addEventListener("click", () => this.injectToolFailure());
 
     // Quick Workflow Launchers & Prompt Submissions (Double-submit protected)
     if (this.dom.btnScenarioSubmittals) {
@@ -1195,50 +733,461 @@ class AmberMissionControlUI {
   startPolling(jobId) {
     this.stopPolling();
     const targetJobId = jobId || store.activeJobId;
+    this.refreshJob();
     this.pollTimer = setInterval(async () => {
       try {
-        const res = await this.apiFetch(`/api/v1/jobs/${targetJobId}`, { timeoutMs: 3000 });
-        if (res && res.success && res.data) {
-          const job = res.data;
-          if (job.virtual_clock_date) {
-            store.virtualDate = new Date(job.virtual_clock_date);
-            this.updateVirtualDateDisplay();
-          }
-          if (job.status === "COMPLETED" || job.status === "FAILED") {
-            this.stopPolling();
-          }
-          if (job.status === "WAITING_FOR_APPROVAL") {
-            // Background polling MUST NEVER automatically open the approval modal if this.modalDismissedByUser === true
-            if (this.modalDismissedByUser) {
-              return;
-            }
-            try {
-              const pendingRes = await this.apiFetch(`/api/v1/jobs/${targetJobId}/approvals/pending`, { timeoutMs: 2500 });
-              if (pendingRes && pendingRes.success && pendingRes.data) {
-                const p = pendingRes.data;
-                const approvalId = p.approval_id || store.stagedApproval.id;
-
-                // If already handled OR dismissed by user, NEVER reopen modal!
-                if (this.modalDismissedByUser || this.handledApprovalIds.has(approvalId)) {
-                  return;
-                }
-
-                store.stagedApproval.id = approvalId;
-                store.stagedApproval.token = p.approval_token || store.stagedApproval.token;
-                if (p.total_financial_commitment_usd) {
-                  store.stagedApproval.amountUSD = p.total_financial_commitment_usd;
-                }
-                store.stagedApproval.isStaged = true;
-
-                if (!this.modalDismissedByUser && !this.dom.modalOverlay.classList.contains("open")) {
-                  this.openApprovalGateModal();
-                }
-              }
-            } catch (_) {}
+        const job = await this.refreshJob();
+        if (!job) return;
+        if (job.status === "COMPLETED" || job.status === "FAILED" || job.status === "CANCELLED") {
+          this.stopPolling();
+        }
+        if (job.status === "WAITING_FOR_APPROVAL" && !this.modalDismissedByUser) {
+          const pendingRes = await this.apiFetch(`/api/v1/jobs/${targetJobId}/approvals/pending`, { timeoutMs: 2500 });
+          const p = pendingRes && pendingRes.success ? pendingRes.data : null;
+          if (p && !this.handledApprovalIds.has(p.approval_id) && !this.dom.modalOverlay.classList.contains("open")) {
+            this.openApprovalGateModal();
           }
         }
       } catch (_) {}
     }, 4000);
+  }
+
+  // --------------------------------------------------------------------------
+  // The live job: everything below is read from the server
+  // --------------------------------------------------------------------------
+  stepStatusForUi(status) {
+    const map = { COMPLETED: "completed", RUNNING: "running", WAITING_APPROVAL: "waiting-approval", WAITING_HUMAN: "waiting-approval", FAILED: "failed", SKIPPED: "completed" };
+    return map[status] || "pending";
+  }
+
+  async refreshJob() {
+    if (!store.activeJobId) return null;
+    const jobId = store.activeJobId;
+    let res;
+    try {
+      res = await this.apiFetch(`/api/v1/jobs/${encodeURIComponent(jobId)}`, { timeoutMs: 4000 });
+    } catch (err) {
+      return null;
+    }
+    if (!res || !res.success || !res.data || jobId !== store.activeJobId) return null;
+    const job = res.data;
+    store.job = job;
+    if (job.virtual_clock_date) {
+      store.virtualDate = new Date(job.virtual_clock_date);
+    }
+    store.tokensConsumed = job.total_tokens_consumed || 0;
+    store.runCostUSD = job.total_cost_usd || 0;
+    store.dagSteps = (job.steps || []).map(st => ({
+      id: st.step_id,
+      title: st.title,
+      specialist: st.assigned_specialist || "conductor",
+      tier: st.tier || 1,
+      status: this.stepStatusForUi(st.status),
+      rawStatus: st.status,
+      duration: st.duration_ms != null ? (st.duration_ms / 1000).toFixed(1) + "s" : "",
+      desc: st.summary || st.description || "",
+      tool: st.tool_name,
+      confidence: st.confidence_score
+    }));
+    const scored = (job.steps || []).filter(st => typeof st.confidence_score === "number" && st.status === "COMPLETED");
+    store.confidenceScore = scored.length ? Math.round(100 * Math.min(...scored.map(st => st.confidence_score))) : null;
+    // outputs of the steps the panels need (read once a step is completed)
+    for (const st of job.steps || []) {
+      if (st.status === "COMPLETED" && ["level_bids", "spec_audit", "forecast_schedule", "select_vendor", "search_documents", "report"].includes(st.tool_name) && !store.stepOutputs[st.step_id]) {
+        try {
+          const d = await this.apiFetch(`/api/v1/jobs/${encodeURIComponent(jobId)}/steps/${encodeURIComponent(st.step_id)}`, { timeoutMs: 6000 });
+          if (d && d.success) store.stepOutputs[st.step_id] = d.data;
+        } catch (_) {}
+      }
+    }
+    const award = Object.values(store.stepOutputs).find(o => o.tool_name === "select_vendor");
+    if (award && award.output && typeof award.output.projected_float_days === "number") store.scheduleFloatDays = award.output.projected_float_days;
+    try {
+      const esc = await this.apiFetch(`/api/v1/jobs/${encodeURIComponent(jobId)}/escalations?status=OPEN`, { timeoutMs: 4000 });
+      store.escalations = esc && esc.success ? esc.data : [];
+    } catch (_) { store.escalations = []; }
+    try {
+      const u = await this.apiFetch(`/api/v1/jobs/${encodeURIComponent(jobId)}/usage`, { timeoutMs: 4000 });
+      store.usage = u && u.success ? u.data : null;
+    } catch (_) { store.usage = null; }
+    await this.refreshJournal(jobId);
+    await this.loadMessages();
+    this.renderAll();
+    return job;
+  }
+
+  async refreshJournal(jobId) {
+    let res;
+    try {
+      res = await this.apiFetch(`/api/v1/jobs/${encodeURIComponent(jobId)}/journal`, { timeoutMs: 6000 });
+    } catch (_) { return; }
+    if (!res || !res.success || !res.data || jobId !== store.activeJobId) return;
+    const entries = res.data.entries || [];
+    store.llmCalls = res.data.llm_calls || [];
+    store.journal = res.data;
+    store.flaggedMessages = new Set(entries.filter(en => en.event === "SUSPECTED_PROMPT_INJECTION").map(en => en.data && en.data.event_id).filter(Boolean));
+    store.auditLedger = entries.map(e => ({
+      timestamp: (e.timestamp || "").slice(11, 19),
+      type: e.event,
+      key: e.step_id || e.actor_id || "",
+      status: e.event === "SUSPECTED_PROMPT_INJECTION" ? "FLAGGED" : "COMMITTED",
+      payload: e.summary || ""
+    }));
+    for (const e of entries) {
+      if (e.seq > store.lastJournalSeq) {
+        store.lastJournalSeq = e.seq;
+        const flagged = e.event === "SUSPECTED_PROMPT_INJECTION";
+        this.addThoughtCard({
+          time: (e.timestamp || "").slice(11, 19),
+          agent: "conductor",
+          agentLabel: flagged ? "SECURITY" : (e.actor_id || "Conductor"),
+          thought: `<strong>${this.escapeHtml(e.event)}</strong>${e.step_id ? " · " + this.escapeHtml(e.step_id) : ""}${e.summary ? ": " + this.escapeHtml(e.summary) : ""}`,
+          tool: null,
+          citations: []
+        });
+      }
+    }
+  }
+
+  journalGroup(event) {
+    if (/^(PLAN_|JOB_|REPLAN)/.test(event)) return "plan";
+    if (/^(STEP_|ACTION_)/.test(event)) return "steps";
+    if (/^APPROVAL_/.test(event)) return "approvals";
+    if (/^(EVENT_|SUSPECTED_)/.test(event)) return "events";
+    if (/^ESCALATION_/.test(event)) return "questions";
+    return "faults";
+  }
+
+  renderJournal() {
+    const host = document.getElementById("journal-timeline");
+    if (!host) return;
+    const j = store.journal;
+    const md = document.getElementById("btn-journal-md");
+    const js = document.getElementById("btn-journal-json");
+    if (md && js) {
+      const base = store.activeJobId ? `/api/v1/jobs/${encodeURIComponent(store.activeJobId)}/journal/export` : "#";
+      md.href = store.activeJobId ? `${base}?format=md` : "#";
+      js.href = store.activeJobId ? `${base}?format=json` : "#";
+    }
+    if (!j) { host.textContent = "Run a job to see its journal."; return; }
+    const e = t => this.escapeHtml(t == null ? "" : t);
+    const filter = this.journalFilter || "all";
+    const labels = { all: "All", plan: "Plan", steps: "Steps", approvals: "Approvals", events: "Events", questions: "Questions", faults: "Crashes, duplicates, faults" };
+    const bySpec = {};
+    for (const c of j.specialist_calls || []) bySpec[c.step_id] = c;
+    const llmByStep = {};
+    for (const c of j.llm_calls || []) (llmByStep[c.step_id] = llmByStep[c.step_id] || []).push(c);
+    const rows = (j.entries || []).filter(en => filter === "all" || this.journalGroup(en.event) === filter).map(en => {
+      const spec = en.event === "STEP_COMPLETED" || en.event === "STEP_FAILED" ? bySpec[en.step_id] : null;
+      const llm = en.event === "STEP_COMPLETED" ? (llmByStep[en.step_id] || []) : [];
+      const detail = spec ? ` · ${e(spec.specialist)}/${e(spec.tool)}${spec.confidence != null ? " · confidence " + Math.round(spec.confidence * 100) + "%" : ""} · ${e(spec.duration_ms)} ms${spec.citations ? " · " + spec.citations + " citations" : ""}${llm.length ? " · " + llm.map(c => `${e(c.provider)}/${e(c.model)} ${c.input_tokens}+${c.output_tokens} tok $${(c.cost_usd_billed ?? 0).toFixed(4)}`).join(", ") : ""}` : "";
+      const colour = this.journalGroup(en.event) === "faults" || en.event === "SUSPECTED_PROMPT_INJECTION" || /FAILED|REJECTED|INVALIDATED/.test(en.event) ? "var(--risk-text)" : "var(--text-primary)";
+      return `<div style="display:flex; gap:8px; padding:4px 0; border-bottom:1px solid var(--border-color, #2a3344);">
+        <span class="mono" style="min-width:64px; color:var(--text-muted);">${e((en.timestamp || "").slice(11, 19))}</span>
+        <span class="mono" style="min-width:56px; color:var(--text-muted);">${e((en.virtual_date || "").slice(0, 10))}</span>
+        <strong style="min-width:190px; color:${colour};">${e(en.event)}</strong>
+        <span>${en.step_id ? `<code>${e(en.step_id)}</code> ` : ""}${e(en.summary)}${detail}</span></div>`;
+    }).join("");
+    host.innerHTML = `<div style="margin-bottom:6px;">${Object.entries(labels).map(([k, v]) => `<button type="button" class="filter-btn journal-filter ${k === filter ? "active" : ""}" data-filter="${k}">${e(v)}</button>`).join(" ")}
+      <span style="color:var(--text-muted); margin-left:8px;">${j.totals.entries} rows · ${j.totals.specialist_calls} specialist calls (${j.totals.failed_calls} failed) · ${j.totals.llm_calls} model calls</span></div>${rows || "<div>No rows in this group.</div>"}`;
+    host.querySelectorAll(".journal-filter").forEach(b => b.addEventListener("click", () => { this.journalFilter = b.dataset.filter; this.renderJournal(); }));
+  }
+
+  renderFooter() {
+    const el = document.getElementById("run-footer");
+    if (!el) return;
+    const u = store.usage;
+    if (!store.job || !u) { el.textContent = "No job yet."; return; }
+    if (!u.llm_used) { el.textContent = `Job ${store.job.job_id}: ${u.statement}`; return; }
+    const roles = Object.entries(u.models_by_role).map(([r, m]) => `${r}: ${m.join(", ")}`).join(" · ");
+    el.textContent = `${u.providers.join(", ")} · ${roles} · ${u.calls} call(s)${u.failed_calls ? " (" + u.failed_calls + " failed)" : ""} · ${u.input_tokens} in / ${u.output_tokens} out tokens · ${(u.latency_ms_total / 1000).toFixed(1)} s total, ${u.latency_ms_p50 ?? "—"} ms median · billed $${(u.cost_usd_billed ?? 0).toFixed(4)} (list price $${(u.cost_usd_list_price ?? 0).toFixed(4)}) · ${u.cache_hits} cache hit(s)`;
+  }
+
+  async loadProjects() {
+    try {
+      const res = await this.apiFetch("/api/v1/projects", { timeoutMs: 6000 });
+      store.projects = res.data || [];
+    } catch (err) {
+      this.showToast(`Could not list the projects: ${err.message || err}`, "danger");
+      return;
+    }
+    if (!store.projectId && store.projects.length) store.projectId = (store.projects.find(p => p.project_id === "project-alpha") || store.projects[0]).project_id;
+    const sel = document.getElementById("project-select");
+    if (sel) {
+      sel.innerHTML = store.projects.map(p => `<option value="${this.escapeHtml(p.project_id)}"${p.project_id === store.projectId ? " selected" : ""}>${this.escapeHtml(p.project_name)}</option>`).join("");
+      if (!sel.dataset.bound) {
+        sel.dataset.bound = "1";
+        sel.addEventListener("change", async () => {
+          this.stopPolling();
+          store.projectId = sel.value;
+          store.activeJobId = null; store.job = null; store.stepOutputs = {}; store.dagSteps = []; store.journal = null; store.usage = null;
+          store.escalations = []; store.lastJournalSeq = 0; store.auditLedger = [];
+          this.populateInitialThoughtStream();
+          await this.loadProjectContext();
+          this.showToast("Project changed. Start a job for it.", "info");
+        });
+      }
+    }
+  }
+
+  async loadQuickPrompts() {
+    const grid = document.getElementById("quick-prompts-grid");
+    if (!grid || !store.projectId) return;
+    let list = [];
+    try {
+      const res = await this.apiFetch(`/api/v1/projects/${encodeURIComponent(store.projectId)}/prompts`, { timeoutMs: 6000 });
+      list = res.data || [];
+    } catch (_) { list = []; }
+    grid.innerHTML = list.length ? list.map((p, i) => `
+      <button type="button" class="starter-card scenario-chip quick-prompt" data-index="${i}" title="${this.escapeHtml(p.prompt)}">
+        <div class="starter-card-title"><span>${this.escapeHtml(p.label)}</span></div>
+        <div class="starter-card-desc">${this.escapeHtml(p.prompt.length > 70 ? p.prompt.slice(0, 70) + "…" : p.prompt)}</div>
+      </button>`).join("") : `<div style="color:var(--text-muted); font-size:11px;">No example requests are defined for this project. Type your own.</div>`;
+    grid.querySelectorAll(".quick-prompt").forEach(btn => btn.addEventListener("click", () => {
+      const p = list[Number(btn.dataset.index)];
+      this.dom.promptInput.value = p.prompt;
+      this.runPromptJob(p.prompt);
+    }));
+  }
+
+  async loadMessages() {
+    if (!store.projectId) return;
+    const asOf = (store.job && store.job.virtual_clock_date) || null;
+    try {
+      const res = await this.apiFetch(`/api/v1/projects/${encodeURIComponent(store.job?.project_id || store.projectId)}/mailbox${asOf ? "?as_of=" + encodeURIComponent(asOf) : ""}`, { timeoutMs: 6000 });
+      store.messages = res.data || [];
+    } catch (_) { /* keep what is shown */ }
+  }
+
+
+  renderDocumentsBrowser() {
+    const list = document.getElementById("documents-list");
+    if (!list) return;
+    const e = t => this.escapeHtml(t == null ? "" : t);
+    list.innerHTML = (store.docs || []).map(d => `<div><button type="button" class="filter-btn doc-open" data-doc="${e(d.doc_id)}" style="width:100%; text-align:left; margin:2px 0;">${e(d.title)}<br><small>${e(d.type)} · ${e(d.doc_id)}</small></button></div>`).join("") || "No documents.";
+    list.querySelectorAll(".doc-open").forEach(b => b.addEventListener("click", () => this.openDocument(b.dataset.doc)));
+  }
+
+  async openDocument(docId) {
+    const view = document.getElementById("documents-viewer");
+    view.textContent = "Loading…";
+    const e = t => this.escapeHtml(t == null ? "" : t);
+    try {
+      const r = await this.apiFetch(`/api/v1/projects/${encodeURIComponent(store.projectId)}/documents/${encodeURIComponent(docId)}/content`, { timeoutMs: 8000 });
+      const doc = store.docs.find(d => d.doc_id === docId) || {};
+      let body = "";
+      if (doc.type === "spec") {
+        body = (r.data.sections || []).map(part => `<h4>${e(part.part_number)} ${e(part.part_title)}</h4>` + (part.articles || []).map(a => `<div style="margin:6px 0;"><strong>${e(a.article_code)} ${e(a.article_title)}</strong> <small>(p.${e(a.page_number)})</small>` + (a.paragraphs || []).map(p => `<div id="loc-${e(a.article_code)}-p${e(p.paragraph_index)}"><code>${e(a.article_code)}/p${e(p.paragraph_index)}</code> ${e(p.text)}${this.chipHtml({ document_id: docId, locator: a.article_code + "/p" + p.paragraph_index, page_number: a.page_number, verbatim_snippet: p.text }, "place")}</div>`).join("") + `</div>`).join("")).join("");
+      } else if (doc.type === "bid_set") {
+        body = (r.data.bids || []).map(b => `<h4>${e(b.vendor_name)} (${e(b.bid_id)})</h4>` + (b.proposal_pages || []).map(pg => `<div style="margin:6px 0;"><code>${e(b.bid_id)}/p${e(pg.page)}</code> ${e(pg.text)}${this.chipHtml({ document_id: docId, locator: b.bid_id + "/p" + pg.page, page_number: pg.page, verbatim_snippet: pg.text.slice(0, 60) }, "place")}</div>`).join("")).join("");
+      } else {
+        body = `<pre style="white-space:pre-wrap;">${e(JSON.stringify(r.data, null, 2))}</pre>`;
+      }
+      view.innerHTML = `<h3>${e(doc.title || docId)}</h3>${body}`;
+    } catch (err) {
+      view.textContent = `Could not open the document: ${err.message || err}`;
+    }
+  }
+
+  renderNeedsInput() {
+    const host = document.getElementById("needs-input-card");
+    if (!host) return;
+    const list = store.escalations || [];
+    if (!list.length) { host.innerHTML = ""; return; }
+    const e = t => this.escapeHtml(t == null ? "" : t);
+    host.innerHTML = list.map(esc => `
+      <div class="staged-gate-alert-card" data-escalation-id="${e(esc.escalation_id)}" style="margin-bottom:8px;">
+        <div class="staged-gate-alert-title">Needs your input · ${e(String(esc.type).split("_").join(" "))}${esc.step_id ? " · step " + e(esc.step_id) : ""}</div>
+        <p style="font-size:11px; color:var(--text-secondary);">${e(esc.question)}</p>
+        ${(esc.evidence || []).slice(0, 3).map(ev => `<p style="font-size:10px; color:var(--text-muted);">• ${e(ev.summary || (ev.what ? ev.what.replace(/[.]$/, "") + (ev.why ? ". " + ev.why : "") : (ev.error ? "Attempt " + ev.attempt + ": " + ev.error : "The details are in the audit log.")))}</p>`).join("")}
+        <input type="text" class="feedback-textarea esc-name" style="height:30px; min-height:30px; resize:none; margin:4px 0;" maxlength="120" placeholder="Your name (logged with the answer)">
+        <input type="text" class="feedback-textarea esc-value" style="height:30px; min-height:30px; resize:none; margin-bottom:4px;" placeholder="Extra information, if the option needs it (optional)">
+        <div style="display:flex; flex-wrap:wrap; gap:6px;">
+          ${(esc.options || []).map(o => `<button type="button" class="staged-gate-alert-btn esc-option" data-option-id="${e(o.option_id)}" title="${e(o.effect)}${o.recommended ? " — Recommended: " + e(o.reason) : ""}">${o.recommended ? "★ " : ""}${e(o.label)}</button>`).join("")}
+        </div>
+      </div>`).join("");
+    host.querySelectorAll(".esc-option").forEach(btn => btn.addEventListener("click", () => {
+      const card = btn.closest("[data-escalation-id]");
+      this.answerEscalation(card.dataset.escalationId, btn.dataset.optionId, card.querySelector(".esc-name").value.trim(), card.querySelector(".esc-value").value.trim());
+    }));
+  }
+
+  // What the job came to, in plain words: what was done, what was NOT done, and for a question the passages that answer it (with source chips)
+  renderResult() {
+    const host = document.getElementById("result-card");
+    if (!host) return;
+    const job = store.job;
+    if (!job || !["COMPLETED", "FAILED"].includes(job.status)) { host.innerHTML = ""; return; }
+    const e = t => this.escapeHtml(t == null ? "" : t);
+    const outputs = Object.values(store.stepOutputs);
+    const report = outputs.find(o => o.tool_name === "report");
+    const search = outputs.find(o => o.tool_name === "search_documents");
+    const notDone = (report && report.output && report.output.not_done) || [];
+    const failed = job.status === "FAILED";
+    const title = failed ? (notDone.length ? "Not done" : "The job failed") : (notDone.length ? "Done, with changes" : "Done");
+    let html = `<div class="staged-gate-alert-card" style="margin-bottom:8px; ${failed ? "" : "border-color:var(--success-text, #3fb950);"}">
+      <div class="staged-gate-alert-title">Result · ${e(title)}</div>`;
+    if (report && report.output && report.output.headline) html += `<p style="font-size:11px; color:var(--text-secondary);">${e(report.output.headline)}</p>`;
+    html += notDone.map(m => `<p style="font-size:11px; color:var(--risk-text);">✗ ${e(m)}</p>`).join("");
+    if (search && search.output) {
+      const o = search.output, cites = search.citations || [];
+      html += (o.hits || []).slice(0, 6).map((h, i) => {
+        const c = cites[i] || { document_id: h.document_id, document_title: h.document_title, page_number: h.page, locator: h.locator, verbatim_snippet: h.snippet };
+        return `<p style="font-size:11px; color:var(--text-secondary); margin:4px 0;">“${e(h.snippet)}” <span style="color:var(--text-muted);">${e(h.context)}</span>${this.chipHtml(c, "source")}</p>`;
+      }).join("");
+      if ((o.unmatched_terms || []).length) html += `<p style="font-size:11px; color:var(--risk-text);">The project documents do not mention: ${e(o.unmatched_terms.join(", "))}.</p>`;
+      if (!(o.hits || []).length) html += `<p style="font-size:11px; color:var(--risk-text);">No passage answers this. Nothing was made up.</p>`;
+    }
+    host.innerHTML = html + "</div>";
+  }
+
+  async answerEscalation(escalationId, optionId, name, value) {
+    if (!name) { this.showToast("Type your name: the answer is logged with it.", "danger"); return; }
+    try {
+      await this.apiFetch(`/api/v1/jobs/${encodeURIComponent(store.activeJobId)}/escalations/${encodeURIComponent(escalationId)}/answer`, {
+        method: "POST", body: JSON.stringify({ answered_by: name, option_id: optionId, value: value || null }), timeoutMs: 120000
+      });
+      this.showToast("Answer recorded; the job continues.", "success");
+    } catch (err) {
+      this.showToast(`The answer was not accepted: ${err.message || err}`, "danger");
+    }
+    this.startPolling(store.activeJobId);
+  }
+
+  async loadProjectContext() {
+    if (!store.projects.length) await this.loadProjects();
+    const pid = encodeURIComponent(store.projectId || "");
+    try {
+      const docs = await this.apiFetch(`/api/v1/projects/${pid}/documents`, { timeoutMs: 6000 });
+      store.docs = docs.data || [];
+      const proj = store.projects.find(p => p.project_id === store.projectId);
+      store.currentProject = proj ? proj.project_name : store.currentProject;
+      const get = async type => {
+        const d = store.docs.find(x => x.type === type);
+        if (!d) return null;
+        const r = await this.apiFetch(`/api/v1/projects/${pid}/documents/${encodeURIComponent(d.doc_id)}/content`, { timeoutMs: 8000 });
+        return r.data;
+      };
+      const sub = await get("submittal_log");
+      store.submittals = ((sub && sub.submittals) || []).map(item => {
+        const due = new Date(item.scheduled_submission_date + "T00:00:00Z");
+        const days = item.review_status === "Late" ? Math.max(0, Math.floor((store.virtualDate - due) / 86400000)) : 0;
+        return { ...item, days_overdue: days };
+      });
+      const sch = await get("schedule");
+      store.schedule = sch;
+      store.cpmActivities = ((sch && sch.activities) || []).map(a => ({ id: a.activity_id, name: a.activity_name, duration: a.duration_days, critical: a.is_critical, float: a.total_float }));
+      store.spec = await get("spec");
+    } catch (err) {
+      this.showToast(`Could not load the project data: ${err.message || err}`, "danger");
+    }
+    await this.loadMessages();
+    await this.loadQuickPrompts();
+    this.renderAll();
+  }
+
+  // --------------------------------------------------------------------------
+  // Sources: every cited value has a chip; the chip opens the exact place in the project's own document
+  // --------------------------------------------------------------------------
+  normCite(c) {
+    if (!c) return null;
+    return {
+      document_id: c.document_id || null,
+      title: c.document_title || c.source_document || null,
+      page: c.page_number ?? c.page ?? null,
+      locator: c.locator || null,
+      quote: c.verbatim_snippet || c.verbatim_quote || c.quote || "",
+      verified: typeof c.verified === "boolean" ? c.verified : null
+    };
+  }
+
+  chipHtml(c, label) {
+    const ref = this.normCite(c);
+    if (!ref) return "";
+    store.sourceRefs.push(ref);
+    const mark = ref.verified === true ? "✓ " : ref.verified === false ? "✗ " : "";
+    return `<button type="button" class="source-chip" data-src="${store.sourceRefs.length - 1}" title="Open the source: ${this.escapeHtml(ref.title || "")}${ref.page ? ", p." + this.escapeHtml(ref.page) : ""}" style="margin-left:4px; padding:0 5px; font-size:10px; border:1px solid var(--border-color, #2a3344); border-radius:9px; background:transparent; color:var(--amber-primary); cursor:pointer;">${mark}${this.escapeHtml(label || "source")}</button>`;
+  }
+
+  computedChipHtml(label, inputs) {
+    store.sourceRefs.push({ computed: true, label, inputs });
+    return `<button type="button" class="source-chip" data-src="${store.sourceRefs.length - 1}" title="Computed from: ${this.escapeHtml(inputs.map(i => i.label).join(", "))}" style="margin-left:4px; padding:0 5px; font-size:10px; border:1px solid var(--border-color, #2a3344); border-radius:9px; background:transparent; color:var(--info-text, #7aa2ff); cursor:pointer;">computed from</button>`;
+  }
+
+  chipEl(c, label) {
+    const tmp = document.createElement("span");
+    tmp.innerHTML = this.chipHtml(c, label);
+    return tmp.firstElementChild;
+  }
+
+  bindSourcePanel() {
+    document.addEventListener("click", ev => {
+      const chip = ev.target.closest && ev.target.closest(".source-chip");
+      if (chip) {
+        ev.preventDefault();
+        ev.stopPropagation();
+        this.openSource(store.sourceRefs[Number(chip.dataset.src)]);
+      }
+    });
+    const close = document.getElementById("source-panel-close");
+    if (close) close.addEventListener("click", () => { document.getElementById("source-panel").style.display = "none"; });
+  }
+
+  highlighted(text, span) {
+    const e = t => this.escapeHtml(t);
+    if (!span) return e(text);
+    return `${e(text.slice(0, span[0]))}<mark style="background:#f5b942; color:#111;">${e(text.slice(span[0], span[1]))}</mark>${e(text.slice(span[1]))}`;
+  }
+
+  async openSource(ref) {
+    const panel = document.getElementById("source-panel");
+    const body = document.getElementById("source-panel-body");
+    const title = document.getElementById("source-panel-title");
+    if (!panel || !body || !ref) return;
+    panel.style.display = "block";
+    const e = t => this.escapeHtml(t == null ? "" : t);
+    if (ref.computed) {
+      title.textContent = "Computed value";
+      body.innerHTML = `<p><strong>${e(ref.label)}</strong> is computed from these inputs:</p>` + ref.inputs.map(i => `<div style="margin:6px 0;">${e(i.label)}: <strong>${e(i.value)}</strong>${i.cite ? this.chipHtml(i.cite, "source") : ""}</div>`).join("");
+      return;
+    }
+    title.textContent = "Source";
+    body.textContent = "Loading…";
+    const pid = encodeURIComponent(store.job?.project_id || store.projectId || "");
+    const qs = new URLSearchParams();
+    if (ref.page != null) qs.set("page", ref.page);
+    if (ref.quote) qs.set("quote", ref.quote);
+    let url;
+    if (ref.document_id && ref.locator) {
+      if (ref.locator) qs.set("locator", ref.locator);
+      url = `/api/v1/projects/${pid}/documents/${encodeURIComponent(ref.document_id)}?${qs}`;
+    } else {
+      if (ref.title) qs.set("title", ref.title);
+      if (ref.document_id) qs.set("document_id", ref.document_id);
+      url = `/api/v1/projects/${pid}/sources/find?${qs}`;
+    }
+    let res;
+    try {
+      res = await this.apiFetch(url, { timeoutMs: 6000 });
+    } catch (err) {
+      body.innerHTML = `<p style="color:var(--risk-text);">The cited place could not be shown: ${e(err.message || err)}</p>`;
+      return;
+    }
+    const d = res.data;
+    const badge = ref.quote
+      ? (d.quote_found ? `<span style="color:var(--success-text);">✓ The quote is at this place</span>` : `<span style="color:var(--risk-text);">✗ The quote is NOT at this place</span>`)
+      : "";
+    body.innerHTML = `
+      <div><strong>${e(d.document_title)}</strong></div>
+      <div style="color:var(--text-muted); margin:2px 0 8px;">${e(d.place)} · page ${e(d.page)} · locator <code>${e(d.locator)}</code></div>
+      <div style="margin-bottom:8px;">${badge}${ref.verified === true ? " · verified when it was recorded" : ref.verified === false ? " · NOT verified when it was recorded" : ""}</div>
+      <div style="padding:8px; border:1px solid var(--border-color, #2a3344); border-radius:6px; line-height:1.5;">${this.highlighted(d.text, d.quote_span)}</div>
+      ${(d.also_on_this_page || []).length ? `<div style="margin-top:10px; color:var(--text-muted);">Also on this page:</div>` + d.also_on_this_page.map(o => `<div style="margin:4px 0; padding:6px; border-left:2px solid var(--border-color, #2a3344);"><em>${e(o.place)}</em><br>${e(o.text)}</div>`).join("") : ""}`;
+  }
+
+  docIdOfType(type) {
+    const d = (store.docs || []).find(x => x.type === type);
+    return d ? d.doc_id : null;
   }
 
   stopPolling() {
@@ -1261,27 +1210,13 @@ class AmberMissionControlUI {
         });
         break;
       case "STEP_UPDATED":
-        const step = store.dagSteps.find(s => s.id === msg.step_id || s.title.toLowerCase().includes((msg.step_id || '').toLowerCase()));
-        if (step) {
-          step.status = (msg.status || '').toLowerCase();
-          this.renderDagSteps();
-        }
+        this.refreshJob();
         break;
       case "APPROVAL_REQUIRED":
         const reqApprovalId = msg.approval_id || store.stagedApproval.id;
         if (this.modalDismissedByUser || this.handledApprovalIds.has(reqApprovalId)) {
           return;
         }
-        if (msg.approval_token) {
-          store.stagedApproval.token = msg.approval_token;
-        }
-        if (msg.approval_id) {
-          store.stagedApproval.id = msg.approval_id;
-        }
-        if (msg.cost_usd) {
-          store.stagedApproval.amountUSD = msg.cost_usd;
-        }
-        store.stagedApproval.isStaged = true;
         if (!this.modalDismissedByUser && !this.dom.modalOverlay.classList.contains("open")) {
           this.openApprovalGateModal();
         }
@@ -1302,47 +1237,42 @@ class AmberMissionControlUI {
   // --------------------------------------------------------------------------
   async runPromptJob(promptText, scenarioKey = null) {
     await this.withButtonLock(this.dom.btnRunPrompt, async () => {
-      const prompt = promptText || this.dom.promptInput.value.trim() || "Get the 480 V switchgear package for Project Alpha ordered within budget $425k; verify submittals & schedule float impact.";
-      let liveJobOk = false;
-
-      try {
-        const payload = {
-          prompt: prompt,
-          max_budget_usd: 425000.0,
-          target_date: "2027-08-15",
-          project_id: "project-alpha",
-          autonomous_mode: false
-        };
-        const res = await this.apiFetch("/api/v1/jobs", {
-          method: "POST",
-          body: JSON.stringify(payload)
-        });
-
-        if (res && res.success && res.data?.job_id) {
-          liveJobOk = true;
-          store.activeJobId = res.data.job_id;
-          this.connectWebSocket(store.activeJobId);
-          this.startPolling(store.activeJobId);
-          this.showToast(`Live job initialized: ${store.activeJobId}`, "success");
-
-          // Advance execution on backend
-          try {
-            await this.apiFetch(`/api/v1/jobs/${store.activeJobId}/execute`, {
-              method: "POST",
-              body: JSON.stringify({ auto_approve_tier3: false })
-            });
-          } catch (eExec) {
-            console.debug("Job execution dispatched:", eExec);
-          }
-        }
-      } catch (err) {
-        console.warn("Live job creation fell back to standalone engine:", err);
+      const prompt = (promptText || this.dom.promptInput.value || "").trim();
+      if (!prompt) {
+        this.showToast("Type a request first.", "info");
+        return;
       }
-
-      // Execute scenario presentation for UI responsiveness
-      const query = prompt.toLowerCase();
-      const detectedScenario = scenarioKey || ((query.includes("submittal") || query.includes("chase") || query.includes("late")) ? "submittals" : "procure");
-      this.executeScenario(detectedScenario, liveJobOk);
+      let res;
+      try {
+        res = await this.apiFetch("/api/v1/jobs", { method: "POST", body: JSON.stringify({ prompt, project_id: store.projectId || "project-alpha", autonomous_mode: false }) });
+      } catch (err) {
+        this.showToast(`The job could not be created: ${err.message || err}`, "danger");
+        return;
+      }
+      if (!res || !res.success || !res.data?.job_id) {
+        this.showToast("The server did not create the job.", "danger");
+        return;
+      }
+      store.activeJobId = res.data.job_id;
+      store.stepOutputs = {};
+      store.lastJournalSeq = 0;
+      store.journal = null;
+      store.usage = null;
+      this.handledApprovalIds = new Set();
+      this.modalDismissedByUser = false;
+      this.dom.streamEntriesList.innerHTML = "";
+      store.streamEntries = [];
+      this.connectWebSocket(store.activeJobId);
+      this.showToast(`Job ${store.activeJobId} started.`, "success");
+      this.startPolling(store.activeJobId);
+      try {
+        await this.apiFetch(`/api/v1/jobs/${store.activeJobId}/execute`, { method: "POST", body: JSON.stringify({ auto_approve_tier3: false }), timeoutMs: 120000 });
+      } catch (err) {
+        this.showToast(`Running the job failed: ${err.message || err}`, "danger");
+      }
+      await this.refreshJob();
+      const q = prompt.toLowerCase();
+      this.activateTab(q.includes("submittal") || q.includes("chase") || q.includes("late") ? "tab-submittals" : "tab-bids");
     });
   }
 
@@ -1352,6 +1282,8 @@ class AmberMissionControlUI {
   renderAll() {
     this.updateVirtualDateDisplay();
     this.renderDagSteps();
+    this.renderNeedsInput();
+    this.renderResult();
     this.renderSubmittalsTable();
     this.renderSpecViewer();
     this.renderBidMatrix();
@@ -1363,6 +1295,10 @@ class AmberMissionControlUI {
 
   updateVirtualDateDisplay() {
     const dStr = store.virtualDate.toISOString().split("T")[0];
+    // Day number = whole days since the project's baseline date (measured from the project clock, not a counter that nothing updates)
+    const project = (store.projects || []).find(p => p.project_id === store.projectId);
+    const base = new Date(`${(project && project.baseline_date) || "2027-02-01"}T00:00:00Z`);
+    store.virtualDay = Math.max(0, Math.floor((store.virtualDate - base) / 86400000));
     if (this.dom.simDayBadge) this.dom.simDayBadge.textContent = `DAY ${String(store.virtualDay).padStart(2, '0')}`;
     if (this.dom.simVirtualDate) this.dom.simVirtualDate.textContent = dStr;
 
@@ -1373,10 +1309,15 @@ class AmberMissionControlUI {
   }
 
   updateHeaderGauges() {
-    this.dom.confidenceFill.style.width = `${store.confidenceScore}%`;
-    this.dom.confidenceScore.textContent = `${store.confidenceScore}%`;
+    this.dom.confidenceFill.style.width = store.confidenceScore == null ? "0%" : `${store.confidenceScore}%`;
+    this.dom.confidenceScore.textContent = store.confidenceScore == null ? "—" : `${store.confidenceScore}%`;
 
-    if (store.scheduleFloatDays < 0) {
+    if (store.scheduleFloatDays == null) {
+      this.dom.scheduleRiskBadge.className = "schedule-risk-badge";
+      this.dom.scheduleRiskText.textContent = "—";
+      this.dom.tabBadgeCpm.className = "workbench-tab-badge";
+      this.dom.tabBadgeCpm.textContent = "—";
+    } else if (store.scheduleFloatDays < 0) {
       this.dom.scheduleRiskBadge.className = "schedule-risk-badge critical";
       this.dom.scheduleRiskText.textContent = `${store.scheduleFloatDays}d Critical Slip`;
       this.dom.tabBadgeCpm.className = "workbench-tab-badge danger";
@@ -1389,20 +1330,45 @@ class AmberMissionControlUI {
     }
 
     if (this.dom.tokenCountBadge) this.dom.tokenCountBadge.textContent = store.tokensConsumed.toLocaleString();
-    if (this.dom.costBadge) this.dom.costBadge.textContent = `$${store.runCostUSD.toFixed(2)} USD`;
+    if (this.dom.costBadge) this.dom.costBadge.textContent = store.job ? `$${store.runCostUSD.toFixed(4)} USD` : "—";
+    const pname = document.getElementById("current-project-name");
+    if (pname) pname.textContent = store.currentProject || "—";
+    const usage = document.getElementById("model-usage-line");
+    if (usage) {
+      const u = store.usage;
+      usage.textContent = !store.job || !u ? "no job yet" : !u.llm_used ? u.statement.replace(/\.$/, "") : `${u.calls} call(s) · ${Object.values(u.models_by_role).flat().join(", ")} · ${u.input_tokens} in / ${u.output_tokens} out tokens · median ${u.latency_ms_p50 ?? "—"} ms · ${u.cache_hits} cache hit(s)`;
+    }
+    const ledger = document.getElementById("ledger-count");
+    if (ledger) ledger.textContent = store.job ? `${store.auditLedger.length} rows` : "—";
+    if (this.dom.dagTimeEst) {
+      const total = (store.job?.steps || []).reduce((a, st) => a + (st.duration_ms || 0), 0);
+      this.dom.dagTimeEst.textContent = store.job ? `Step time: ${(total / 1000).toFixed(1)}s` : "—";
+    }
   }
 
   // --------------------------------------------------------------------------
   // Left Pane: Plan & DAG Tree
   // --------------------------------------------------------------------------
   renderDagSteps() {
+    if (!store.dagSteps.length) {
+      this.dom.dagProgressBadge.textContent = "0/0 STEPS";
+      this.dom.dagOverallStatus.textContent = store.job ? store.job.status.replace(/_/g, " ") : "NO JOB";
+      this.dom.dagStepsList.innerHTML = `<div style="padding:16px; color:var(--text-muted); font-size:11px;">${store.job ? "This job has no plan yet. See the questions waiting for you." : "Run a job to see its plan here."}</div>`;
+      return;
+    }
     let completedCount = store.dagSteps.filter(s => s.status === "completed").length;
     this.dom.dagProgressBadge.textContent = `${completedCount}/${store.dagSteps.length} STEPS`;
 
     const waiting = store.dagSteps.some(s => s.status === "waiting-approval");
     const failed = store.dagSteps.some(s => s.status === "failed");
-    if (waiting) {
+    if (store.job && store.job.status === "CANCELLED") {
+      this.dom.dagOverallStatus.textContent = "CANCELLED";
+      this.dom.dagOverallStatus.style.color = "var(--risk-text)";
+    } else if (waiting) {
       this.dom.dagOverallStatus.textContent = "WAITING APPROVAL";
+      this.dom.dagOverallStatus.style.color = "var(--risk-text)";
+    } else if (store.job && store.job.status === "FAILED" && !failed) {      // every step ran, but the job did not do what was asked: never show COMPLETED
+      this.dom.dagOverallStatus.textContent = "NOT DONE";
       this.dom.dagOverallStatus.style.color = "var(--risk-text)";
     } else if (failed) {
       this.dom.dagOverallStatus.textContent = "REJECTED";
@@ -1467,89 +1433,7 @@ class AmberMissionControlUI {
   // Center Pane: Thought Stream & Tool Activity
   // --------------------------------------------------------------------------
   populateInitialThoughtStream() {
-    this.dom.streamEntriesList.innerHTML = "";
-    
-    // Initial grounded stream demonstrating rich multi-agent trace
-    const initialStream = [
-      {
-        time: "08:31:02",
-        agent: "conductor",
-        agentLabel: "Conductor",
-        thought: "Decomposing construction objective: <strong>'Get 480V switchgear package for Project Alpha ordered within budget $425k by required date 2027-08-15'</strong>. Generating 7-step long-horizon DAG and dispatching Specialist Agents.",
-        tool: null,
-        citations: []
-      },
-      {
-        time: "08:31:05",
-        agent: "spec_inspector",
-        agentLabel: "Spec Inspector",
-        thought: "Parsed CSI Division 26 24 19 (Low-Voltage Switchgear). Mandatory compliance baselines extracted: 4000A continuous main bus, 100 kAIC interrupting capacity at 480V, 100% copper bus metallurgy, and NEMA 3R walk-in outdoor weatherproof enclosure.",
-        tool: {
-          name: "parse_spec_section",
-          input: { spec_code: "26 24 19", part: "2", target_parameters: ["bus_ampacity", "interrupting_rating", "bus_material", "enclosure_type"] },
-          output: { found: true, page: 6, clause: "2.2.C", mandatory_requirement: "100 kAIC at 480V minimum symmetrical interrupting capacity" }
-        },
-        citations: [
-          { label: "Spec 26 24 19 §2.2.C", targetTab: "tab-spec", targetId: "clause-2-2-c" },
-          { label: "Spec 26 24 19 §2.3.B", targetTab: "tab-spec", targetId: "clause-2-3-b" }
-        ]
-      },
-      {
-        time: "08:31:12",
-        agent: "submittal_tracker",
-        agentLabel: "Submittal Tracker",
-        thought: "Audited Master Submittal Register for Division 26. Found 15 equipment packages. Item <strong>SUB-26-001 (480V Main Switchgear Lineup)</strong> is currently 17 days past scheduled date. Requires immediate release to avoid eroding downstream installation float.",
-        tool: {
-          name: "query_submittal_log",
-          input: { status_filter: "Late", min_days_overdue: 7, division_prefix: "26" },
-          output: { total_items: 15, delinquent_items: 3, critical_submittal: "SUB-26-001" }
-        },
-        citations: [
-          { label: "Submittal SUB-26-001", targetTab: "tab-submittals", targetId: "row-sub-26-001" }
-        ]
-      },
-      {
-        time: "08:31:18",
-        agent: "bid_analyst",
-        agentLabel: "Bid Analyst",
-        thought: "Audited 3 vendor bids: <strong>Schneider Electric</strong> meets all specifications ($385,000 base, 20w lead time, 100 kAIC & NEMA 3R); <strong>Eaton Electrical</strong> was disqualified due to 65 kAIC rating; <strong>Siemens Energy</strong> reached $425,000 budget ceiling.",
-        tool: {
-          name: "level_vendor_bids",
-          input: { bid_ids: ["BID-SE-2027-01", "BID-EATON-2027-02", "BID-SIEMENS-2027-03"], budget_usd: 425000.0 },
-          output: { winner: "Schneider Electric", savings_vs_budget: 40000.0, disqualified: "Eaton (65 kAIC)" }
-        },
-        citations: [
-          { label: "Bid SE-2027-01 ($385k)", targetTab: "tab-bids", targetId: "bid-schneider-col" },
-          { label: "Bid EATON-2027-02 (65 kAIC)", targetTab: "tab-bids", targetId: "bid-eaton-col" }
-        ]
-      },
-      {
-        time: "08:31:25",
-        agent: "schedule_cpm",
-        agentLabel: "CPM Forecaster",
-        thought: "Executed CPM forward & backward passes from target order date 2027-02-15 to required on-site date 2027-08-15. Schneider's 20-week lead time finishes on 2027-08-05, preserving <strong>+14 Days Total Float</strong> to crane installation milestone. Eaton's 26-week lead time creates -18 Days Critical Path Slip.",
-        tool: {
-          name: "calculate_schedule_slack",
-          input: { activity_id: "ACT-120", lead_time_weeks: 20, target_order: "2027-02-15", on_site_req: "2027-08-15" },
-          output: { projected_delivery: "2027-08-05", total_float_remaining: 14, feasible: true }
-        },
-        citations: [
-          { label: "CPM Act ACT-120 (PO-26-01)", targetTab: "tab-cpm", targetId: "gantt-act-120" },
-          { label: "CPM Act ACT-150 (Fabrication)", targetTab: "tab-cpm", targetId: "gantt-act-150" }
-        ]
-      },
-      {
-        time: "08:31:30",
-        agent: "conductor",
-        agentLabel: "Conductor",
-        thought: "Arbitration Complete: <strong>Schneider Electric</strong> satisfies all 3 construction priorities (Life-Safety 100 kAIC, CPM Float +14d, and $40,000 cost savings under budget).<br><strong style='color:var(--risk-text);'>NON-REVERSIBLE BOUNDARY REACHED:</strong> Staging Purchase Order PO-104 ($385,000.00 USD). Autonomous execution halted. Enforcing Tier 3 Human Approval Gate.",
-        tool: null,
-        citations: [],
-        stagedGate: true
-      }
-    ];
-
-    initialStream.forEach(item => this.addThoughtCard(item));
+    this.dom.streamEntriesList.innerHTML = `<div style="text-align:center; padding:24px; color:var(--text-muted); font-size:11px;">No job yet. Type a request above or pick an example: the plan, every tool call and every decision appear here as the agent works.</div>`;
   }
 
   addThoughtCard(item) {
@@ -1596,13 +1480,13 @@ class AmberMissionControlUI {
         <div class="staged-gate-alert-card">
           <div class="staged-gate-alert-title">
             <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polygon points="13 2 3 14 12 14 11 22 21 10 12 10 13 2"/></svg>
-            Human Gate Staged: PO-104 ($385,000.00 USD)
+            A person must approve before anything is sent
           </div>
           <p style="font-size:11px; color:var(--text-secondary);">
             Execution halted. Commercial and schedule liability requires verified digital authorization.
           </p>
           <button class="staged-gate-alert-btn" id="btn-stream-open-gate">
-            Review & Authorize Staged PO-104 &rarr;
+            Review the staged approval &rarr;
           </button>
         </div>
       `;
@@ -1726,7 +1610,7 @@ class AmberMissionControlUI {
 
       return `
         <tr id="row-${item.submittal_id.toLowerCase()}">
-          <td class="mono" style="font-weight: 600; color: var(--amber-primary);">${item.submittal_id}</td>
+          <td class="mono" style="font-weight: 600; color: var(--amber-primary);">${this.escapeHtml(item.submittal_id)}${this.docIdOfType("submittal_log") ? this.chipHtml({ document_id: this.docIdOfType("submittal_log"), locator: item.submittal_id, page_number: 1 }, "row") : ""}</td>
           <td title="${item.description}">
             <strong>${item.description.length > 40 ? item.description.substring(0, 40) + '...' : item.description}</strong>
           </td>
@@ -1754,268 +1638,193 @@ class AmberMissionControlUI {
 
   // Tab 2: Spec Viewer (CSI 26 24 19)
   renderSpecViewer() {
-    this.dom.specViewerCard.innerHTML = `
-      <div class="spec-header-title">
-        <div>
-          <span>SECTION 26 24 19 — LOW-VOLTAGE SWITCHGEAR</span>
-          <div style="font-size: 11px; font-weight: 400; color: var(--text-muted); margin-top: 2px;">
-            Project Alpha Hyperscale Facility | MasterFormat 2024 Edition | Rev 2.0
-          </div>
-        </div>
-        <span class="specialist-badge spec-inspector">ENGINEER OF RECORD VERIFIED</span>
-      </div>
-
-      <div class="spec-part-heading">PART 1 — GENERAL</div>
-      <div class="spec-clause-item" id="clause-1-5">
-        <span class="spec-clause-code">1.5 WARRANTY</span>
-        Manufacturer's standard warranty shall provide coverage for a minimum period of <strong>two (2) years</strong> from date of substantial completion including parts and factory authorized field repair labor.
-      </div>
-
-      <div class="spec-part-heading">PART 2 — PRODUCTS</div>
-      <div class="spec-clause-item" id="clause-2-1">
-        <span class="spec-clause-code">2.1 MANUFACTURERS</span>
-        Subject to compliance with requirements, acceptable manufacturers: Schneider Electric (Square D), Eaton Electrical, or Siemens Energy.
-      </div>
-
-      <div class="spec-clause-item" id="clause-2-2-a">
-        <span class="spec-clause-code">2.2.A RATINGS</span>
-        Main bus shall be rated for <strong>4000 A continuous duty</strong> with 100% rated neutral. Nominal system voltage: 480Y/277 V, 3-phase, 4-wire, 60 Hz.
-      </div>
-
-      <div class="spec-clause-item" id="clause-2-2-b">
-        <span class="spec-clause-code">2.2.B BUS METALLURGY</span>
-        100% silver-plated or tin-plated electrolytic copper busbars throughout. <strong>Aluminum busbars are strictly prohibited.</strong>
-      </div>
-
-      <div class="spec-clause-item" id="clause-2-2-c">
-        <span class="spec-clause-code">2.2.C INTERRUPTING CAPACITY</span>
-        All main and feeder circuit breakers shall have a minimum symmetrical interrupting capacity of <strong>100 kAIC at 480 volts</strong>. (Mandatory life-safety arc-flash rating).
-      </div>
-
-      <div class="spec-clause-item" id="clause-2-3-b">
-        <span class="spec-clause-code">2.3.B ENCLOSURE & ENVIRONMENTAL</span>
-        Enclosure Rating: <strong>NEMA 3R walk-in outdoor weatherproof enclosure</strong> with front and rear access doors, thermostatically controlled space heaters, and IBC 2024 certified factory seismic anchorage kit.
-      </div>
-    `;
-
-    const fullSpec = document.getElementById("full-spec-viewer-card");
-    if (fullSpec && this.dom.specViewerCard) {
-      fullSpec.innerHTML = this.dom.specViewerCard.innerHTML;
+    const spec = store.spec;
+    const e = t => this.escapeHtml(t == null ? "" : t);
+    const badge = document.getElementById("spec-rev-badge");
+    if (badge) badge.textContent = spec ? `Rev ${spec.revision ?? "—"}` : "—";
+    const paint = (matrixHtml, specHtml) => {
+      for (const [mid, sid] of [["spec-compliance-matrix", "specViewerCard"], ["full-spec-compliance-matrix", null]]) {
+        const m = document.getElementById(mid);
+        if (m) m.innerHTML = matrixHtml;
+      }
+      this.dom.specViewerCard.innerHTML = specHtml;
+      const full = document.getElementById("full-spec-viewer-card");
+      if (full) full.innerHTML = specHtml;
+    };
+    // compliance matrix: the spec_audit output of the job
+    const audit = Object.values(store.stepOutputs).find(o => o.tool_name === "spec_audit");
+    let matrix = `<div style="padding:10px; color:var(--text-muted); font-size:11px;">Run a job to see the specification compliance matrix.</div>`;
+    const audits = audit && audit.output && audit.output.audits ? Object.values(audit.output.audits) : [];
+    if (audits.length) {
+      const params = (audits[0].parameter_evaluations || []).map(p => p.parameter_name);
+      const cell = (a, name) => {
+        const p = (a.parameter_evaluations || []).find(x => x.parameter_name === name);
+        if (!p) return "—";
+        const mark = p.is_compliant ? `<span style="color:var(--success-text);">✓</span>` : `<span style="color:var(--risk-text);">✗</span>`;
+        return `${mark} ${e(p.vendor_offered)}${p.vendor_citation ? this.chipHtml(p.vendor_citation, "bid") : ""}${p.is_compliant ? "" : `<div style="color:var(--risk-text); font-size:10px;">${e(p.discrepancy_explanation)}</div>`}`;
+      };
+      matrix = `<div style="font-size:11px; margin-bottom:6px;"><strong>Specification compliance</strong> · what each bid offers against what Section ${e(spec && spec.csi_code)} requires</div>
+        <table class="bid-table"><thead><tr><th>Requirement</th><th>Specification says</th>${audits.map(a => `<th>${e(a.vendor_name)}<span class="${a.overall_compliant ? "mcda-winner-badge" : "mcda-rejected-badge"}" style="display:block; margin-top:4px;">${a.overall_compliant ? "COMPLIANT" : `${e(a.critical_failure_count)} CRITICAL FAILURE(S)`}</span></th>`).join("")}</tr></thead>
+        <tbody>${params.map(name => {
+          const first = (audits[0].parameter_evaluations || []).find(x => x.parameter_name === name);
+          return `<tr><td><strong>${e(name)}</strong></td><td>${e(first && first.spec_requirement)}${first && first.spec_citation ? this.chipHtml(first.spec_citation, "spec") : ""}</td>${audits.map(a => `<td>${cell(a, name)}</td>`).join("")}</tr>`;
+        }).join("")}</tbody></table>`;
     }
+    if (!spec) {
+      paint(matrix, `<div style="padding:16px; color:var(--text-muted); font-size:11px;">Loading the specification…</div>`);
+      return;
+    }
+    const parts = (spec.sections || []).map(part => `
+      <div class="spec-part-heading">${e(part.part_number)} — ${e(part.part_title)}</div>
+      ${(part.articles || []).map(art => `
+        <div class="spec-clause-item" id="clause-${e(String(art.article_code).split(".").join("-"))}">
+          <span class="spec-clause-code">${e(art.article_code)} ${e(art.article_title)} · p.${e(art.page_number)}</span>
+          ${(art.paragraphs || []).map(par => `<div>${e(par.text)}</div>`).join("")}
+        </div>`).join("")}`).join("");
+    paint(matrix, `
+      <div class="spec-header-title"><div><span>SECTION ${e(spec.csi_code)} — ${e(spec.title)}</span>
+        <div style="font-size: 11px; font-weight: 400; color: var(--text-muted); margin-top: 2px;">${e(spec.document_title)} | Rev ${e(spec.revision)} | ${e(spec.release_date)}</div></div></div>
+      ${parts}`);
   }
 
   // Tab 3: Bid Normalization Matrix
   renderBidMatrix() {
-    this.dom.bidMatrixContainer.innerHTML = `
-      <table class="bid-table">
-        <thead>
-          <tr>
-            <th style="width: 25%;">Evaluation Parameter</th>
-            <th style="width: 25%;" id="bid-schneider-col" class="vendor-col-highlight">
-              Schneider Electric
-              <span class="mcda-winner-badge" style="display:block; margin-top:4px;">100% COMPLIANT</span>
-            </th>
-            <th style="width: 25%;" id="bid-eaton-col">
-              Eaton Electrical
-              <span class="mcda-rejected-badge" style="display:block; margin-top:4px;">DISQUALIFIED</span>
-            </th>
-            <th style="width: 25%;" id="bid-siemens-col">
-              Siemens Energy
-              <span class="mcda-winner-badge" style="display:block; margin-top:4px; background:var(--info-surface); color:var(--info-text); border-color:var(--info-border);">BUDGET CEILING</span>
-            </th>
-          </tr>
-        </thead>
-        <tbody>
-          <tr>
-            <td><strong>Base Equipment Price</strong></td>
-            <td class="vendor-col-highlight mono">$385,000.00</td>
-            <td class="mono">$342,000.00</td>
-            <td class="mono">$395,000.00</td>
-          </tr>
-          <tr>
-            <td><strong>Lead Time (Stated)</strong></td>
-            <td class="vendor-col-highlight"><strong>20 Weeks</strong></td>
-            <td style="color:var(--risk-text);">26-30 Weeks (Slipping)</td>
-            <td>18 Weeks</td>
-          </tr>
-          <tr>
-            <td><strong>Interrupting Rating (Spec: 100 kAIC)</strong></td>
-            <td class="vendor-col-highlight" style="color:var(--success-text); font-weight:700;">100 kAIC (Pass)</td>
-            <td style="color:var(--risk-text); font-weight:700;">65 kAIC (VIOLATION)</td>
-            <td style="color:var(--success-text); font-weight:700;">100 kAIC (Pass)</td>
-          </tr>
-          <tr>
-            <td><strong>Bus Metallurgy</strong></td>
-            <td class="vendor-col-highlight">Silver-plated Copper</td>
-            <td>Tin-plated Copper</td>
-            <td>Bare Copper</td>
-          </tr>
-          <tr>
-            <td><strong>Enclosure Type</strong></td>
-            <td class="vendor-col-highlight">NEMA 3R Walk-in (Included)</td>
-            <td>NEMA 3R Outdoor</td>
-            <td>NEMA 1 (+$22k for NEMA 3R)</td>
-          </tr>
-          <tr>
-            <td><strong>Seismic Anchorage Kit</strong></td>
-            <td class="vendor-col-highlight">Factory Kit Included</td>
-            <td>Anchorage Included</td>
-            <td>By Others (+$18k Adder)</td>
-          </tr>
-          <tr>
-            <td><strong>Scope Equalization Adders</strong></td>
-            <td class="vendor-col-highlight mono">$0.00</td>
-            <td class="mono">+$6,000 (Warranty)</td>
-            <td class="mono">+$30,000 (Enclosure+Seismic)</td>
-          </tr>
-          <tr style="background:var(--bg-surface-elevated); font-weight:700;">
-            <td>Adjusted Total Cost</td>
-            <td class="vendor-col-highlight mono" style="color:var(--amber-primary); font-size:12px;">$385,000.00</td>
-            <td class="mono" style="font-size:12px;">$348,000.00</td>
-            <td class="mono" style="font-size:12px;">$425,000.00</td>
-          </tr>
-          <tr>
-            <td><strong>Budget Variance (Budget: $425k)</strong></td>
-            <td class="vendor-col-highlight" style="color:var(--success-text); font-weight:700;">-$40,000.00 Under (9.4% saved)</td>
-            <td style="color:var(--text-muted);">-$77,000.00 (Ineligible)</td>
-            <td style="color:var(--amber-primary); font-weight:700;">$0.00 Exact (Zero reserve)</td>
-          </tr>
-          <tr>
-            <td><strong>CPM Critical Path Float</strong></td>
-            <td class="vendor-col-highlight" style="color:var(--success-text); font-weight:700;">+14 Days Total Float</td>
-            <td style="color:var(--risk-text); font-weight:700;">-18 Days Float (CRITICAL)</td>
-            <td style="color:var(--success-text); font-weight:700;">+28 Days Float</td>
-          </tr>
-          <tr>
-            <td><strong>Lexicographic MCDA Award</strong></td>
-            <td class="vendor-col-highlight">
-              <span class="mcda-winner-badge">RECOMMENDED FOR AWARD</span>
-            </td>
-            <td>
-              <span class="mcda-rejected-badge">REJECTED (Non-conforming)</span>
-            </td>
-            <td>
-              <span style="font-size:10px; color:var(--text-muted); font-weight:600;">SECONDARY ALTERNATIVE</span>
-            </td>
-          </tr>
-        </tbody>
-      </table>
-
-      <div class="mcda-rationale-box">
-        <h4>Conductor MCDA Resolution Summary</h4>
-        <p>
-          Following construction priority rules (Priority 1: Code Compliance $\to$ Priority 2: CPM Float $\to$ Priority 3: Commercial Cost), <strong>Eaton Electrical</strong> is strictly disqualified due to non-compliant 65 kAIC interrupting capacity (Section 2.2.C requires 100 kAIC to withstand 82.4 kA transformer fault current).
-          Between Schneider and Siemens, both meet technical specifications, but <strong>Schneider Electric</strong> delivers identical performance at <strong>$385,000.00 ($40,000 lower cost)</strong> while preserving +14 days of schedule float. Schneider is awarded the procurement recommendation.
-        </p>
-      </div>
-    `;
-
-    const fullBids = document.getElementById("full-bid-matrix-container");
-    if (fullBids && this.dom.bidMatrixContainer) {
-      fullBids.innerHTML = this.dom.bidMatrixContainer.innerHTML;
+    const lvl = Object.values(store.stepOutputs).find(o => o.tool_name === "level_bids");
+    const out = lvl && lvl.output;
+    const empty = `<div style="padding:16px; color:var(--text-muted); font-size:11px;">Run a job to see the bid matrix.</div>`;
+    const badge = document.getElementById("bid-count-badge");
+    if (!out || !(out.normalized_bids || []).length) {
+      this.dom.bidMatrixContainer.innerHTML = empty;
+      if (badge) badge.textContent = "—";
+      const fe = document.getElementById("full-bid-matrix-container");
+      if (fe) fe.innerHTML = empty;
+      return;
     }
+    const e = t => this.escapeHtml(t == null ? "—" : t);
+    const bids = out.normalized_bids;
+    if (badge) badge.textContent = `${bids.length} vendors`;
+    const sel = Object.values(store.stepOutputs).find(o => o.tool_name === "select_vendor");
+    const winner = sel && sel.output && sel.output.winning_vendor;
+    const audits = Object.values(store.stepOutputs).find(o => o.tool_name === "spec_audit");
+    const badIds = new Set((audits && audits.output && audits.output.non_compliant_bid_ids) || []);
+    const rejected = new Set(bids.filter(b => badIds.has(b.bid_id)).map(b => b.vendor_name));
+    const money = n => typeof n === "number" ? n.toLocaleString("en-US", { style: "currency", currency: "USD" }) : "—";
+    const row = (label, fn, mono = true) => `<tr><td><strong>${e(label)}</strong></td>${bids.map(b => `<td class="${mono ? "mono" : ""}">${fn(b)}</td>`).join("")}</tr>`;
+    const adjustments = b => (b.scope_adjustments || []);
+    const computed = b => this.computedChipHtml("Adjusted total", [
+      { label: "Base equipment price", value: money(b.base_equipment_price_usd), cite: b.raw_quote_citation },
+      ...adjustments(b).map(x => ({ label: x.description || x.item || "Scope adjustment", value: money(x.amount_usd ?? x.cost_usd), cite: x.citation || x.source_citation || null })),
+      { label: "Budget in the request", value: money(out.allocated_budget_usd), cite: null }
+    ]);
+    const html = `
+      <div style="font-size:11px; margin-bottom:6px;"><strong>${e(out.package_name)}</strong> · CSI ${e(out.csi_code)} · budget in the request ${money(out.allocated_budget_usd)} · every number has a source chip</div>
+      <table class="bid-table"><thead><tr><th>Parameter</th>${bids.map(b => `<th>${e(b.vendor_name)}${rejected.has(b.vendor_name) ? '<span class="mcda-rejected-badge" style="display:block; margin-top:4px;">NOT COMPLIANT</span>' : ""}${winner && b.vendor_name === winner ? '<span class="mcda-winner-badge" style="display:block; margin-top:4px;">SELECTED</span>' : ""}</th>`).join("")}</tr></thead>
+      <tbody>
+        ${row("Base equipment price", b => money(b.base_equipment_price_usd) + this.chipHtml(b.raw_quote_citation, "quote"))}
+        ${row("Scope adjustments", b => adjustments(b).map(x => e(x.description || x.item || "adjustment") + " " + money(x.amount_usd ?? x.cost_usd) + (x.citation ? this.chipHtml(x.citation, "quote") : "")).join("<br>") || "none", false)}
+        ${row("Adjusted total", b => money(b.adjusted_total_usd) + computed(b))}
+        ${row("Variance vs budget", b => money(b.variance_vs_budget_usd) + (b.is_within_budget ? " (within)" : " (OVER)") + this.computedChipHtml("Variance vs budget", [{ label: "Adjusted total", value: money(b.adjusted_total_usd), cite: b.raw_quote_citation }, { label: "Budget in the request", value: money(out.allocated_budget_usd), cite: null }]))}
+        ${row("Stated lead time", b => (b.stated_lead_time_weeks ?? "—") + " weeks" + (b.lead_time_citation ? this.chipHtml(b.lead_time_citation, "quote") : ""))}
+        ${row("Freight", b => e(b.freight_terms), false)}
+        ${row("Warranty", b => (b.warranty_duration_months ?? "—") + " months")}
+      </tbody></table>`;
+    this.dom.bidMatrixContainer.innerHTML = html;
+    const full = document.getElementById("full-bid-matrix-container");
+    if (full) full.innerHTML = html;
   }
 
   // Tab 4: CPM Gantt Schedule
   renderCpmGantt() {
+    const e = t => this.escapeHtml(t == null ? "" : t);
+    const money = n => n;
+    const fc = Object.values(store.stepOutputs).find(o => o.tool_name === "forecast_schedule");
+    const f = fc && fc.output;
+    let forecastHtml = `<div style="padding:8px; color:var(--text-muted); font-size:11px;">Run a job to see the schedule forecast for its package.</div>`;
+    if (f && (f.vendor_evaluations || []).length) {
+      forecastHtml = `<div style="font-size:11px; margin-bottom:6px;"><strong>Schedule forecast</strong> · ${e(f.activity_name)} · order planned ${e(f.planned_order_date)} · needed on site ${e(f.required_on_site_date)} · baseline float ${e(f.baseline_float_days)} d${f.p6_schedule_citation ? this.chipHtml(f.p6_schedule_citation, "schedule") : ""}</div>
+        <table class="bid-table"><thead><tr><th>Vendor</th><th>Delivery (most likely / pessimistic)</th><th>Float (expected / pessimistic)</th><th>Order by</th><th>Feasibility</th></tr></thead><tbody>
+        ${f.vendor_evaluations.map(v => `<tr><td><strong>${e(v.vendor_name)}</strong>${f.recommended_schedule_vendor === v.vendor_name ? " ★" : ""}</td>
+          <td class="mono">${e(v.projected_delivery_date_mode)} / ${e(v.projected_delivery_date_pessimistic)}${v.lead_time_citation ? this.chipHtml(v.lead_time_citation, "lead time") : ""}</td>
+          <td class="mono">${e(v.total_float_remaining_days)} d / ${e(v.pessimistic_float_remaining_days)} d${this.computedChipHtml("Float", [{ label: "Baseline float", value: f.baseline_float_days + " d", cite: f.p6_schedule_citation }, { label: "Lead time", value: v.projected_delivery_date_mode, cite: v.lead_time_citation }])}</td>
+          <td class="mono">${e(v.latest_order_date)}</td><td>${e(String(v.schedule_feasibility).split("_").join(" "))}</td></tr>
+          <tr><td colspan="5" style="font-size:10px; color:var(--text-muted);">${e(v.critical_path_impact_statement)}</td></tr>`).join("")}
+        </tbody></table>`;
+    }
+    for (const id of ["cpm-forecast-block", "full-cpm-forecast-block"]) {
+      const el = document.getElementById(id);
+      if (el) el.innerHTML = forecastHtml;
+    }
+    if (!store.cpmActivities.length) {
+      this.dom.cpmGanttWrapper.innerHTML = `<div style="padding:16px; color:var(--text-muted); font-size:11px;">Loading the schedule…</div>`;
+      return;
+    }
+    const scheduleDoc = this.docIdOfType("schedule");
     this.dom.cpmGanttWrapper.innerHTML = `
       <div style="display:flex; align-items:center; justify-content:space-between; margin-bottom:6px;">
-        <span style="font-size:11px; font-weight:700; color:var(--text-primary);">
-          Primavera P6 Critical Path Network (Data Date: ${store.virtualDate.toISOString().split("T")[0]})
-        </span>
-        <span class="mono" style="font-size:10px; color:var(--text-muted);">Must Finish By: 2027-11-30</span>
+        <span style="font-size:11px; font-weight:700; color:var(--text-primary);">${e(store.schedule?.schedule_title || "Schedule")} (baseline, data date ${e(store.schedule?.data_date || "—")})</span>
+        <span class="mono" style="font-size:10px; color:var(--text-muted);">Must finish by: ${e(store.schedule?.must_finish_by_date || "—")}</span>
       </div>
-
       <div class="gantt-chart-list">
         ${store.cpmActivities.map(act => {
-          let barClass = act.critical ? "critical" : "standard";
-          let floatBadgeClass = "positive";
-          if (act.float === 0) floatBadgeClass = "zero";
-          if (act.float < 0) floatBadgeClass = "negative";
-
+          const barClass = act.critical ? "critical" : "standard";
+          const floatBadgeClass = act.float < 0 ? "negative" : act.float === 0 ? "zero" : "positive";
           return `
-            <div class="gantt-row" id="gantt-${act.id.toLowerCase()}">
-              <div>
-                <div class="gantt-task-meta" title="${act.name}">${act.name}</div>
-                <span class="gantt-task-id">${act.id} • ${act.duration}d</span>
-              </div>
-              <div class="gantt-track">
-                <div class="gantt-bar ${barClass}" style="left: ${act.critical ? '0%' : '20%'}; width: ${act.duration === 0 ? '4%' : Math.min(100, act.duration * 0.6) + '%'};">
-                  ${act.duration}d
-                </div>
-              </div>
-              <div class="float-badge ${floatBadgeClass}">
-                ${act.float < 0 ? act.float + 'd' : '+' + act.float + 'd float'}
-              </div>
-            </div>
-          `;
+            <div class="gantt-row" id="gantt-${e(String(act.id).toLowerCase())}">
+              <div><div class="gantt-task-meta" title="${e(act.name)}">${e(act.name)}</div><span class="gantt-task-id">${e(act.id)} • ${e(act.duration)}d${scheduleDoc ? this.chipHtml({ document_id: scheduleDoc, locator: act.id, page_number: 1 }, "activity") : ""}</span></div>
+              <div class="gantt-track"><div class="gantt-bar ${barClass}" style="left: ${act.critical ? "0%" : "20%"}; width: ${act.duration === 0 ? "4%" : Math.min(100, act.duration * 0.6) + "%"};">${e(act.duration)}d</div></div>
+              <div class="float-badge ${floatBadgeClass}">${act.float < 0 ? act.float + "d" : "+" + act.float + "d float"}</div>
+            </div>`;
         }).join("")}
-      </div>
-    `;
-
+      </div>`;
     const fullCpm = document.getElementById("full-cpm-gantt-wrapper");
-    if (fullCpm && this.dom.cpmGanttWrapper) {
-      fullCpm.innerHTML = this.dom.cpmGanttWrapper.innerHTML;
-    }
+    if (fullCpm && this.dom.cpmGanttWrapper) fullCpm.innerHTML = this.dom.cpmGanttWrapper.innerHTML;
   }
 
   // Tab 5: Project Mailbox
   renderMailbox() {
-    this.dom.tabCountMailbox.textContent = store.mailbox.length;
-
-    this.dom.mailboxContainer.innerHTML = store.mailbox.map(msg => {
-      let stagedWatermark = "";
-      let stagedClass = "";
-      if (msg.staged) {
-        stagedClass = "staged-draft";
-        stagedWatermark = `<span class="staged-draft-watermark">STAGED DRAFT — REQUIRES HUMAN APPROVAL</span>`;
-      }
-
-      return `
-        <div class="email-thread-item ${stagedClass}" id="msg-${msg.id.toLowerCase()}">
-          ${stagedWatermark}
+    const msgs = store.messages || [];
+    this.dom.tabCountMailbox.textContent = msgs.length;
+    const e = t => this.escapeHtml(t == null ? "" : t);
+    const mailDoc = this.docIdOfType("mailbox");
+    const html = msgs.length ? msgs.slice().reverse().map(m => `
+        <div class="email-thread-item" id="msg-${e(String(m.message_id).toLowerCase())}">
           <div class="email-header-line">
-            <span class="email-sender">${msg.sender}</span>
-            <span class="timestamp-pill">${msg.date}</span>
+            <span class="email-sender">${e(m.sender_name || m.sender_email)} &lt;${e(m.sender_email)}&gt;</span>
+            <span class="timestamp-pill">${e(String(m.timestamp).replace("T", " ").replace("Z", ""))}</span>
           </div>
-          <div class="email-subject">${msg.subject}</div>
-          <div class="email-body-preview">${msg.body}</div>
-          ${msg.attachments && msg.attachments.length > 0 ? `
-            <div style="display:flex; flex-wrap:wrap; gap:4px; margin-top:4px;">
-              ${msg.attachments.map(att => `
-                <span class="email-attachment-pill">
-                  <svg width="10" height="10" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="m21.44 11.05-9.19 9.19a6 6 0 0 1-8.49-8.49l8.57-8.57A4 4 0 1 1 18 8.84l-8.59 8.57a2 2 0 0 1-2.83-2.83l8.49-8.48"/></svg>
-                  ${att}
-                </span>
-              `).join("")}
-            </div>
-          ` : ''}
-        </div>
-      `;
-    }).join("");
-
-    const fullMailbox = document.getElementById("full-mailbox-container");
-    if (fullMailbox && this.dom.mailboxContainer) {
-      fullMailbox.innerHTML = this.dom.mailboxContainer.innerHTML;
-    }
+          <div class="email-subject">${e(m.subject)}${mailDoc ? this.chipHtml({ document_id: mailDoc, locator: m.message_id, page_number: 1 }, m.message_id) : ""}</div>
+          <div class="email-body-preview" style="white-space:pre-wrap;">${e(m.body)}</div>
+          ${(store.flaggedMessages || new Set()).has(m.message_id) ? `<div style="margin-top:4px; color:var(--risk-text); font-size:11px;">SUSPECTED PROMPT INJECTION: the agent took no action on this message. A person should read it.</div>` : ""}
+        </div>`).join("") : `<div style="padding:16px; color:var(--text-muted); font-size:11px;">No messages in this project's mailbox yet.</div>`;
+    this.dom.mailboxContainer.innerHTML = html;
+    const full = document.getElementById("full-mailbox-container");
+    if (full) full.innerHTML = html;
   }
 
   // Bottom Audit Ledger
   renderAuditLedger() {
+    const e = t => this.escapeHtml(t == null ? "" : t);
     const rowsHtml = store.auditLedger.map(entry => `
       <tr>
-        <td>${entry.timestamp}</td>
-        <td><strong>${entry.type}</strong></td>
-        <td><code>${entry.key}</code></td>
-        <td style="color:${entry.status === 'COMMITTED' ? 'var(--success-text)' : 'var(--amber-primary)'};">${entry.status}</td>
-        <td><code>${entry.payload}</code></td>
+        <td>${e(entry.timestamp)}</td>
+        <td><strong>${e(entry.type)}</strong></td>
+        <td><code>${e(entry.key)}</code></td>
+        <td style="color:${entry.status === 'FLAGGED' ? 'var(--risk-text)' : 'var(--success-text)'};">${e(entry.status)}</td>
+        <td><code>${e(entry.payload)}</code></td>
       </tr>
     `).join("");
-
     const fullAudit = document.getElementById("full-audit-ledger-body");
-    if (fullAudit) {
-      fullAudit.innerHTML = rowsHtml;
+    if (fullAudit) fullAudit.innerHTML = rowsHtml || `<tr><td colspan="5" style="color:var(--text-muted);">No job yet.</td></tr>`;
+    const tx = document.getElementById("ledger-tx-badge");
+    if (tx) tx.textContent = store.auditLedger.length ? `#${store.auditLedger.length}` : "—";
+    const wsb = document.getElementById("ws-state-badge");
+    if (wsb) {
+      const open = this.ws && this.ws.readyState === 1;
+      wsb.textContent = open ? "CONNECTED" : "POLLING";
+      wsb.style.color = open ? "var(--success-text)" : "var(--amber-primary)";
     }
+    this.renderJournal();
+    this.renderFooter();
   }
 
   // --------------------------------------------------------------------------
@@ -2053,172 +1862,170 @@ class AmberMissionControlUI {
     }
   }
 
-  openApprovalGateModal() {
+  // --------------------------------------------------------------------------
+  // Approval card: every value comes from GET /api/v1/jobs/{id}/approvals/pending.
+  // Text is put in with textContent, so nothing from a document or an e-mail can add markup.
+  // --------------------------------------------------------------------------
+  escapeHtml(text) {
+    return String(text).replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;");
+  }
+
+  usd(n) {
+    return typeof n === "number" ? n.toLocaleString("en-US", { style: "currency", currency: "USD" }) : "—";
+  }
+
+  fillRows(tbodyId, rows) {
+    const body = document.getElementById(tbodyId);
+    if (!body) return;
+    body.replaceChildren();
+    const list = rows.length ? rows : [["", "None"]];
+    for (const [mark, label, text, cite] of list.map(r => (r.length === 2 ? [r[0], "", r[1]] : r))) {
+      const tr = document.createElement("tr");
+      const m = document.createElement("td");
+      m.style.width = "25px";
+      m.textContent = mark;
+      const t = document.createElement("td");
+      if (label) {
+        const strong = document.createElement("strong");
+        strong.textContent = label + " ";
+        t.appendChild(strong);
+      }
+      t.appendChild(document.createTextNode(text || ""));
+      if (cite) t.appendChild(this.chipEl(cite, "open source"));
+      tr.append(m, t);
+      body.appendChild(tr);
+    }
+  }
+
+  renderApprovalCard(card) {
+    const set = (id, text) => { const el = document.getElementById(id); if (el) el.textContent = text; };
+    const amount = card.amount || null;
+    const sched = card.schedule_effect || null;
+    const payload = card.exact_payload || {};
+    set("modal-action-summary", card.what_will_happen?.summary || "—");
+    const to = card.to_whom;
+    const toText = Array.isArray(to)
+      ? to.map(r => `${r.name} <${r.email}>`).join("; ")
+      : to ? `${to.name}${to.contact_person ? " | " + to.contact_person : ""}${to.email ? " <" + to.email + ">" : ""}` : "—";
+    set("modal-target", `To: ${toText}${card.routing?.name ? " | Should be approved by: " + card.routing.name : ""}`);
+    set("modal-po-value", amount ? this.usd(amount.total_amount_usd) : "No amount");
+    set("modal-budget-note", amount ? `Budget in the request: ${this.usd(amount.budget_allocated_usd)}` : "This action commits no money");
+    const variance = document.getElementById("modal-variance");
+    if (amount && typeof amount.budget_variance_usd === "number") {
+      variance.textContent = `${this.usd(Math.abs(amount.budget_variance_usd))} ${amount.within_budget ? "under" : "OVER"}`;
+      variance.className = "metric-value " + (amount.within_budget ? "highlight-green" : "highlight-amber");
+      set("modal-variance-note", amount.within_budget ? "Within the budget in the request" : "Exceeds the budget in the request");
+    } else {
+      variance.textContent = "—";
+      set("modal-variance-note", "No budget was given in the request");
+    }
+    const range = sched?.float_range_days;
+    set("modal-float", sched && sched.float_days != null ? `${sched.float_days > 0 ? "+" : ""}${sched.float_days} days float` : "—");
+    set("modal-float-note", range ? `Range ${range.minimum} to ${range.maximum} days (expected ${range.expected}); order by ${sched.latest_order_date}` : "No schedule forecast in this job");
+    set("modal-schedule-statement", sched?.statement || "No schedule forecast in this job.");
+    set("modal-payload-hash", (card.payload_hash || "").slice(0, 12) + "…");
+
+    const rows = [];
+    if (Array.isArray(payload.recipients)) {
+      for (const r of payload.recipients) {
+        const who = r.name || r.vendor || "";
+        const address = r.email || r.to || "";
+        rows.push(["+", `E-mail to ${who && address ? who + " <" + address + ">" : (who || address || "the recipient")}:`, `${r.subject || ""} — ${r.body_preview || ""}`]);
+      }
+    } else if (payload.po_draft) {
+      const po = payload.po_draft;
+      rows.push(["+", "Purchase order:", `${po.po_number} to ${po.vendor}, ${this.usd(po.total_amount_usd)}, ${po.freight_terms || ""}, warranty ${po.warranty || "—"}, delivery ${po.delivery_target_date || "—"}`]);
+      for (const li of po.line_items || []) rows.push(["+", "Line:", `${li.qty} × ${li.item} at ${this.usd(li.price)}`]);
+    } else {
+      rows.push(["+", "Payload:", JSON.stringify(payload).slice(0, 400)]);
+    }
+    this.fillRows("modal-payload-rows", rows);
+    this.fillRows("modal-alternatives-rows", (card.alternatives_rejected || []).map(a => ["−", `${a.vendor}:`, a.rejection_reason]));
+    this.fillRows("modal-sources-rows", (card.sources || []).map(c => ["§", `${c.source_document}, p.${c.page_number ?? "?"}${c.section_or_article ? ", " + c.section_or_article : ""}:`, `“${c.verbatim_quote}”`, c]));
+
+    const conf = card.confidence;
+    set("modal-meta-line", `Confidence ${conf?.overall != null ? Math.round(conf.overall * 100) + "%" : "—"} · expires ${card.expires_at || "—"} · risk ${card.risk_level || "—"}${card.supersedes ? " · replaces an earlier approval (what changed: " + (card.supersedes.what_changed || "see journal") + ")" : ""}`);
+    if (conf?.overall != null) {
+      store.confidenceScore = Math.round(conf.overall * 100);
+    }
+    if (sched && sched.float_days != null) {
+      store.scheduleFloatDays = sched.float_days;
+    }
+    this.updateHeaderGauges();
+    this.dom.modalHmacToken.textContent = card.human_code || "—";
+    store.stagedApproval = { id: card.approval_id, humanCode: card.human_code || null, isStaged: true, card };
+  }
+
+  async openApprovalGateModal() {
+    let card = null;
+    try {
+      const res = await this.apiFetch(`/api/v1/jobs/${encodeURIComponent(store.activeJobId)}/approvals/pending`, { timeoutMs: 4000 });
+      card = res && res.success ? res.data : null;
+    } catch (err) {
+      this.showToast(`Could not load the approval: ${err.message || err}`, "danger");
+      return;
+    }
+    if (!card) {
+      this.showToast("Nothing is waiting for approval in this job.", "info");
+      this.updateActionRequiredBadge(false);
+      return;
+    }
     this.modalDismissedByUser = false;
     this.updateActionRequiredBadge(false);
+    this.renderApprovalCard(card);
     this.dom.modalOverlay.classList.add("open");
-    this.dom.modalPoValue.textContent = `$${store.stagedApproval.amountUSD.toLocaleString()}.00`;
-    this.dom.modalFloat.textContent = `+${store.stagedApproval.floatDays} Days Float`;
-    this.dom.modalHmacToken.textContent = store.stagedApproval.token;
-    this.dom.approvalFeedbackText.focus();
+    const body = this.dom.modalOverlay.querySelector(".modal-body-content");
+    if (body) body.scrollTop = 0;
   }
 
   async handleApprovalDecision(isApproved) {
     const modalButtons = [this.dom.btnModalApprove, this.dom.btnModalReject];
-
     await this.withButtonLock(modalButtons, async () => {
       const feedback = this.dom.approvalFeedbackText.value.trim();
-      let liveApproved = false;
-      const approvalId = store.stagedApproval.id;
-
-      // Immediately set modalDismissedByUser and record handled approval
+      const nameInput = document.getElementById("approval-decided-by");
+      const decidedBy = nameInput ? nameInput.value.trim() : "";
+      const approvalId = store.stagedApproval?.id;
+      if (!approvalId) {
+        this.showToast("There is no staged approval to decide.", "danger");
+        return;
+      }
+      if (!decidedBy) {
+        this.showToast("Type your name: the decision is logged with it.", "danger");
+        return;
+      }
+      if (!isApproved && !feedback) {
+        this.showToast("Say why you reject: a note is required.", "danger");
+        return;
+      }
+      let res;
+      try {
+        res = await this.apiFetch(
+          `/api/v1/jobs/${encodeURIComponent(store.activeJobId)}/approvals/${encodeURIComponent(approvalId)}/decision`,
+          { method: "POST", body: JSON.stringify({ decision: isApproved ? "APPROVE" : "REJECT", notes: feedback, decided_by: decidedBy }) }
+        );
+      } catch (err) {
+        this.showToast(`The server did not accept the decision: ${err.message || err}`, "danger");
+        return;                                    // the modal stays open: nothing was decided
+      }
       this.modalDismissedByUser = true;
       this.handledApprovalIds.add(approvalId);
-      try {
-        localStorage.setItem("amber_handled_approvals", JSON.stringify(Array.from(this.handledApprovalIds)));
-      } catch (_) {}
-
-      if (store.handledApprovalIds) {
-        store.handledApprovalIds.add(approvalId);
-      }
+      try { localStorage.setItem("amber_handled_approvals", JSON.stringify(Array.from(this.handledApprovalIds))); } catch (_) {}
       store.stagedApproval.isStaged = false;
       this.updateActionRequiredBadge(false);
-
-      if (isApproved) {
-        if (store.activeJob) {
-          store.activeJob.status = "COMPLETED";
-        }
-        this.stopPolling();
-      }
-
-      // Close modal cleanly and keep it closed
       this.dom.modalOverlay.classList.remove("open");
-
-      try {
-        const payload = isApproved
-          ? {
-              approval_id: store.stagedApproval.id,
-              token: store.stagedApproval.token,
-              approval_token: store.stagedApproval.token,
-              approved: true,
-              action: "APPROVE",
-              user_id: "pe-marcus-vance",
-              decision_reason: feedback || "Approved per MasterFormat 26 24 19 compliance."
-            }
-          : {
-              approval_id: store.stagedApproval.id,
-              token: store.stagedApproval.token,
-              approval_token: store.stagedApproval.token,
-              approved: false,
-              action: "REJECT",
-              comments: feedback || "Proposal rejected by project engineer.",
-              decision_reason: feedback || "Rejected by user."
-            };
-
-        const res = await this.apiFetch(`/api/v1/jobs/${store.activeJobId}/approve`, {
-          method: "POST",
-          body: JSON.stringify(payload)
-        });
-        if (res && res.success) {
-          liveApproved = true;
-        }
-      } catch (err) {
-        console.warn("Live approval gate API fell back to standalone execution:", err);
-      }
-
-      // Close modal cleanly and keep it closed
-      this.dom.modalOverlay.classList.remove("open");
-
-      if (isApproved) {
-        // Step 5 Completed
-        const step5 = store.dagSteps.find(s => s.id === "step-5");
-        if (step5) {
-          step5.status = "completed";
-          step5.duration = "1.1s";
-        }
-
-        // Step 6 Triggered & Completed
-        const step6 = store.dagSteps.find(s => s.id === "step-6");
-        if (step6) {
-          step6.status = "completed";
-          step6.duration = "0.7s";
-        }
-
-        // Step 7 Triggered & Completed
-        const step7 = store.dagSteps.find(s => s.id === "step-7");
-        if (step7) {
-          step7.status = "completed";
-          step7.duration = "0.5s";
-        }
-
-        // Update Submittal Log
-        const subItem = store.submittals.find(s => s.submittal_id === "SUB-26-001");
-        if (subItem) {
-          subItem.review_status = "Approved";
-          subItem.days_overdue = 0;
-        }
-
-        // Record to SQLite WAL Ledger
-        const nowStr = new Date().toLocaleTimeString("en-US", { hour12: false });
-        store.auditLedger.push({
-          timestamp: nowStr,
-          type: "ACTION_COMMITTED",
-          key: store.stagedApproval.token,
-          status: "COMMITTED",
-          payload: `sha256:po_104_schneider_approved_${Date.now()}`
-        });
-
-        // Update tokens & cost
-        store.tokensConsumed += 2840;
-        store.runCostUSD += 0.05;
-
-        // Add thought card
-        this.addThoughtCard({
-          time: nowStr,
-          agent: "conductor",
-          agentLabel: "Conductor",
-          thought: `<strong>HUMAN APPROVAL AUTHORIZED:</strong> Token <code>${store.stagedApproval.token}</code> verified. Dispatched Purchase Order PO-104 ($385,000.00 USD) to Schneider Electric. Submittal SUB-26-001 locked to 'ORDERED/COMMITTED'. All long-horizon milestones secured within budget and schedule buffer.`,
-          tool: {
-            name: "send_vendor_transmittal",
-            input: { po_number: "PO-104", vendor: "Schneider Electric", amount_usd: 385000.0, token: store.stagedApproval.token, engineer_notes: feedback || "Approved per MasterFormat 26 24 19 compliance." },
-            output: { transmission_id: "TX-SE-2027-0104", status: "DISPATCHED_ACKNOWLEDGED", timestamp: new Date().toISOString() }
-          },
-          citations: []
-        });
-
-        // Add Outgoing Confirmation to Mailbox
-        store.mailbox.unshift({
-          id: "MSG-OUT-104",
-          sender: "Marcus Vance, PE <pe-marcus-vance@projectalpha.com>",
-          subject: "EXECUTED PURCHASE ORDER: PO-104 — 480V Switchgear Package",
-          date: `${store.virtualDate.toISOString().split("T")[0]} ${nowStr}`,
-          body: `Dave,\nAttached is the fully authorized Purchase Order PO-104 for the 480V Low-Voltage Main Switchgear Package ($385,000.00 FOB Jobsite Delivered) per your proposal P27-0941. Please initiate factory manufacturing slots immediately.\n\nNotes: ${feedback || 'Approved per CSI 26 24 19 requirements.'}`,
-          attachments: ["Executed_PO-104_Signed.pdf", "Spec_26_24_19_Approved.pdf"],
-          staged: false
-        });
-
-        this.renderAll();
-        this.showToast(
-          "Purchase Order PO-104 authorized and dispatched to Schneider Electric.",
-          "success"
-        );
-      } else {
-        this.showToast("Human Gate Rejected: Replanning triggered with user feedback.", "danger");
-        this.addThoughtCard({
-          time: new Date().toLocaleTimeString("en-US", { hour12: false }),
-          agent: "conductor",
-          agentLabel: "Conductor",
-          thought: `<strong>HUMAN GATE REJECTED:</strong> Project Engineer aborted staged PO-104. Feedback: <em>"${feedback || 'No feedback provided'}"</em>. Halting execution and standing by for engineer re-steering.${liveApproved ? ' [State Updated on Server]' : ''}`,
-          tool: null,
-          citations: []
-        });
-        const step5 = store.dagSteps.find(s => s.id === "step-5");
-        if (step5) {
-          step5.status = "failed";
-          step5.desc = `REJECTED BY ENGINEER: ${feedback || 'Aborted'}`;
-          this.renderDagSteps();
-        }
-      }
+      this.dom.approvalFeedbackText.value = "";
+      const status = res?.data?.job_status || res?.data?.status || "";
+      this.showToast(isApproved ? `Approved by ${decidedBy}. The server ran the action${status ? " (job " + status + ")" : ""}.` : `Rejected by ${decidedBy}.`, isApproved ? "success" : "danger");
+      this.addThoughtCard({
+        time: new Date().toLocaleTimeString("en-US", { hour12: false }),
+        agent: "conductor",
+        agentLabel: "Conductor",
+        thought: `<strong>${isApproved ? "APPROVED" : "REJECTED"}</strong> by ${this.escapeHtml(decidedBy)}. Approval <code>${approvalId}</code> is recorded on the server${feedback ? "; note: " + this.escapeHtml(feedback) : ""}.`,
+        tool: null,
+        citations: []
+      });
+      this.startPolling(store.activeJobId);        // the job, its steps and the journal are re-read from the server
+      this.renderAll();
     });
   }
 
@@ -2226,153 +2033,74 @@ class AmberMissionControlUI {
   // Simulation Stepper: Multi-Day Time Advance (+1d, +3d, +7d, Reset)
   // --------------------------------------------------------------------------
   async advanceSimulation(days, reset = false) {
-    const stepperButtons = [
-      this.dom.btnSimReset,
-      this.dom.btnSimStep1,
-      this.dom.btnSimStep3,
-      this.dom.btnSimStep7
-    ];
-
+    const stepperButtons = [this.dom.btnSimReset, this.dom.btnSimStep1, this.dom.btnSimStep3, this.dom.btnSimStep7];
     await this.withButtonLock(stepperButtons, async () => {
       if (reset) {
-        store.virtualDay = 0;
-        store.virtualDate = new Date("2027-02-01T08:00:00Z");
-        store.submittals = JSON.parse(JSON.stringify(BENCHMARK_DATA.submittals));
-        store.mailbox = JSON.parse(JSON.stringify(BENCHMARK_DATA.mailbox));
-        store.scheduleFloatDays = 14;
-        this.showToast("Simulation clock reset to Baseline Day 0 (2027-02-01)", "info");
-        this.renderAll();
+        this.showToast("The clock belongs to the job: start a new job to begin again from the baseline date.", "info");
         return;
       }
-
-      let liveApiOk = false;
+      if (!store.activeJobId) {
+        this.showToast("Start a job first: the clock moves for a job.", "info");
+        return;
+      }
+      let res;
       try {
-        const res = await this.apiFetch(`/api/v1/jobs/${store.activeJobId}/advance-time`, {
-          method: "POST",
-          body: JSON.stringify({ days: days, days_to_advance: days })
-        });
-        if (res && res.success) {
-          liveApiOk = true;
-          if (res.data?.current_virtual_time) {
-            store.virtualDate = new Date(res.data.current_virtual_time);
-          }
-        }
+        res = await this.apiFetch(`/api/v1/jobs/${encodeURIComponent(store.activeJobId)}/advance-time`, { method: "POST", body: JSON.stringify({ days: days, days_to_advance: days }), timeoutMs: 120000 });
       } catch (err) {
-        try {
-          const resGlobal = await this.apiFetch("/api/v1/simulation/advance", {
-            method: "POST",
-            body: JSON.stringify({ days: days, days_to_advance: days })
-          });
-          if (resGlobal && resGlobal.success) {
-            liveApiOk = true;
-            if (resGlobal.data?.current_virtual_time) {
-              store.virtualDate = new Date(resGlobal.data.current_virtual_time);
-            }
-          }
-        } catch (e2) {
-          console.warn("Live advance-time fell back to standalone stepper:", e2);
-        }
+        this.showToast(`The clock could not be advanced: ${err.message || err}`, "danger");
+        return;
       }
-
-      const previousDay = store.virtualDay;
-      store.virtualDay += days;
-      if (!liveApiOk) {
-        store.virtualDate.setDate(store.virtualDate.getDate() + days);
-      }
-
-      // Aging delinquent submittals
-      store.submittals.forEach(sub => {
-        if (sub.review_status === "Late") {
-          sub.days_overdue += days;
-        }
-      });
-
-      // Check simulated future events
-      const dequeuedEvents = BENCHMARK_DATA.simulated_events.filter(
-        evt => evt.day > previousDay && evt.day <= store.virtualDay
-      );
-
-      dequeuedEvents.forEach(evt => {
-        store.mailbox.unshift({
-          id: `EVT-${evt.day}`,
-          sender: evt.sender,
-          subject: evt.subject,
-          date: `${evt.date} 09:30`,
-          body: evt.body,
-          attachments: evt.attachments || [],
-          staged: false
-        });
-
+      const data = (res && res.data) || {};
+      const when = data.current_virtual_time ? new Date(data.current_virtual_time) : store.virtualDate;
+      for (const h of data.handled_events || []) {
         this.addThoughtCard({
-          time: new Date().toLocaleTimeString("en-US", { hour12: false }),
-          agent: "submittal_tracker",
-          agentLabel: "Submittal Tracker",
-          thought: `<strong>SIMULATED TIME-STEP EVENT (Day ${evt.day}):</strong> Incoming vendor message from <strong>${evt.sender}</strong>. Subject: <em>${evt.subject}</em>. Re-evaluation triggered: ${evt.re_eval}`,
-          tool: null,
-          citations: []
+          time: new Date().toLocaleTimeString("en-US", { hour12: false }), agent: "conductor",
+          agentLabel: h.suspected_prompt_injection ? "SECURITY" : "Conductor",
+          thought: `<strong>${this.escapeHtml(h.event_id)}</strong> (${this.escapeHtml(h.event_type)}): ${this.escapeHtml(h.summary || h.outcome)}`, tool: null, citations: []
         });
-      });
-
-      // Record to Verified Project Ledger
-      store.auditLedger.push({
-        timestamp: new Date().toLocaleTimeString("en-US", { hour12: false }),
-        type: "SIM_TIME_STEP",
-        key: `sim_advance_day_${store.virtualDay}`,
-        status: "COMMITTED",
-        payload: `virtual_clock:${store.virtualDate.toISOString()}`
-      });
-
-      this.renderAll();
-      this.showToast(
-        `Advanced schedule calendar by +${days} days to Day ${store.virtualDay} (${store.virtualDate.toISOString().split("T")[0]})`,
-        "info"
-      );
+      }
+      store.virtualDate = when;
+      this.showToast(`Clock +${days} day(s): ${(data.handled_events || []).length} event(s) handled.`, "info");
+      await this.loadProjectContext();
+      await this.refreshJob();
+      this.startPolling(store.activeJobId);
     });
   }
 
   // --------------------------------------------------------------------------
   // Crash & Restart Agent Test (Ledger Recovery)
   // --------------------------------------------------------------------------
+  async injectToolFailure() {
+    if (!store.activeJobId) { this.showToast("Start a job first.", "info"); return; }
+    const pending = (store.job?.steps || []).filter(st => st.status === "PENDING" && st.tool_name && st.kind !== "approval_gate");
+    const tool = pending.length ? pending[0].tool_name : null;
+    if (!tool) { this.showToast("No step is waiting to run in this job, so there is nothing to make fail.", "info"); return; }
+    try {
+      const res = await this.apiFetch(`/api/v1/jobs/${encodeURIComponent(store.activeJobId)}/inject-failure`, { method: "POST", body: JSON.stringify({ tool, times: 5 }) });
+      this.showToast(`The next 5 calls of ${tool} will fail. Run or advance the job: it retries 3 times, then asks you.`, "info");
+      if (res && res.success) await this.refreshJob();
+    } catch (err) {
+      this.showToast(`Not available here: ${err.message || err}`, "danger");
+    }
+  }
+
   async simulateCrashAndRestart() {
     await this.withButtonLock(this.dom.btnCrashTest, async () => {
-      this.showToast("Simulating Agent Process Crash...", "danger");
-      this.dom.walTxBadge.textContent = "PROCESS CRASHING...";
-      this.dom.walTxBadge.style.color = "var(--risk-text)";
-
-      let liveRecoveryOk = false;
-      try {
-        await this.apiFetch(`/api/v1/jobs/${store.activeJobId}/simulate-crash?allow_sandbox=true`, {
-          method: "POST"
-        });
-        const recoverRes = await this.apiFetch(`/api/v1/jobs/${store.activeJobId}/recover`, {
-          method: "POST"
-        });
-        if (recoverRes && recoverRes.success) {
-          liveRecoveryOk = true;
-        }
-      } catch (err) {
-        console.warn("Live crash/recovery fell back to standalone simulation:", err);
-        await new Promise(r => setTimeout(r, 400));
+      if (!store.activeJobId) {
+        this.showToast("Start a job first.", "info");
+        return;
       }
-
-      this.dom.walTxBadge.textContent = liveRecoveryOk
-        ? "RESTORED FROM LEDGER (VERIFIED)"
-        : "RESTORED FROM LEDGER (TX #82F1)";
-      this.dom.walTxBadge.style.color = "var(--success-text)";
-
-      store.auditLedger.push({
-        timestamp: new Date().toLocaleTimeString("en-US", { hour12: false }),
-        type: "CRASH_RECOVERY",
-        key: 'ledger_recovery_tx_82f1',
-        status: "COMMITTED",
-        payload: 'token:ledger_snapshot_recovered_zero_dup_actions'
-      });
-
-      this.renderAuditLedger();
-      this.showToast(
-        "Agent rebooted: Session recovered with zero duplicate actions.",
-        "success"
-      );
+      let recover;
+      try {
+        await this.apiFetch(`/api/v1/jobs/${encodeURIComponent(store.activeJobId)}/simulate-crash?allow_sandbox=true`, { method: "POST" });
+        recover = await this.apiFetch(`/api/v1/jobs/${encodeURIComponent(store.activeJobId)}/recover`, { method: "POST", timeoutMs: 60000 });
+      } catch (err) {
+        this.showToast(`The crash test is not available here: ${err.message || err}`, "danger");
+        return;
+      }
+      this.dom.walTxBadge.textContent = recover && recover.success ? "RECOVERED FROM THE DATABASE" : "RECOVERY FAILED";
+      await this.refreshJob();
+      this.showToast("The job was recovered from the database; the journal shows what ran again and what did not.", recover && recover.success ? "success" : "danger");
     });
   }
 
@@ -2380,25 +2108,7 @@ class AmberMissionControlUI {
   // Scenario Execution
   // --------------------------------------------------------------------------
   executeScenario(scenarioKey, liveMode = false) {
-    if (scenarioKey === "submittals") {
-      this.showToast("Scenario: Chasing overdue submittals and recalculating critical path float.", "info");
-      this.activateTab("tab-submittals");
-      this.addThoughtCard({
-        time: new Date().toLocaleTimeString("en-US", { hour12: false }),
-        agent: "submittal_tracker",
-        agentLabel: "Submittal Tracker",
-        thought: "Initiating automated submittal delinquency sweep across all 15 project packages. Flagged 3 items requiring immediate formal chasers.",
-        tool: {
-          name: "draft_vendor_transmittal",
-          input: { submittal_ids: ["SUB-26-001", "SUB-26-002", "SUB-26-005"], urgency: "Critical_Path_Alert" },
-          output: { drafts_generated: 3, staged_status: "AWAITING_APPROVAL" }
-        },
-        citations: [{ label: "Submittal SUB-26-001", targetTab: "tab-submittals", targetId: "row-sub-26-001" }]
-      });
-    } else {
-      this.showToast("Scenario: 480V Switchgear procurement package active.", "info");
-      this.activateTab("tab-bids");
-    }
+    this.activateTab(scenarioKey === "submittals" ? "tab-submittals" : "tab-bids");
   }
 
   // --------------------------------------------------------------------------

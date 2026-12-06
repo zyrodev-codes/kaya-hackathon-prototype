@@ -1,4 +1,4 @@
-"""Citations are verified against the project documents (Execution_Plan 3.2). No network."""
+"""Citations are verified against the project documents. No network."""
 
 from __future__ import annotations
 

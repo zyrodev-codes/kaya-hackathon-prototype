@@ -1,4 +1,4 @@
-"""Confidence from real signals (Execution_Plan 3.5).
+"""Confidence from real signals.
 
 The formula is the one in the plan and in `ConfidenceBreakdown`:  C = 0.40 G + 0.30 S + 0.20 V - 0.10 P,  escalate below 0.75.
 Every factor is measured from what a run actually did, and the raw counts are stored next to it in `signals` so a reader can see

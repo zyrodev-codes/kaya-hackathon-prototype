@@ -1,4 +1,4 @@
-"""Who is asked to approve (Execution_Plan 4.2).
+"""Who is asked to approve.
 
 An approval that commits money goes to the person with the LOWEST approval limit that still covers the amount (`people[].approval_limit_usd`
 in the project manifest), and that person must not be out of office on the job's virtual date. If the only people with enough authority are

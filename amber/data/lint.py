@@ -1,4 +1,4 @@
-"""Data linter: proves that a project's data is internally consistent and that every claim can be quoted (Execution_Plan 3.3).
+"""Data linter: proves that a project's data is internally consistent and that every claim can be quoted.
 
     python scripts/lint_project_data.py project-alpha
 

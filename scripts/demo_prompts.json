@@ -1,6 +1,6 @@
 {
   "project_id": "project-alpha",
-  "notice": "The four demo prompts from Execution_Plan 2.6. 'expect' is what the system must do in each mode; tests/test_demo_prompts.py enforces it and the eval (7.3) reuses it. Vendors in Project Alpha are fictional.",
+  "notice": "The four demo prompts. 'expect' is what the system must do in each mode; tests/test_demo_prompts.py enforces it and the eval (7.3) reuses it. Vendors in Project Alpha are fictional.",
   "prompts": [
     {
       "id": "a",
@@ -28,7 +28,7 @@
           "after_approval": {"job_status": "COMPLETED", "emails_sent": "one digest email per vendor listing every late submittal of that vendor, each sent exactly once"}
         },
         "llm": {"planning": "PLANNED", "source": "llm", "stops_at": "WAITING_FOR_APPROVAL", "pending_action": "send_email"},
-        "later": "Updating the log as vendor replies arrive is event handling (Execution_Plan 4.1)."
+        "later": "Updating the log as vendor replies arrive is event handling."
       }
     },
     {

@@ -1,4 +1,4 @@
-"""Data linter (Execution_Plan 3.3): the sample projects pass, and each kind of damage is caught."""
+"""Data linter: the sample projects pass, and each kind of damage is caught."""
 
 import json
 import shutil

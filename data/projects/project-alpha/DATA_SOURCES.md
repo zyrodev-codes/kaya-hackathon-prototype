@@ -1,0 +1,27 @@
+# Project Alpha — Data Sources and Provenance (`DATA_SOURCES.md`)
+
+> **Notice (Decision 0.6):** All vendor names, company domains, product model designations, people, prices, lead times, quotes, submittal rows, and schedule durations in `data/projects/project-alpha/` are **synthetic sample data** created by the team for the Kaya Grand Challenge (Track 01). No real manufacturer quote, commercial offer, or proprietary specification is represented. All email addresses use the reserved `.example.com` domain (RFC 2606).
+
+---
+
+## Real vs. Fictional Elements
+
+- **What is real (public references by name/code only):**
+  - **CSI MasterFormat structure:** Standard 3-part specification layout (Part 1 General, Part 2 Products, Part 3 Execution) per the Construction Specifications Institute (CSI) MasterFormat framework ([csiresources.org](https://www.csiresources.org/standards/masterformat)).
+    - *Section code note:* Project Alpha retains section code `26 24 19` ("Low-Voltage Switchgear") from the initial hackathon starter specification for benchmark continuity. In published CSI MasterFormat editions, `26 23 00` designates *Low-Voltage Switchgear* (WBDG / UFGS Section `26 23 00 Low-Voltage Switchgear`, [wbdg.org](https://legacy.wbdg.org/FFC/DOD/UFGS/UFGS%2026%2023%2000.pdf), checked 2026-12-06; the older "Switchboards and Switchgear" title was split, and switchboards moved to UFGS `26 24 13`), whereas `26 24 19` designates *Motor Control Centers*.
+  - **Referenced engineering standards (cited by standard number only; no paywalled text reproduced):** UL 1558, ANSI/IEEE C37.20.1, NEMA SG 5, IBC 2024, ASCE 7-22, NETA Acceptance Testing Specifications (ATS).
+- **What is fictional:**
+  - Every vendor (`Northgate Power Systems`, `Halcyon Electric`, `Brightline Energy`, plus submittal vendors such as `Meridian Transfer Systems`, `Ridgeway Generator Co.`, `Tidewater Drive Systems`, `Apex Uptime Systems`, `Ironwood Conduit Co.`, `Lumina Lighting Group`, `Calder Power Engineering Consultants`, `Halden Transformer Works`), every person (`Marcus Vance`, `Priya Raman`, `Daniel Okoro`, `Elena Brandt`, `Dana Whitfield`, `Sam Okafor`, `Kira Lindqvist`, `Robert Chen`), all proposal numbers (`P27-0941`, `H27-4401`, `B27-1092`), prices, lead times, submittal rows, and CPM durations.
+
+---
+
+## File-by-File Inventory
+
+| File | Origin | How It Was Made | Real References | Fictional Contents |
+|---|---|---|---|---|
+| `project.json` | Team-authored manifest | Defines project metadata (`baseline_virtual_date: 2027-02-01T08:00:00Z`), document registry, package `PKG-26-24-19` (`$425,000` budget), approval limits, and the 7-day overdue policy. | CSI Division 26 naming conventions. | Fictional hyperscale project, team people, `.example.com` emails, budget, and target dates. |
+| `specs/spec_26_24_19_switchgear.json` | Team-authored synthetic CSI 3-part spec | Modeled on a standard 3-part CSI specification (Parts 1–3, 15 pages) with 12 machine-readable `requirements` whose `quote` strings appear verbatim in the cited article/paragraph. | Standards cited by code only: UL 1558, ANSI/IEEE C37.20.1, NEMA SG 5, IBC 2024, ASCE 7-22, NETA ATS. Section code `26 24 19` retained from starter prompt (see note above). | Fictional acceptable manufacturers, synthetic clause wording, and target project fault-current/seismic parameters. |
+| `bids/bids_26_24_19_switchgear.json` | Team-authored synthetic bid set | Written with 3-page `proposal_pages` per bid so every structured field carries a verifiable verbatim quote: Northgate (`$385k`, 20w, 100 kAIC, compliant), Halcyon (`$342k`, 26w, fails 100 kAIC & 1000A ground bus), Brightline (`$395k` + `$18k` seismic + `$7.5k` freight = `$420.5k`, 18w). | Commercial concepts: FOB Jobsite vs. FOB Factory, kAIC short-circuit ratings, NEMA 3R, LSIG trip units. | All 3 vendors, proposal IDs, contacts, prices, scope adders, lead-time PERT triplets, and proposal page text. |
+| `submittals/submittal_log.json` | Team-authored synthetic register | 15 Division 26 rows designed to test strict `> 7` days overdue logic (`SUB-26-001`, `002`, `004`, `009`, `014` overdue; `SUB-26-005` at exactly 7 days excluded) and critical-path flagging. | CSI Division 26 section numbering patterns (`26 05 xx`–`26 51 00`). | All submittal IDs, dates, vendors, contacts, and float snapshots. |
+| `schedule/master_cpm_schedule.json` | Team-authored synthetic CPM network | 15-activity Precedence Diagram Method network (`ACT-100`..`ACT-700`) with parallel civil/ductbank branch (`ACT-300`..`ACT-310`). Early/late dates and total floats are computed directly from durations and links by `amber/core/cpm_engine.py` via `scripts/recompute_cpm_fields.py`. | Standard Primavera P6-style CPM activity schema (`duration_days`, `predecessors`, `successors`, forward/backward pass). | All activity names, baseline dates, durations, and target/contractual finish dates (`2027-10-29` / `2027-11-30`). |
+| `mailbox/mailbox.json` | Team-authored synthetic mailbox & event stream | 4 initial inbox messages + 7 scheduled future events exercising advance submittal drafts (`EVT-MAIL-002`), lead-time warnings (`EVT-MAIL-001`), price changes (`EVT-MAIL-005`), approver OOO (`EVT-MAIL-006`), missing-doc deadline notices (`EVT-MAIL-004`), and a clearly labeled prompt-injection test (`EVT-MAIL-007`). | None (communication patterns modeled on construction procurement correspondence). | All senders, `.example.com` addresses, message text, attachments, and event timelines. |

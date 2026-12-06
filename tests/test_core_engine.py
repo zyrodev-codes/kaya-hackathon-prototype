@@ -110,8 +110,8 @@ def test_idempotency_lifecycle(memory_db):
     memory_db.commit()
 
     action = "EXECUTE_PURCHASE_ORDER"
-    target = "PO-SCHNEIDER-001"
-    payload = {"vendor": "Schneider Electric", "amount": 385000.0}
+    target = "PO-SYNTH-001"
+    payload = {"vendor": "Synth Vendor Corp", "amount": 125000.0}
 
     key, p_hash = compute_idempotency_key(action, target, payload)
     assert len(key) == 64
@@ -181,7 +181,7 @@ def test_cpm_engine_with_benchmark_schedule():
     assert "ACT-200" in result.activities
     assert result.project_duration_days > 200
 
-    # Test lead time slippage: +42 days (+6 weeks for Eaton)
+    # Test lead time slippage: +42 days (+6 weeks scenario)
     slipped_result, variance = engine.forecast_lead_time_slip("ACT-200", additional_days=42)
     assert variance == 42
     # Switchgear path should now see eroded float or negative float if tight
@@ -401,7 +401,7 @@ def test_state_machine_lifecycle_and_approval(memory_db):
         job_id="job-sm-001",
         step_id="step-2",
         action_type="EXECUTE_PURCHASE_ORDER",
-        proposed_payload={"vendor": "Schneider Electric", "amount": 385000.0},
+        proposed_payload={"vendor": "Synth Vendor Corp", "amount": 125000.0},
     )
     assert appr.status == "PENDING"
     assert sm.get_job("job-sm-001").status == "WAITING_FOR_APPROVAL"
@@ -463,46 +463,36 @@ def test_crash_recovery_rehydration(memory_db):
     cur.close()
 
 
-def test_service_approval_resolution_with_mismatched_job_id(tmp_path):
-    """Verify AmberService.approve_action locates the real approval and job even when job_id in URL is mismatched."""
+def test_service_approval_with_a_mismatched_job_id_is_refused(tmp_path):
+    """AmberService.approve_action finds an approval by exact (job_id, approval_id) only: another job's id changes nothing."""
+    import pytest
+
     from amber.core.service import AmberService
+    from amber.core.state_machine import ApprovalNotFound
 
     db_path = str(tmp_path / "test_mismatch.db")
     svc = AmberService(db_path=db_path, force_offline=True)
-
-    # 1. Create a job
     job_info = svc.create_job(
         prompt="Evaluate switchgear vendor proposals, check CSI 26 24 19 spec compliance, level bids, and stage purchase order package.",
         project_id="project-alpha",
     )
     real_job_id = job_info["job_id"]
-
-    # 2. Execute until approval gate
     svc.execute_job(real_job_id, auto_approve_tier3=False)
 
     pending = svc.get_pending_approval(real_job_id)
-    assert pending is not None
-    token = pending["approval_token"]
+    assert pending is not None and "approval_token" not in pending
     approval_id = pending["approval_id"]
 
-    # 3. Approve using a completely mismatched job_id
-    wrong_job_id = "completely-wrong-job-id"
-    res = svc.approve_action(
-        job_id=wrong_job_id,
-        approval_id=approval_id,
-        approval_token=token,
-        action="APPROVE",
-        decision_reason="Approved per specification compliance.",
-    )
-    assert res["status"] == "APPROVED"
-    assert res["job_id"] == real_job_id
+    with pytest.raises(ApprovalNotFound):
+        svc.approve_action(job_id="completely-wrong-job-id", approval_id=approval_id, user_id="Priya Raman", action="APPROVE")
+    assert svc.get_pending_approval(real_job_id)["approval_id"] == approval_id, "still waiting"
 
-    # 4. Check get_job on the real job returns COMPLETED immediately
+    res = svc.approve_action(job_id=real_job_id, approval_id=approval_id, user_id="Priya Raman", action="APPROVE", decision_reason="Approved per specification compliance.")
+    assert res["status"] == "APPROVED" and res["job_id"] == real_job_id and res["decided_by"] == "Priya Raman" and len(res["payload_hash"]) == 64
+
     job_detail = svc.get_job(real_job_id)
     assert job_detail is not None
     assert job_detail["status"] == "COMPLETED"
     assert job_detail["active_approval_id"] is None
-
-    # 5. Pending approvals query now returns None
     assert svc.get_pending_approval(real_job_id) is None
 

@@ -1,4 +1,4 @@
-"""Planner (Execution_Plan 2.3): validation, tiers from the registry, gates, templates, honest CANNOT_PLAN. No network."""
+"""Planner: validation, tiers from the registry, gates, templates, honest CANNOT_PLAN. No network."""
 
 from __future__ import annotations
 
@@ -125,7 +125,7 @@ class TestDeterministicTemplates:
 
     def test_unrelated_request_is_cannot_plan(self, project):
         out = Planner.plan("What is the weather like on site?", project=project, llm=NoLLM())
-        assert out.status == "CANNOT_PLAN"
+        assert out.status == "CANNOT_PLAN" and "weather" in out.reason.lower(), "a question the documents say nothing about is stopped at planning, with the reason"
 
     def test_disabled_llm_notes_say_deterministic(self, project):
         out = Planner.plan(BUYOUT, project=project, llm=NoLLM())
@@ -333,7 +333,7 @@ class TestRequestValuesAreNotDropped:
 
     def test_a_dropped_budget_is_reported_even_when_the_report_goal_repeats_it(self):
         from amber.conductor.plan_validation import check_request_values
-        errs = check_request_values("Order the switchgear within $100,000", self._resp())
+        errs = check_request_values("Compare the switchgear bids within $100,000", self._resp())
         assert len(errs) == 1 and "$100,000" in errs[0] and "budget_usd" in errs[0]
 
     def test_a_used_budget_and_date_pass(self):
@@ -356,8 +356,32 @@ class TestRequestValuesAreNotDropped:
         fixed = json.loads(json.dumps(dropped))
         fixed["steps"][1]["inputs"]["budget_usd"] = 100000.0
         llm = FakeLLM(dropped, fixed)
-        out = plan_with(llm, "Order the switchgear package within $100,000.", project)
+        out = plan_with(llm, "Compare the bids on the switchgear package within $100,000.", project)
         assert out.status == "PLANNED" and out.source == "llm" and len(llm.calls) == 2
         assert "$100,000" in llm.calls[1]["user"]                       # the second prompt told the model what it dropped
         assert next(s for s in out.plan.steps if s.tool == "level_bids").inputs["budget_usd"] == 100000.0
         assert any("no step uses it" in n for n in out.notes)
+
+    def test_nested_star_ref_field_is_validated(self, registry):
+        from amber.conductor.plan_models import LLMPlanStep, PlannerResponse
+        from amber.conductor.plan_validation import validate_plan
+
+        bad = PlannerResponse(goal_summary="g", steps=[
+            LLMPlanStep(step_id="S1", title="track", tool="track_submittals", inputs={}, depends_on=[], why="w"),
+            LLMPlanStep(step_id="S2", title="draft", tool="draft_chase_emails", inputs={"transmittals": {"$from": "S1", "path": "staged_transmittals"}}, depends_on=["S1"], why="w"),
+            LLMPlanStep(step_id="S3", title="send", tool="send_email", inputs={"message_ids": {"$from": "S2", "path": "drafts[*].transmittal_id"}}, depends_on=["S2"], why="w"),
+        ])
+        plan, errs = validate_plan(bad, registry)
+        assert plan is None and any("transmittal_id" in e and "DraftSummary" in e for e in errs)
+
+    def test_chase_verb_requires_send_email_when_draft_chase_emails_used(self):
+        from amber.conductor.plan_models import LLMPlanStep, PlannerResponse
+        from amber.conductor.plan_validation import check_request_values
+
+        draft_only = PlannerResponse(goal_summary="g", steps=[
+            LLMPlanStep(step_id="S1", title="track", tool="track_submittals", inputs={}, depends_on=[], why="w"),
+            LLMPlanStep(step_id="S2", title="draft", tool="draft_chase_emails", inputs={"transmittals": {"$from": "S1", "path": "staged_transmittals"}}, depends_on=["S1"], why="w"),
+        ])
+        errs = check_request_values("Chase every submittal more than a week late", draft_only)
+        assert len(errs) == 1 and "send_email" in errs[0]
+        assert check_request_values("Draft only the chase emails for late submittals", draft_only) == []

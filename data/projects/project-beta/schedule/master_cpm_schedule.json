@@ -1,0 +1,226 @@
+{
+  "project_id": "project-beta",
+  "schedule_title": "Project Beta Central Cooling Plant CPM Schedule - Rev 2",
+  "data_date": "2027-04-01",
+  "calendar_type": "7-day continuous / standard workweek",
+  "project_start_date": "2027-04-01",
+  "must_finish_by_date": "2028-05-01",
+  "target_finish_date": "2028-04-27",
+  "activities": [
+    {
+      "activity_id": "ACT-100",
+      "activity_name": "Cooling Plant Phase 1 Notice to Proceed",
+      "wbs_code": "1.1",
+      "duration_days": 0,
+      "predecessors": [],
+      "successors": [
+        "ACT-110",
+        "ACT-300"
+      ],
+      "early_start": "2027-04-01",
+      "early_finish": "2027-04-01",
+      "late_start": "2027-05-20",
+      "late_finish": "2027-05-20",
+      "total_float": 49,
+      "is_critical": true
+    },
+    {
+      "activity_id": "ACT-110",
+      "activity_name": "Finalize Chiller Specification & Level Vendor Bids",
+      "wbs_code": "1.2.1",
+      "duration_days": 14,
+      "predecessors": [
+        "ACT-100"
+      ],
+      "successors": [
+        "ACT-120"
+      ],
+      "early_start": "2027-04-01",
+      "early_finish": "2027-04-15",
+      "late_start": "2027-05-20",
+      "late_finish": "2027-06-03",
+      "total_float": 49,
+      "is_critical": true
+    },
+    {
+      "activity_id": "ACT-120",
+      "activity_name": "Issue Chiller Purchase Order (PO-23-01)",
+      "wbs_code": "1.2.2",
+      "duration_days": 7,
+      "predecessors": [
+        "ACT-110"
+      ],
+      "successors": [
+        "ACT-130"
+      ],
+      "early_start": "2027-04-15",
+      "early_finish": "2027-04-22",
+      "late_start": "2027-06-03",
+      "late_finish": "2027-06-10",
+      "total_float": 49,
+      "is_critical": true
+    },
+    {
+      "activity_id": "ACT-130",
+      "activity_name": "Vendor Chiller Shop Drawings & AHRI Submittal",
+      "wbs_code": "1.2.3",
+      "duration_days": 14,
+      "predecessors": [
+        "ACT-120"
+      ],
+      "successors": [
+        "ACT-140"
+      ],
+      "early_start": "2027-04-22",
+      "early_finish": "2027-05-06",
+      "late_start": "2027-06-10",
+      "late_finish": "2027-06-24",
+      "total_float": 49,
+      "is_critical": true
+    },
+    {
+      "activity_id": "ACT-140",
+      "activity_name": "Engineer of Record (EOR) Chiller Submittal Review",
+      "wbs_code": "1.2.4",
+      "duration_days": 14,
+      "predecessors": [
+        "ACT-130"
+      ],
+      "successors": [
+        "ACT-200"
+      ],
+      "early_start": "2027-05-06",
+      "early_finish": "2027-05-20",
+      "late_start": "2027-06-24",
+      "late_finish": "2027-07-08",
+      "total_float": 49,
+      "is_critical": true
+    },
+    {
+      "activity_id": "ACT-200",
+      "activity_name": "Chiller Factory Fabrication & Run Testing (Baseline: Boreal 32 Wks)",
+      "wbs_code": "2.1.1",
+      "duration_days": 224,
+      "predecessors": [
+        "ACT-140"
+      ],
+      "successors": [
+        "ACT-210"
+      ],
+      "early_start": "2027-05-20",
+      "early_finish": "2027-12-30",
+      "late_start": "2027-07-08",
+      "late_finish": "2028-02-17",
+      "total_float": 49,
+      "is_critical": true
+    },
+    {
+      "activity_id": "ACT-210",
+      "activity_name": "Heavy-Haul Chiller Rigging Transit & Jobsite Delivery",
+      "wbs_code": "2.1.2",
+      "duration_days": 7,
+      "predecessors": [
+        "ACT-200"
+      ],
+      "successors": [
+        "ACT-400"
+      ],
+      "early_start": "2027-12-30",
+      "early_finish": "2028-01-06",
+      "late_start": "2028-02-17",
+      "late_finish": "2028-02-24",
+      "total_float": 49,
+      "is_critical": true
+    },
+    {
+      "activity_id": "ACT-300",
+      "activity_name": "Central Plant Structural Steel & Concrete Inertia Bases",
+      "wbs_code": "3.1.1",
+      "duration_days": 35,
+      "predecessors": [
+        "ACT-100"
+      ],
+      "successors": [
+        "ACT-310"
+      ],
+      "early_start": "2027-04-01",
+      "early_finish": "2027-05-06",
+      "late_start": "2027-11-11",
+      "late_finish": "2027-12-16",
+      "total_float": 224,
+      "is_critical": false
+    },
+    {
+      "activity_id": "ACT-310",
+      "activity_name": "Chilled Water & Condenser Header Piping Rough-In",
+      "wbs_code": "3.1.2",
+      "duration_days": 70,
+      "predecessors": [
+        "ACT-300"
+      ],
+      "successors": [
+        "ACT-400"
+      ],
+      "early_start": "2027-05-06",
+      "early_finish": "2027-07-15",
+      "late_start": "2027-12-16",
+      "late_finish": "2028-02-24",
+      "total_float": 224,
+      "is_critical": false
+    },
+    {
+      "activity_id": "ACT-400",
+      "activity_name": "Set Chillers, Seismic Anchor & Tie-In Hydronic Headers",
+      "wbs_code": "4.1.1",
+      "duration_days": 14,
+      "predecessors": [
+        "ACT-210",
+        "ACT-310"
+      ],
+      "successors": [
+        "ACT-410"
+      ],
+      "early_start": "2028-01-06",
+      "early_finish": "2028-01-20",
+      "late_start": "2028-02-24",
+      "late_finish": "2028-03-09",
+      "total_float": 49,
+      "is_critical": true
+    },
+    {
+      "activity_id": "ACT-410",
+      "activity_name": "Chiller Plant Controls, Leak Test & Hydronic TAB Balancing",
+      "wbs_code": "4.1.2",
+      "duration_days": 35,
+      "predecessors": [
+        "ACT-400"
+      ],
+      "successors": [
+        "ACT-500"
+      ],
+      "early_start": "2028-01-20",
+      "early_finish": "2028-02-24",
+      "late_start": "2028-03-09",
+      "late_finish": "2028-04-13",
+      "total_float": 49,
+      "is_critical": true
+    },
+    {
+      "activity_id": "ACT-500",
+      "activity_name": "Data Hall Integrated Cooling Load Bank Test & Substantial Completion",
+      "wbs_code": "5.1.1",
+      "duration_days": 14,
+      "predecessors": [
+        "ACT-410"
+      ],
+      "successors": [],
+      "early_start": "2028-02-24",
+      "early_finish": "2028-03-09",
+      "late_start": "2028-04-13",
+      "late_finish": "2028-04-27",
+      "total_float": 49,
+      "is_critical": true
+    }
+  ],
+  "notice": "SYNTHETIC SAMPLE DATA written for the Kaya hackathon. See DATA_SOURCES.md."
+}

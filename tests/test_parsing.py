@@ -1,4 +1,4 @@
-"""Tests for money / date / quantity parsing (Execution_Plan tasks 1.4 and 1.6)."""
+"""Tests for money / date / quantity parsing."""
 
 from __future__ import annotations
 
@@ -12,7 +12,7 @@ from amber.core.parsing import parse_date, parse_dates_all, parse_money, parse_m
 @pytest.mark.parametrize(
     "text, expected",
     [
-        # the exact cases named in the checklist
+        # the exact cases the requirements name
         ("within $425k", 425_000.0),
         ("within budget $1.2m", 1_200_000.0),
         ("within $600,000", 600_000.0),

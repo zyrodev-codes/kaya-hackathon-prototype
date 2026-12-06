@@ -1,4 +1,4 @@
-"""Citation verification against the project's own documents (Execution_Plan 3.2).
+"""Citation verification against the project's own documents.
 
 A citation says: "in document D at locator L (page P) the text reads Q". This module looks D up in the project data, finds the text at L
 and checks that Q really is a verbatim part of it (whitespace-normalised, case-sensitive). It does not trust the hash on the citation:

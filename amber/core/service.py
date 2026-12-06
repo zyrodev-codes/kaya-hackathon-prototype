@@ -1,6 +1,6 @@
 """Unified Business Logic and Orchestration Service for Amber Computer.
 
-A thin facade (Execution_Plan 2.4): it keeps the REST/MCP/UI return shapes and delegates the work to
+A thin facade: it keeps the REST/MCP/UI return shapes and delegates the work to
 
 - ``Planner``   : request -> validated plan (LLM, template fallback, or an honest CANNOT_PLAN)
 - ``Conductor`` : the generic loop that runs any plan, with all state in SQLite
@@ -42,7 +42,9 @@ from amber.core.simulator import (
     DiscreteEventSimulator,
     SimulationAdvanceResult,
 )
-from amber.core.state_machine import JobStateMachine, StateMachineError
+from amber.conductor.approval_view import build_view as build_approval_view
+from amber.conductor.escalation_view import build_view as build_escalation_view
+from amber.core.state_machine import ApprovalNotFound, EscalationNotFound, JobStateMachine, StateMachineError
 from amber.data.project_store import ProjectContext
 
 logger = logging.getLogger("amber.core.service")
@@ -159,7 +161,7 @@ class AmberService:
         payload = json.loads(row["proposed_payload_json"] or "{}")
         return {
             "type": "APPROVAL_REQUIRED", "job_id": job_id, "approval_id": approval_id, "action_type": row["action_type"], "action_tier": 3,
-            "approval_token": row["approval_token"], "cost_usd": payload.get("total_amount_usd"), "vendor": payload.get("vendor"),
+            "expires_at": row["expires_at"], "cost_usd": payload.get("total_amount_usd"), "vendor": payload.get("vendor"),
             "lead_time_weeks": payload.get("lead_time_weeks"), "float_days": payload.get("float_days"), "summary": payload.get("summary"),
             "citations": payload.get("verifiable_citations", []), "timestamp": row["created_at"],
         }
@@ -237,14 +239,10 @@ class AmberService:
         }
 
     def _resolve_job_id(self, job_id: str) -> Optional[str]:
-        """Exact id, else the newest job whose id contains the text (the UI sometimes sends a project name)."""
+        """The job with exactly this id, or None. There is no search by part of an id: a job id names one job."""
         conn = get_db_connection(self.db_path)
         try:
             row = conn.execute("SELECT job_id FROM jobs WHERE job_id = ?", (job_id,)).fetchone()
-            if row:
-                return row["job_id"]
-            row = conn.execute("SELECT job_id FROM jobs WHERE job_id LIKE ? OR job_id LIKE ? ORDER BY created_at DESC LIMIT 1",
-                               (f"%{job_id}%", f"job-{job_id}%")).fetchone()
             return row["job_id"] if row else None
         finally:
             conn.close()
@@ -477,132 +475,37 @@ class AmberService:
 
     def approve_action(
         self,
-        job_id: Optional[str] = None,
-        approval_token: Optional[str] = None,
-        approval_id: Optional[str] = None,
-        step_id: Optional[str] = None,
-        user_id: str = "pe-marcus-vance",
-        decision_reason: str = "",
+        job_id: str,
+        approval_id: str,
         action: str = "APPROVE",
-        approved: Optional[bool] = None,
-        **kwargs: Any,
+        user_id: str = "",
+        decision_reason: str = "",
+        human_code: Optional[str] = None,
+        require_code: bool = False,
     ) -> Dict[str, Any]:
-        """Submit a human decision for a Tier 3 gated contractual action.
-        
-        Supports standard job/token signatures as well as direct approval_id/token signatures:
-        approve_action(approval_id, token, approved=True)
+        """Record a human decision on ONE approval of ONE job.
+
+        The approval is found by exact `(job_id, approval_id)`; an approval of another job is "not found" here. There is no search by token, no
+        "newest pending approval" and no default reason. The signing token never leaves the server. `require_code=True` is for an agent recording the
+        decision of a person (MCP): the human approval code from the approval card must be given. Raises `ApprovalNotFound` (unknown job or approval),
+        `ApprovalConflict` (already decided, expired, withdrawn, changed) or `StateMachineError` (wrong or missing code).
         """
-        if "token" in kwargs and not approval_token:
-            approval_token = kwargs.pop("token")
-
-        if approved is not None:
-            action = "APPROVE" if approved else "REJECT"
-
-        token_str = (approval_token or "").strip()
-
-        # Resolve the human_approval record and its actual job_id from SQLite or active conductors.
-        # This guarantees that even if the job_id in the URL does not match the approval record,
-        # the service locates the correct approval and job in the human_approvals table and resolves it.
-        resolved_row = None
-        conn_check = get_db_connection(self.db_path)
-        try:
-            cur_c = conn_check.cursor()
-
-            # Priority 1: Check by approval_id
-            if approval_id:
-                cur_c.execute(
-                    "SELECT approval_id, job_id, step_id, approval_token, status FROM human_approvals WHERE approval_id = ? LIMIT 1",
-                    (approval_id,),
-                )
-                resolved_row = cur_c.fetchone()
-
-            # Priority 2: Check if job_id was actually passed positionally as an approval_id
-            if not resolved_row and job_id:
-                cur_c.execute(
-                    "SELECT approval_id, job_id, step_id, approval_token, status FROM human_approvals WHERE approval_id = ? LIMIT 1",
-                    (job_id,),
-                )
-                resolved_row = cur_c.fetchone()
-
-            # Priority 3: Check by approval_token (case-insensitive and trimmed)
-            if not resolved_row and token_str:
-                cur_c.execute(
-                    """
-                    SELECT approval_id, job_id, step_id, approval_token, status 
-                    FROM human_approvals 
-                    WHERE UPPER(TRIM(approval_token)) = UPPER(TRIM(?))
-                    ORDER BY CASE WHEN status = 'PENDING' THEN 0 ELSE 1 END, created_at DESC 
-                    LIMIT 1
-                    """,
-                    (token_str,),
-                )
-                resolved_row = cur_c.fetchone()
-
-            # Priority 4: Check by job_id if there is a PENDING approval
-            if not resolved_row and job_id:
-                cur_c.execute(
-                    "SELECT approval_id, job_id, step_id, approval_token, status FROM human_approvals WHERE job_id = ? AND status = 'PENDING' ORDER BY created_at DESC LIMIT 1",
-                    (job_id,),
-                )
-                resolved_row = cur_c.fetchone()
-
-            # Priority 5: Check prefix or substring match on job_id
-            if not resolved_row and job_id:
-                cur_c.execute(
-                    "SELECT approval_id, job_id, step_id, approval_token, status FROM human_approvals WHERE (job_id LIKE ? OR job_id LIKE ?) AND status = 'PENDING' ORDER BY created_at DESC LIMIT 1",
-                    (f"%{job_id}%", f"job-{job_id}%"),
-                )
-                resolved_row = cur_c.fetchone()
-
-            # Priority 6: Fallback for single pending approval matching token
-            if not resolved_row and token_str:
-                cur_c.execute(
-                    "SELECT approval_id, job_id, step_id, approval_token, status FROM human_approvals WHERE status = 'PENDING' ORDER BY created_at DESC LIMIT 1"
-                )
-                cand_row = cur_c.fetchone()
-                if cand_row and cand_row["approval_token"].strip().upper() == token_str.upper():
-                    resolved_row = cand_row
-        finally:
-            conn_check.close()
-
-        if resolved_row:
-            approval_id = resolved_row["approval_id"]
-            job_id = resolved_row["job_id"]  # ALWAYS bind to the real job_id from human_approvals!
-            if not step_id:
-                step_id = resolved_row["step_id"]
-            if not approval_token:
-                approval_token = resolved_row["approval_token"]
-
-
-        # Fallback for job_id if still missing: the newest job
-        if not job_id:
-            conn_fallback = get_db_connection(self.db_path)
-            try:
-                j_row = conn_fallback.execute("SELECT job_id FROM jobs ORDER BY created_at DESC LIMIT 1").fetchone()
-                job_id = j_row["job_id"] if j_row else "project-alpha"
-            finally:
-                conn_fallback.close()
-
-        if not approval_token:
-            raise StateMachineError("Cryptographic approval_token is required to unlock Tier 3 action gate.")
-
+        if not (user_id or "").strip():
+            raise StateMachineError("Say who is deciding (decided_by): the decision is logged with a name.")
+        action = (action or "").upper()
+        if action not in ("APPROVE", "REJECT"):
+            raise StateMachineError("action must be APPROVE or REJECT")
         conn = get_db_connection(self.db_path)
         try:
-            if approval_id:
-                row = conn.execute("SELECT * FROM human_approvals WHERE approval_id = ?", (approval_id,)).fetchone()
-            else:
-                row = conn.execute("SELECT * FROM human_approvals WHERE job_id = ? AND approval_token = ?", (job_id, approval_token.strip())).fetchone()
+            row = conn.execute("SELECT * FROM human_approvals WHERE approval_id = ? AND job_id = ?", (approval_id, job_id)).fetchone()
         finally:
             conn.close()
-        if not row:
-            raise StateMachineError(f"Approval with token '{approval_token}' not found.")
-        approval_id = row["approval_id"]
-        job_id = row["job_id"]
-        target_step_id = row["step_id"]
-        action_type = row["action_type"]
+        if row is None:
+            raise ApprovalNotFound(f"Approval '{approval_id}' not found for job '{job_id}'")
+        target_step_id, action_type = row["step_id"], row["action_type"]
 
-        is_approve = (action.upper() == "APPROVE")
-        self.conductor.approve(job_id, approval_id, "APPROVE" if is_approve else "REJECT", user_id, decision_reason, approval_token)
+        is_approve = action == "APPROVE"
+        self.conductor.approve(job_id, approval_id, action, user_id.strip(), decision_reason or "", human_code=human_code, require_code=require_code)
         self.broadcast_event(job_id, {
             "type": "STEP_UPDATED", "job_id": job_id, "step_id": target_step_id, "status": "COMPLETED" if is_approve else "SKIPPED",
             "timestamp": current_iso_time(),
@@ -618,9 +521,9 @@ class AmberService:
 
         conn = get_db_connection(self.db_path)
         try:
-            cursor = conn.cursor()
-            payload_hash = hashlib.sha256(f"{target_step_id}:{approval_token}".encode("utf-8")).hexdigest()
-            idemp_key = hashlib.sha256(f"{action_type}:{target_step_id}:{approval_token}".encode("utf-8")).hexdigest()
+            decided = conn.execute("SELECT payload_hash FROM human_approvals WHERE approval_id = ?", (approval_id,)).fetchone()
+            payload_hash = (decided["payload_hash"] if decided else None) or ""
+            idemp_key = hashlib.sha256(f"{action_type}:{target_step_id}:{approval_id}:{payload_hash}".encode("utf-8")).hexdigest()
             try:
                 claim_idempotency_slot(
                     conn=conn, idempotency_key=idemp_key, job_id=job_id, action_type=action_type,
@@ -636,11 +539,13 @@ class AmberService:
             except Exception as ex:
                 logger.warning(f"Error persisting idempotency ledger: {ex}")
 
-            log_row = cursor.execute("SELECT log_id FROM action_audit_log WHERE job_id = ? ORDER BY log_id DESC LIMIT 1", (job_id,)).fetchone()
+            log_row = conn.execute("SELECT log_id FROM action_audit_log WHERE job_id = ? ORDER BY log_id DESC LIMIT 1", (job_id,)).fetchone()
             return {
                 "approval_id": approval_id,
                 "job_id": job_id,
                 "status": "APPROVED" if is_approve else "REJECTED",
+                "decided_by": user_id.strip(),
+                "payload_hash": payload_hash,
                 "executed_action": action_type,
                 "idempotency_key": idemp_key,
                 "committed_at": current_iso_time(),
@@ -650,48 +555,123 @@ class AmberService:
         finally:
             conn.close()
 
-
-    def get_pending_approval(self, job_id: str) -> Optional[Dict[str, Any]]:
-        """Retrieve the currently pending approval packet for a job."""
+    def get_approval(self, job_id: str, approval_id: str, include_code: bool = False) -> Dict[str, Any]:
+        """The approval card for one approval of one job (5.4). `include_code` is True only for the routes behind the approval card itself."""
         conn = get_db_connection(self.db_path)
         try:
-            cursor = conn.cursor()
-            cursor.execute(
-                "SELECT * FROM human_approvals WHERE job_id = ? AND status = 'PENDING' LIMIT 1",
-                (job_id,),
-            )
-            row = cursor.fetchone()
-            if not row and job_id:
-                # Also check prefix or substring match if job_id was passed as a project name
-                cursor.execute(
-                    "SELECT * FROM human_approvals WHERE (job_id LIKE ? OR job_id LIKE ?) AND status = 'PENDING' ORDER BY created_at DESC LIMIT 1",
-                    (f"%{job_id}%", f"job-{job_id}%"),
-                )
-                row = cursor.fetchone()
-            if not row:
-                return None
-
-            payload = json.loads(row["proposed_payload_json"]) if row["proposed_payload_json"] else {}
-            return {
-                "approval_id": row["approval_id"],
-                "job_id": row["job_id"],
-                "step_id": row["step_id"],
-                "action_type": row["action_type"],
-                "action_tier": row["action_tier"],
-                "risk_level": row["risk_level"],
-                "approval_token": row["approval_token"],
-                "summary": payload.get("summary"),
-                "cost_impact_usd": payload.get("total_amount_usd"),
-                "budget_allocated_usd": payload.get("budget_allocated_usd"),
-                "budget_variance_usd": payload.get("budget_variance_usd"),
-                "schedule_float_impact_days": payload.get("float_days"),
-                "proposed_payload": payload,
-                "comparison_diff": payload.get("comparison_diff"),
-                "verifiable_citations": payload.get("verifiable_citations", []),
-                "staged_at": row["created_at"],
-            }
+            row = conn.execute("SELECT * FROM human_approvals WHERE approval_id = ? AND job_id = ?", (approval_id, job_id)).fetchone()
         finally:
             conn.close()
+        if row is None:
+            raise ApprovalNotFound(f"Approval '{approval_id}' not found for job '{job_id}'")
+        return build_approval_view(self.db_path, row, include_code=include_code)
+
+    def get_pending_approval(self, job_id: str, include_code: bool = True) -> Optional[Dict[str, Any]]:
+        """The approval of exactly this job that waits for a human (None if there is none). Behind the approval card, so it carries the human code."""
+        conn = get_db_connection(self.db_path)
+        try:
+            row = conn.execute("SELECT * FROM human_approvals WHERE job_id = ? AND status = 'PENDING' ORDER BY created_at DESC, rowid DESC LIMIT 1", (job_id,)).fetchone()
+        finally:
+            conn.close()
+        return build_approval_view(self.db_path, row, include_code=include_code) if row else None
+
+    # =========================================================================
+    # Escalations: questions the agent could not answer alone
+    # =========================================================================
+
+    def get_escalations(self, job_id: str, status: Optional[str] = None) -> List[Dict[str, Any]]:
+        """Every escalation of exactly this job (newest first), each with its evidence, confidence breakdown and structured options."""
+        if self._resolve_job_id(job_id) is None:
+            raise EscalationNotFound(f"Job '{job_id}' not found")
+        conn = get_db_connection(self.db_path)
+        try:
+            rows = conn.execute("SELECT * FROM escalations WHERE job_id = ? ORDER BY created_at DESC, rowid DESC", (job_id,)).fetchall()
+        finally:
+            conn.close()
+        views = [build_escalation_view(r) for r in rows]
+        return [v for v in views if status is None or v["status"] == status.upper()]
+
+    def get_escalation(self, job_id: str, escalation_id: str) -> Dict[str, Any]:
+        conn = get_db_connection(self.db_path)
+        try:
+            row = conn.execute("SELECT * FROM escalations WHERE escalation_id = ? AND job_id = ?", (escalation_id, job_id)).fetchone()
+        finally:
+            conn.close()
+        if row is None:
+            raise EscalationNotFound(f"Escalation '{escalation_id}' not found for job '{job_id}'")
+        return build_escalation_view(row)
+
+    def answer_escalation(self, job_id: str, escalation_id: str, answered_by: str, option_id: Optional[str] = None, decision: Optional[str] = None,
+                          value: Optional[str] = None, inputs: Optional[Dict[str, Any]] = None, via: str = "api") -> Dict[str, Any]:
+        """A person's answer: pick one of the offered options (`option_id`) or name a decision, add a `value` (the reply to a question, or the text
+        that completes a request that could not be planned) and optional new `inputs` for the step. The conductor applies it and the job goes on.
+
+        Answering is not an approval of a Tier 3 action, so an agent may do it when the person lets it; the actor is recorded with `via`."""
+        if not (answered_by or "").strip():
+            raise StateMachineError("Say who is answering (answered_by): the answer is logged with a name.")
+        card = self.get_escalation(job_id, escalation_id)
+        if card["status"] != "OPEN":
+            raise StateMachineError(f"Escalation '{escalation_id}' is already {card['status']}")
+        if option_id:
+            option = next((o for o in card["options"] if o["option_id"] == option_id), None)
+            if option is None:
+                raise StateMachineError(f"'{option_id}' is not one of the options: {[o['option_id'] for o in card['options']]}")
+            decision = option["decision"]
+        decision = (decision or "retry").lower()
+        allowed = {o["decision"] for o in card["options"]}
+        if decision not in allowed:
+            raise StateMachineError(f"'{decision}' is not offered for this question. Offered: {sorted(allowed)}")
+        who = f"{answered_by.strip()} (via {via})" if via != "api" else answered_by.strip()
+        answer: Dict[str, Any] = {"decision": decision, "option_id": option_id, "value": value, "inputs": inputs or {}, "via": via}
+
+        if card["step_id"] is None:               # a question about the whole job: the request could not be planned
+            result = self._answer_job_level(job_id, card, decision, value, who, answer)
+        else:
+            result = self.conductor.answer_escalation(job_id, escalation_id, answer, answered_by=who)
+            if decision != "abort":
+                run = self.conductor.run_until_blocked(job_id)
+                self._broadcast_ticks(job_id, run)
+                self._synthesize_artifacts(job_id)
+                result["job_status"] = run.job_status
+        result["escalation"] = self.get_escalation(job_id, escalation_id)
+        return result
+
+    def _answer_job_level(self, job_id: str, card: Dict[str, Any], decision: str, value: Optional[str], who: str, answer: Dict[str, Any]) -> Dict[str, Any]:
+        """The request could not be planned. `retry` plans it again with the person's text added; `abort` cancels."""
+        if decision == "abort":
+            out = self.conductor.answer_escalation(job_id, card["escalation_id"], answer, answered_by=who)
+            out["job_status"] = "CANCELLED"
+            return out
+        conn = get_db_connection(self.db_path)
+        try:
+            job = conn.execute("SELECT job_prompt, project_id, virtual_clock_date FROM jobs WHERE job_id = ?", (job_id,)).fetchone()
+        finally:
+            conn.close()
+        prompt = (job["job_prompt"] + (" " + value.strip() if value and value.strip() else "")).strip()
+        project = ProjectContext.load(job["project_id"])
+        outcome = Planner.plan(prompt, project=project, virtual_date=job["virtual_clock_date"], llm=self.llm, job_id=job_id, db_path=self.db_path)
+        out = self.conductor.answer_escalation(job_id, card["escalation_id"], answer, answered_by=who)
+        conn = get_db_connection(self.db_path)
+        try:
+            with conn:
+                conn.execute("UPDATE jobs SET job_prompt = ? WHERE job_id = ?", (prompt, job_id))
+        finally:
+            conn.close()
+        if outcome.status == "PLANNED" and outcome.plan is not None:
+            self.conductor.start(job_id, outcome.plan)
+            run = self.conductor.run_until_blocked(job_id)
+            self._broadcast_ticks(job_id, run)
+            self._synthesize_artifacts(job_id)
+            out["job_status"] = run.job_status
+            out["planned"] = True
+        else:
+            options = sorted({a for n in outcome.needed for a in n.suggested_actions})
+            self.conductor.create_job_escalation(
+                job_id, "MISSING_CONTEXT", outcome.reason, next((n.question for n in outcome.needed if n.question), outcome.reason), options,
+                [n.model_dump() for n in outcome.needed])
+            out["job_status"] = "WAITING_HUMAN"
+            out["planned"] = False
+        return out
 
     # =========================================================================
     # Virtual Simulation Clock & Time Stepping
@@ -1005,9 +985,10 @@ class AmberService:
         """Every approval still waiting for a human, newest first."""
         conn = get_db_connection(self.db_path)
         try:
-            return [dict(r) for r in conn.execute("SELECT * FROM human_approvals WHERE status = 'PENDING' ORDER BY created_at DESC")]
+            rows = conn.execute("SELECT * FROM human_approvals WHERE status = 'PENDING' ORDER BY created_at DESC").fetchall()
         finally:
             conn.close()
+        return [build_approval_view(self.db_path, r, include_code=False) for r in rows]
 
 
 def _journal_summary(event: str, data: Any) -> str:

@@ -1,4 +1,4 @@
-"""Schema v2 tests (Execution_Plan tasks 1.7 and 1.8).
+"""Schema v2 tests.
 
 1.7: step IDs are local to a job: one job must never overwrite or delete another job's steps/approvals.
 1.8: the schema no longer blocks a general agent (free tool names, new statuses, extensible event/artifact types).

@@ -1,4 +1,4 @@
-"""Persistence (Execution_Plan 4.4): the plan, every step result, approvals and escalations live in SQLite only, every change is one
+"""Persistence: the plan, every step result, approvals and escalations live in SQLite only, every change is one
 transaction, and a process that starts with no memory continues from the exact same step. No network."""
 
 from __future__ import annotations
@@ -144,7 +144,8 @@ class TestNothingInMemory:
         run = second.conductor.run_until_blocked(job_id)
         assert run.job_status == "WAITING_FOR_APPROVAL"
         out = {s["tool"]: s["output"] for s in second.conductor.load(job_id)["steps"] if s["output"]}
-        assert out["select_vendor"]["winning_vendor"] == "Northgate Power Systems" and out["select_vendor"]["total_approved_amount_usd"] == 385000.0
+        from tests.alpha_data import BID_FULLY_COMPLIANT, BIDS, leveled_total
+        assert out["select_vendor"]["winning_vendor"] == BIDS[BID_FULLY_COMPLIANT]["vendor_name"] and out["select_vendor"]["total_approved_amount_usd"] == leveled_total(BID_FULLY_COMPLIANT)
 
     def test_recovery_never_plans_again_for_a_job_that_has_a_plan(self, db, monkeypatch):
         service = AmberService(db_path=db, force_offline=True)

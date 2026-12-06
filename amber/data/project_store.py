@@ -1,6 +1,6 @@
 """ProjectContext: the single place where project documents are read from disk.
 
-Execution_Plan task 1.1. Specialists must never carry project facts (vendors, prices, clauses, dates)
+Specialists must never carry project facts (vendors, prices, clauses, dates)
 inside Python source. They receive a ``ProjectContext`` and read the files under
 ``data/projects/<project_id>/``. If a file or a record is missing, a ``ProjectDataError`` is raised so the
 caller can escalate to a human. Nothing here invents a default value.
@@ -35,7 +35,7 @@ class ProjectDataError(RuntimeError):
 
 
 class MissingItem(BaseModel):
-    """Something a task needs that the project does not contain (Execution_Plan 2.5)."""
+    """Something a task needs that the project does not contain."""
 
     key: str
     what: str
@@ -400,7 +400,7 @@ class ProjectContext:
                             "source": "event", "event_type": ev.get("event_type"), "payload": ev.get("payload")})
         return sorted(out, key=lambda m: m["timestamp"])
 
-    # ------------------------------------------------------------------ what is missing (Execution_Plan 2.5)
+    # ------------------------------------------------------------------ what is missing
     def missing(self, requirements: List[str]) -> List[MissingItem]:
         """Check requirement strings such as ``package:PKG-1``, ``spec:PKG-1``, ``bids:PKG-1``, ``budget:PKG-1``,
         ``deadline:PKG-1``, ``submittal_log``, ``schedule``, ``mailbox``. Returns what is absent (empty list = all there)."""

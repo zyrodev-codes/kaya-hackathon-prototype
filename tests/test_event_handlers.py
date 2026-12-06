@@ -1,4 +1,4 @@
-"""Event handlers (Execution_Plan 4.1): events from the simulated clock change the work. One test group per event type. No network.
+"""Event handlers: events from the simulated clock change the work. One test group per event type. No network.
 
 The alpha project's own events are used where they exist (the vendor's advance draft, the Halcyon warning, the milestone notice). The
 firm lead-time slip and the variance have no event in the alpha data, so those tests run on a temporary copy of the project whose mailbox has one.
@@ -97,10 +97,10 @@ class TestAdvanceTimeReportsWhatWasDone:
 
     def test_every_delivered_event_is_handled_and_logged_once(self, svc):
         job_id = start(svc)
-        res = svc.advance_time(days=12, job_id=job_id)          # EVT-MAIL-001..006 are all due
-        ids = ["EVT-MAIL-001", "EVT-MAIL-002", "EVT-MAIL-003", "EVT-MAIL-005", "EVT-MAIL-006", "EVT-MAIL-004"]    # in order of their virtual time
+        res = svc.advance_time(days=12, job_id=job_id)          # EVT-MAIL-001..007 are all due
+        ids = ["EVT-MAIL-001", "EVT-MAIL-002", "EVT-MAIL-003", "EVT-MAIL-007", "EVT-MAIL-005", "EVT-MAIL-006", "EVT-MAIL-004"]    # in order of their virtual time
         assert [h["event_id"] for h in res["handled_events"]] == ids
-        assert len(audit(svc, job_id, "EVENT_RECEIVED")) == 6 and len(audit(svc, job_id, "EVENT_HANDLED")) == 6
+        assert len(audit(svc, job_id, "EVENT_RECEIVED")) == 7 and len(audit(svc, job_id, "EVENT_HANDLED")) == 7
         assert {h["outcome"] for h in res["handled_events"]} <= {"STEPS_ADDED", "ASKED_HUMAN", "NO_ACTION", "STATE_CHANGED"}
         assert "SUBMITTAL_LOG_UPDATED" in res["re_evaluations_triggered"], "the list comes from what the handlers did, not a constant"
 
@@ -363,19 +363,31 @@ def pending_card(svc: AmberService, job_id: str) -> Dict[str, Any]:
 
 
 class TestPriceChange:
+    @staticmethod
+    def _alpha_price_change_figures() -> tuple[str, float, float]:
+        ctx = ProjectContext.load("project-alpha")
+        events = json.loads((ctx.root / "mailbox" / "mailbox.json").read_text(encoding="utf-8"))["simulated_future_events"]
+        ev = next(m for m in events if m["event_id"] == "EVT-MAIL-005")
+        vendor = ev["payload"]["vendor"]
+        bid = next(b for b in ctx.bids(ctx.packages()[0]) if b["vendor_name"] == vendor)
+        old_usd = float(bid["base_equipment_price_usd"]["value"])
+        new_usd = float(ev["payload"]["new_price_usd"])
+        return vendor, old_usd, new_usd
+
     def test_a_price_change_before_approval_restages_the_card_with_a_diff(self, svc):
+        vendor, old_usd, new_usd = self._alpha_price_change_figures()
         job_id = start(svc)
         old_card = pending_card(svc, job_id)["proposed_payload"]
-        res = svc.advance_time(days=10, job_id=job_id)             # EVT-MAIL-005 (Northgate +4%) arrives on day 9
+        res = svc.advance_time(days=10, job_id=job_id)             # EVT-MAIL-005 (vendor +4%) arrives on day 9
         h = handled(res, "EVT-MAIL-005")
         assert h["outcome"] == "STEPS_ADDED" and "APPROVAL_INVALIDATED_AND_RESTAGED" in h["re_evaluations"] and "BID_LEVELING_RERUN" in h["re_evaluations"]
         upd = q(svc.db_path, "SELECT record_id, new_value FROM project_record_updates WHERE record_type = 'bid' AND field_name = 'base_equipment_price_usd'")
-        assert upd[0][0] == "BID-NPS-2027-01" and json.loads(upd[0][1])["value"] == 400400.0 and json.loads(upd[0][1])["source"]["locator"] == "EVT-MAIL-005"
+        assert upd[0][0] == "BID-NPS-2027-01" and json.loads(upd[0][1])["value"] == new_usd and json.loads(upd[0][1])["source"]["locator"] == "EVT-MAIL-005"
 
         approvals = approvals_of(svc, job_id)
         old, new = approvals[0], approvals[-1]
         assert old["status"] == "INVALIDATED" and new["status"] == "PENDING"
-        diff = "Northgate Power Systems price changed from $385,000.00 to $400,400.00"
+        diff = f"{vendor} price changed from ${old_usd:,.2f} to ${new_usd:,.2f}"
         assert diff in old["decision_reason"], "the withdrawn approval says why"
         sup = new["proposed_payload"]["supersedes"]
         assert diff in sup["what_changed"] and "EVT-MAIL-005" in sup["what_changed"] and sup["approval_ids"] == [old["approval_id"]]
@@ -391,19 +403,21 @@ class TestPriceChange:
         assert len(rows) == 1 and rows[0][1] == pytest.approx(card["total_amount_usd"])
 
     def test_a_price_change_after_the_po_asks_a_human_and_issues_nothing_more(self, svc):
+        _, old_usd, new_usd = self._alpha_price_change_figures()
         job_id = start(svc)
         approve_pending(svc, job_id)
         assert svc.execute_job(job_id)["status"] == "COMPLETED"
         h = handled(svc.advance_time(days=10, job_id=job_id), "EVT-MAIL-005")
         assert h["outcome"] == "ASKED_HUMAN"
         (esc,) = q(svc.db_path, "SELECT question FROM escalations WHERE job_id = ? AND status = 'OPEN'", job_id)
-        assert "$385,000.00" in esc[0] and "$400,400.00" in esc[0]
+        assert f"${old_usd:,.2f}" in esc[0] and f"${new_usd:,.2f}" in esc[0]
         assert q(svc.db_path, "SELECT COUNT(*) FROM purchase_orders")[0][0] == 1
 
     def test_the_same_price_changes_nothing(self, svc, project_with):
+        vendor, old_usd, _ = self._alpha_price_change_figures()
         project_with({"event_id": "EVT-TEST-SAME", "scheduled_virtual_time": "2027-02-02T09:00:00Z", "event_type": "PRICE_CHANGE_AFTER_QUOTE",
                       "sender": "x@y.example.com", "subject": "Price confirmation",
-                      "payload": {"vendor": "Northgate Power Systems", "new_price_usd": 385000.0, "message_body": "We confirm the total firm base price of $385,000.00."}})
+                      "payload": {"vendor": vendor, "new_price_usd": old_usd, "message_body": f"We confirm the total firm base price of ${old_usd:,.2f}."}})
         job_id = start(svc)
         h = handled(svc.advance_time(days=2, job_id=job_id), "EVT-TEST-SAME")
         assert h["outcome"] == "NO_ACTION"

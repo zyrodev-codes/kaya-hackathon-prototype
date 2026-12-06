@@ -1,4 +1,4 @@
-"""Audit logging (Execution_Plan 4.7): every step and every specialist call is logged, with exact counts, in SQLite. No network."""
+"""Audit logging: every step and every specialist call is logged, with exact counts, in SQLite. No network."""
 
 from __future__ import annotations
 

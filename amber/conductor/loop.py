@@ -1,4 +1,4 @@
-"""The Conductor loop (Execution_Plan 2.4, section 5.6).
+"""The Conductor loop.
 
 One generic loop runs every job, whatever its plan: pick a ready step, resolve its `$from` inputs from the outputs stored
 in SQLite, call the tool through the registry, check the result, then continue, retry, re-plan, or stop and ask a person.
@@ -25,13 +25,14 @@ from typing import Any, Callable, Dict, List, Optional
 from pydantic import ValidationError
 
 from amber.conductor.checks import CONFIDENCE_THRESHOLD, run_post_checks
+from amber.conductor.outcome_check import describe, unmet_outcomes
 from amber.conductor.plan_models import GATE_TOOL, PlanSpec, PlanStepSpec
 from amber.conductor.plan_store import save_plan
 from amber.conductor.routing import route_approval
 from amber.conductor.refs import RefError, ref_step_ids, resolve_inputs
 from amber.core import faults
 from amber.core.db import get_db_connection, init_db
-from amber.core.state_machine import JobStateMachine, StateMachineError
+from amber.core.state_machine import ApprovalNotFound, JobStateMachine, StateMachineError
 from amber.data.project_store import ProjectContext
 from amber.llm.types import LLMError
 from amber.tools.registry import (
@@ -464,16 +465,24 @@ class Conductor:
             if pending:
                 return TickResult(job_id, "IDLE", job["status"], detail="steps are pending but none is ready (dependency problem)")
             failed = [s for s in steps if s.status == "FAILED"]
-            status = "FAILED" if failed else "COMPLETED"
+            # every step ran, but did the job do what was asked? A plan that left out the order or the e-mail must not say COMPLETED (L11)
+            gaps = [] if failed else unmet_outcomes(job["job_prompt"], [(s.tool, s.status, s.error) for s in steps])
+            # a job that was re-planned on purpose (no vendor qualified, a vendor slipped) may end without the original action; the re-plan
+            # and its reason are in the log and the report says so, so that is not the silent gap this check is for
+            unmet = [] if job["replan_count"] else gaps
+            status = "FAILED" if (failed or unmet) else "COMPLETED"
             with conn:
                 conn.execute("UPDATE jobs SET status = ?, current_phase = ?, updated_at = ? WHERE job_id = ?",
                              (status, "COMPLETED" if status == "COMPLETED" else "FAILED", _now(), job_id))
                 self._audit(conn, job_id, "JOB_COMPLETED" if status == "COMPLETED" else "JOB_FAILED", 1, "CONDUCTOR", "CONDUCTOR",
-                            {"steps": len(steps), "skipped": [s.step_id for s in steps if s.status == "SKIPPED"], "failed": [s.step_id for s in failed]},
+                            {"steps": len(steps), "skipped": [s.step_id for s in steps if s.status == "SKIPPED"], "failed": [s.step_id for s in failed],
+                             "unmet_outcomes": unmet, "unmet_after_replan": gaps if job["replan_count"] else []},
                             job["virtual_clock_date"])
         finally:
             conn.close()
-        self.thought(job_id, None, "conductor", "FINISH", f"Job {status.lower()}: {len(steps)} step(s), {len([s for s in steps if s.status == 'SKIPPED'])} skipped.")
+        skipped = len([s for s in steps if s.status == "SKIPPED"])
+        self.thought(job_id, None, "conductor", "FINISH",
+                     f"Job {status.lower()}: {len(steps)} step(s), {skipped} skipped." + (" " + describe(unmet) + " Nothing was done outside the system." if unmet else ""))
         return TickResult(job_id, "JOB_COMPLETED" if status == "COMPLETED" else "JOB_FAILED", status)
 
     # ------------------------------------------------------------------ one tool step
@@ -570,6 +579,10 @@ class Conductor:
         grant: Optional[ApprovalGrant] = None
         if spec.tier == 3:
             grant = self._grant_for(job_id, step, steps)
+            changed = self._approved_payload_changed(job_id, step, steps, resolved) if grant else None
+            if changed:      # what a person approved is not what would now be executed: the approval no longer covers it
+                self._audit_simple(job, "TIER3_BLOCKED", 3, "CONDUCTOR", spec.name, {"step_id": step.step_id, "reason": changed})
+                return self._fail_step(job_id, step, f"blocked: {changed}", transient=False)
         # the inputs the tool is called with are stored with the step before it runs, so a crash leaves a record of exactly what was attempted
         self._start_step(job, step, spec, resolved)
         ctx = self._context(job, step, steps, project, grant)
@@ -950,9 +963,14 @@ class Conductor:
         finally:
             conn.close()
 
-    def approve(self, job_id: str, approval_id: str, decision: str, user_id: str, reason: str = "", approval_token: str = "") -> Dict[str, Any]:
+    def approve(self, job_id: str, approval_id: str, decision: str, user_id: str, reason: str = "", approval_token: str = "",
+                human_code: Optional[str] = None, require_code: bool = False) -> Dict[str, Any]:
         """Record a human decision on a staged approval. APPROVE lets the guarded Tier 3 step run on the next tick;
-        REJECT skips that step (and what depends on it) but the job still finishes with a report."""
+        REJECT skips that step (and what depends on it) but the job still finishes with a report.
+
+        The approval must belong to `job_id` (exact match). The server-side token is checked inside the state machine (`approval_token` is only
+        accepted for old callers and must then be the right one). `require_code=True` is for decisions an agent records for a person (MCP):
+        the human approval code from the approval card must be given."""
         decision = decision.upper()
         if decision not in ("APPROVE", "REJECT"):
             raise StateMachineError("decision must be APPROVE or REJECT")
@@ -962,13 +980,13 @@ class Conductor:
         finally:
             conn.close()
         if row is None:
-            raise StateMachineError(f"Approval '{approval_id}' not found for job '{job_id}'")
+            raise ApprovalNotFound(f"Approval '{approval_id}' not found for job '{job_id}'")
         gate_id = row["step_id"]
         applied: Dict[str, Optional[str]] = {}
         # the approval record and the new state of the gate step (and the job) are one transaction
         self.state_machine.resolve_human_approval(
-            approval_id, decision, approval_token or row["approval_token"], user_id, reason, apply_to_steps=False,
-            on_resolved=lambda cur: applied.update(target=self._apply_decision(job_id, gate_id, decision, user_id, reason, cur=cur)))
+            approval_id, decision, approval_token or None, user_id, reason, apply_to_steps=False, job_id=job_id, human_code=human_code,
+            require_code=require_code, on_resolved=lambda cur: applied.update(target=self._apply_decision(job_id, gate_id, decision, user_id, reason, cur=cur)))
         target_id = applied.get("target")
         self.thought(job_id, gate_id, "conductor", "HUMAN_DECISION", f"{user_id} {'approved' if decision == 'APPROVE' else 'rejected'} {row['action_type']}")
         return {"approval_id": approval_id, "job_id": job_id, "decision": decision, "step_id": gate_id, "target_step_id": target_id,
@@ -997,6 +1015,24 @@ class Conductor:
                             (f"approval rejected by {user_id}: {reason}".strip(), now, job_id, target_id))
         cur.execute("UPDATE jobs SET status = 'EXECUTING', current_phase = 'EXECUTION', updated_at = ? WHERE job_id = ?", (now, job_id))
         return target_id
+
+    def _approved_payload_changed(self, job_id: str, step: StepView, steps: List[StepView], resolved: Dict[str, Any]) -> Optional[str]:
+        """None if the inputs this Tier 3 step is about to run with are exactly the ones on the approved card, else a sentence saying so."""
+        gate = next((g for g in steps if g.is_gate and g.inputs.get("gate_for") == step.step_id), None)
+        if gate is None:
+            return None
+        conn = self._conn()
+        try:
+            row = conn.execute("SELECT proposed_payload_json FROM human_approvals WHERE job_id = ? AND step_id = ? AND status IN ('APPROVED','MODIFIED') "
+                               "ORDER BY decided_at DESC LIMIT 1", (job_id, gate.step_id)).fetchone()
+        finally:
+            conn.close()
+        card_inputs = (json.loads(row["proposed_payload_json"] or "{}") if row else {}).get("inputs")
+        if card_inputs is None:
+            return None
+        if json.dumps(card_inputs, sort_keys=True, default=str) != json.dumps(resolved, sort_keys=True, default=str):
+            return "the approved payload differs from what would now be executed; a new approval is needed"
+        return None
 
     def _grant_for(self, job_id: str, step: StepView, steps: List[StepView]) -> Optional[ApprovalGrant]:
         gate = next((g for g in steps if g.is_gate and g.inputs.get("gate_for") == step.step_id), None)

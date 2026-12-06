@@ -1,9 +1,10 @@
 """Requirement comparators: decide, from DATA, whether a bid parameter meets a spec requirement.
 
-Execution_Plan tasks 1.1 and 1.6. A requirement record (from the spec's ``requirements`` table) names the
+A requirement record (from the spec's ``requirements`` table) names the
 bid parameter it constrains and how to compare it:
 
 - ``min_number``    bid value (a number, or text carrying a unit) must be >= ``required_value``
+- ``max_number``    bid value (a number, or text carrying a unit) must be <= ``required_value``
 - ``text_rules``    text must contain every phrase in ``required_all`` / one of ``required_any`` and none of ``prohibited``
 - ``boolean_true``  bid value must be true
 
@@ -53,7 +54,10 @@ def _numeric(entry: Dict[str, Any], unit: Optional[str]) -> Optional[float]:
         return float(value)
     if isinstance(value, str):
         if unit:
-            q = parse_quantity(value, unit)
+            try:
+                q = parse_quantity(value, unit)
+            except ValueError:
+                q = None
             if q is not None:
                 return q
         m = re.fullmatch(r"\s*(\d+(?:\.\d+)?)\s*", value)
@@ -84,6 +88,18 @@ def evaluate_requirement(req: Dict[str, Any], bid: Dict[str, Any]) -> Requiremen
         return RequirementResult(
             rid, key, "NON_COMPLIANT", shown,
             f"{req['label']}: bid offers {number:g} {unit or ''}".strip() + f" but the specification requires at least {need:g} {unit or ''}".rstrip() + ".",
+        )
+
+    if comparator == "max_number":
+        number = _numeric(entry, unit)
+        if number is None:
+            return RequirementResult(rid, key, "UNVERIFIED", shown, f"Could not read a number from '{shown}'.")
+        need = float(req["required_value"])
+        if number <= need:
+            return RequirementResult(rid, key, "COMPLIANT", shown)
+        return RequirementResult(
+            rid, key, "NON_COMPLIANT", shown,
+            f"{req['label']}: bid offers {number:g} {unit or ''}".strip() + f" which exceeds the maximum allowed {need:g} {unit or ''}".rstrip() + ".",
         )
 
     if comparator == "boolean_true":

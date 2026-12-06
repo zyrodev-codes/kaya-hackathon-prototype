@@ -1,11 +1,11 @@
 """Exhaustive Quality Assurance and End-to-End Verification Test Suite for Amber Computer.
 
-Track 01: Amber General Intelligence (AGI) - The "Devin for Construction"
+Track 01: Amber General Intelligence (AGI)
 Audits:
 - All 25 Functional Requirements (FR-01 through FR-25) against docs/REQUIREMENTS.md
 - Full BDD Acceptance Scenarios against docs/ACCEPTANCE_CRITERIA.md
 - Scenario 1: Submittal chase, delinquency calculation, overdue transmittal generation, schedule impact detection
-- Scenario 2: 480V switchgear procurement, CSI 26 24 19 spec compliance checking (Eaton variance detected),
+- Scenario 2: 480V switchgear procurement, CSI 26 24 19 spec compliance checking (priority spec variances detected),
   3-bid leveling matrix, PERT lead-time forecast, Lexicographic MCDA winner selection, Tier 3 action gating, and PO package generation
 - Scenario 3: Abrupt crash simulation and SQLite WAL rehydration without duplicate actions (idempotency key verification)
 - Scenario 4: FastMCP tool invocations (amber_plan_job, amber_track_submittals, amber_audit_spec, amber_level_bids,
@@ -259,8 +259,8 @@ class TestBDDRequirementsAudit:
         conn.commit()
 
         action_type = "EXECUTE_PURCHASE_ORDER"
-        target_entity = "SCHNEIDER-ELECTRIC-US"
-        payload = {"po_number": "PO-2027-ALPHA-001", "total_usd": 542000.0}
+        target_entity = "SYNTH-VENDOR-01"
+        payload = {"po_number": "PO-SYNTH-001", "total_usd": 125000.0}
 
         key, p_hash = compute_idempotency_key(action_type, target_entity, payload)
         assert len(key) == 64
@@ -278,7 +278,7 @@ class TestBDDRequirementsAudit:
         rec = check_idempotency(conn, key)
         assert rec is not None
         assert rec.status == "COMMITTED"
-        assert "PO-2027-ALPHA-001" in rec.result_payload
+        assert "PO-SYNTH-001" in rec.result_payload
         conn.close()
 
     def test_ac_07_virtual_clock_time_stepping(self, isolated_db):
@@ -337,8 +337,8 @@ class TestBDDRequirementsAudit:
         assert len(res.staged_transmittals) == len(res.overdue_items)
         assert any(t.requires_tier_3_gate for t in res.staged_transmittals)
 
-    def test_ac_11_spec_compliance_audit_flagging_eaton_failure(self):
-        """FR-11: AC-11.1: Spec Compliance Audit flags the 65 kAIC non-conformance (numbers read from the data)."""
+    def test_ac_11_spec_compliance_audit_flagging_unsafe_bid(self):
+        """FR-11: AC-11.1: Spec Compliance Audit flags the priority safety non-conformance (numbers read from the data)."""
         inspector = SpecComplianceSpecialist(force_offline=True)
         audit = inspector.run({"bid_id": BID_LOW_PRICE_UNSAFE})
 
@@ -452,7 +452,7 @@ class TestBDDRequirementsAudit:
             job_id=job.job_id,
             step_id="step-gate-1",
             action_type="EXECUTE_PURCHASE_ORDER",
-            proposed_payload={"vendor": "Schneider Electric", "amount": 542000.0},
+            proposed_payload={"vendor": "Synth Vendor Corp", "amount": 125000.0},
         )
 
         # Reject with feedback
@@ -640,7 +640,7 @@ class TestScenario1SubmittalChaseE2E:
 
 
 class TestScenario2SwitchgearProcurementE2E:
-    """End-to-End Scenario 2: 480V switchgear procurement, CSI 26 24 19 spec compliance checking (Eaton variance detected),
+    """End-to-End Scenario 2: 480V switchgear procurement, CSI 26 24 19 spec compliance checking (priority spec variances detected),
     3-bid leveling matrix, PERT lead-time forecast, Lexicographic MCDA winner selection, Tier 3 action gating, and PO package generation.
     """
 
@@ -724,7 +724,8 @@ class TestScenario2SwitchgearProcurementE2E:
         card = approval_card(db)
         assert card["total_amount_usd"] == new_price
         assert card["budget_variance_usd"] == new_price - 425000.0
-        assert "399" in json.dumps(card) and "385000" not in json.dumps(card)
+        assert f"{int(new_price):,}" in json.dumps(card)
+        assert f"{int(old_price):,}" not in json.dumps(card) and str(int(old_price)) not in json.dumps(card)
 
 
 class TestScenario3CrashRecoveryAndIdempotencyE2E:
@@ -750,17 +751,18 @@ class TestScenario3CrashRecoveryAndIdempotencyE2E:
         # Verify idempotency key registration and duplicate prevention
         pending = service.get_pending_approval(job_id=job_id)
         assert pending is not None
-        token = pending["approval_token"]
+        assert "approval_token" not in pending
+        approval_id = pending["approval_id"]
 
         # Approve action
-        appr_res = service.approve_action(job_id=job_id, approval_token=token)
+        appr_res = service.approve_action(job_id=job_id, approval_id=approval_id, user_id="Priya Raman")
         assert appr_res["status"] == "APPROVED"
         idemp_key = appr_res["idempotency_key"]
         assert len(idemp_key) == 64
 
         # Replay duplicate approval: should be safely rejected
         with pytest.raises(StateMachineError):
-            service.approve_action(job_id=job_id, approval_token=token)
+            service.approve_action(job_id=job_id, approval_id=approval_id, user_id="Priya Raman")
 
 
 class TestScenario4FastMCPToolInvocationsE2E:
@@ -797,12 +799,9 @@ class TestScenario4FastMCPToolInvocationsE2E:
         assert sim_res["success"] is True
         assert sim_res["data"]["advanced_days"] == 3
 
-        # 7. amber_approve_action (with dummy/fresh token verification)
-        try:
-            amber_approve_action(job_id=job_id, approval_token="DUMMY_TOKEN_CHECK")
-        except Exception as e:
-            # Expected to reject invalid token with StateMachineError
-            assert "token" in str(e).lower() or "not found" in str(e).lower()
+        # 7. amber_approve_action: an agent cannot decide without the human code
+        refused = amber_approve_action(job_id=job_id, approval_id="APPR-NONE", decision="APPROVE", decided_by="agent")
+        assert refused["success"] is False
 
 
 class TestScenario5MultiDaySimulationE2E:
@@ -835,3 +834,112 @@ class TestScenario5MultiDaySimulationE2E:
         final_state = sim.get_simulation_state("job-sim-005")
         assert final_state["elapsed_simulated_days"] == 11
         assert "2027-02-12" in final_state["current_virtual_time"]
+
+
+class TestDualProjectRequirementsAndE2E:
+    """Parametrized end-to-end checks over every project in data/projects/ using tests/project_oracle.py."""
+
+    @pytest.mark.parametrize("project_id", ["project-alpha", "project-beta"])
+    def test_buyout_e2e_matches_oracle(self, isolated_db, project_id):
+        from tests.project_oracle import load_oracle
+
+        oracle = load_oracle(project_id)
+        winner_id = oracle.expected_winner_bid_id()
+        assert winner_id is not None
+        winner_bid = oracle.bids[winner_id]
+
+        svc = AmberService(db_path=isolated_db, force_offline=True)
+        job = svc.create_job(prompt=oracle.buyout_prompt, project_id=project_id)
+        blocked = svc.execute_job(job["job_id"], auto_approve_tier3=False)
+        assert blocked["status"] == "WAITING_FOR_APPROVAL"
+
+        detail = svc.get_job(job["job_id"])
+        outputs = {s["tool_name"]: s["output"] for s in detail["steps"] if s.get("output")}
+
+        # Spec compliance: every priority-failing bid fails; winner passes priority rules
+        audits = outputs["spec_audit"]["audits"]
+        for fail_id in oracle.expected_noncompliant_bid_ids():
+            assert audits[fail_id]["overall_compliant"] is False
+        assert audits[winner_id]["overall_compliant"] is True
+
+        # Bid leveling & schedule forecast
+        level_out = outputs["level_bids"]
+        assert level_out["bids_evaluated_count"] == len(oracle.bids)
+        assert level_out["allocated_budget_usd"] == oracle.budget_usd
+        by_id = {b["bid_id"]: b for b in level_out["normalized_bids"]}
+        for bid_id in oracle.bids:
+            assert by_id[bid_id]["adjusted_total_usd"] == pytest.approx(oracle.leveled_total(bid_id))
+
+        sched_out = outputs["forecast_schedule"]
+        winner_sched = next(e for e in sched_out["vendor_evaluations"] if e["vendor_name"] == winner_bid["vendor_name"])
+        assert winner_sched["total_float_remaining_days"] == oracle.expected_remaining_float_days(winner_id)
+
+        # MCDA winner & PO approval card match oracle
+        sel = outputs["select_vendor"]
+        assert sel["award_status"] == "AWARDED"
+        assert sel["winning_bid_id"] == winner_id
+        assert sel["winning_vendor"] == winner_bid["vendor_name"]
+        assert sel["total_approved_amount_usd"] == pytest.approx(oracle.leveled_total(winner_id))
+
+        card = svc.get_pending_approval(job["job_id"])
+        assert card is not None
+        assert card["action_type"] == "create_po"
+        assert card["to_whom"]["name"] == winner_bid["vendor_name"]
+        assert card["cost_impact_usd"] == pytest.approx(oracle.leveled_total(winner_id))
+        assert q(isolated_db, "SELECT COUNT(*) FROM purchase_orders")[0][0] == 0
+
+        # Approve & complete once
+        svc.approve_action(
+            job_id=job["job_id"],
+            approval_id=card["approval_id"],
+            user_id="Test Reviewer",
+            decision_reason="Oracle verification",
+        )
+        assert svc.get_job(job["job_id"])["status"] == "COMPLETED"
+        po_rows = q(isolated_db, "SELECT vendor_name, total_amount_usd FROM purchase_orders")
+        assert len(po_rows) == 1
+        assert po_rows[0][0] == winner_bid["vendor_name"]
+        assert po_rows[0][1] == pytest.approx(oracle.leveled_total(winner_id))
+
+    @pytest.mark.parametrize("project_id", ["project-alpha", "project-beta"])
+    def test_submittal_chase_e2e_matches_oracle(self, isolated_db, project_id):
+        from tests.project_oracle import load_oracle
+
+        oracle = load_oracle(project_id)
+        expected_ids = set(oracle.expected_overdue_submittal_ids(threshold_days=7))
+        expected_vendors = {
+            row["responsible_vendor"]
+            for row in oracle.submittal_log["submittals"]
+            if row["submittal_id"] in expected_ids
+        }
+
+        svc = AmberService(db_path=isolated_db, force_offline=True)
+        job = svc.create_job(prompt=oracle.submittal_prompt, project_id=project_id)
+        blocked = svc.execute_job(job["job_id"], auto_approve_tier3=False)
+        assert blocked["status"] == "WAITING_FOR_APPROVAL"
+
+        detail = svc.get_job(job["job_id"])
+        outputs = {s["tool_name"]: s["output"] for s in detail["steps"] if s.get("output")}
+        observed_ids = {item["submittal_id"] for item in outputs["track_submittals"]["overdue_items"]}
+        assert observed_ids == expected_ids
+
+        card = svc.get_pending_approval(job["job_id"])
+        assert card is not None
+        payload = card["proposed_payload"]
+        assert payload["transmittal_count"] == len(expected_vendors)
+        assert {r["vendor"] for r in payload["recipients"]} == expected_vendors
+
+    @pytest.mark.parametrize("project_id", ["project-alpha", "project-beta"])
+    def test_impossible_budget_escalates_no_award_without_po(self, isolated_db, project_id):
+        from tests.project_oracle import load_oracle
+
+        oracle = load_oracle(project_id)
+        tiny_budget = max(1000.0, round(min(oracle.bid_base_price(b) for b in oracle.bids) * 0.5, -3))
+        prompt = f"Get the {oracle.package['name']} ordered by {oracle.target_order_date} within budget ${int(tiny_budget):,}."
+
+        svc = AmberService(db_path=isolated_db, force_offline=True)
+        job = svc.create_job(prompt=prompt, project_id=project_id)
+        res = svc.execute_job(job["job_id"], auto_approve_tier3=False)
+        assert res["status"] == "WAITING_HUMAN"
+        assert q(isolated_db, "SELECT COUNT(*) FROM purchase_orders")[0][0] == 0
+        assert q(isolated_db, "SELECT escalation_type FROM escalations WHERE job_id = ?", job["job_id"])[0][0] == "NO_AWARD"

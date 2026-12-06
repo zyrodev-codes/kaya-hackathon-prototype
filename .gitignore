@@ -82,3 +82,5 @@ data/backups/
 # Explicitly ensure benchmark seed data is tracked
 !data/benchmark_data/
 !data/benchmark_data/**
+
+data/.amber_secret

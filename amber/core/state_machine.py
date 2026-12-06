@@ -13,6 +13,7 @@ import json
 import logging
 import os
 import sqlite3
+from datetime import datetime, timedelta, timezone
 from typing import Any, Callable, Dict, List, Optional, Tuple
 
 from amber.core.db import get_db_connection, transaction_context
@@ -29,13 +30,42 @@ from amber.core.models import (
 
 logger = logging.getLogger("amber.core.state_machine")
 
-HMAC_SECRET = os.getenv("AMBER_HMAC_SECRET", "amber-construction-hmac-master-key-2027")
+APPROVAL_TTL_HOURS = 24      # an approval can be approved for this long (real time); rejecting stays possible afterwards
+MAX_CODE_ATTEMPTS = 5        # wrong human codes allowed per approval before it is locked for code-based (agent) decisions
 MAX_CRASH_RECOVERIES = 3     # a step that was interrupted by a crash this many times is not started again (it may be what kills the process)
+
+
+def payload_hash_of(payload_json: str) -> str:
+    """SHA-256 of the proposed payload exactly as stored (what the human sees is what is approved)."""
+    return hashlib.sha256((payload_json or "").encode("utf-8")).hexdigest()
+
+
+def approval_token_for(approval_id: str, job_id: str, step_id: str, action_type: str, payload_hash: str) -> str:
+    """Server-side HMAC binding an approval to its job, step, action and exact payload. Never sent to any client."""
+    from amber.core.signing import sign
+
+    return "hmac_" + sign(f"{approval_id}:{job_id}:{step_id}:{action_type}:{payload_hash}")[:32]
+
+
+def code_hash_of(code: str) -> str:
+    return hashlib.sha256("".join((code or "").split()).upper().encode("utf-8")).hexdigest()
 
 
 class StateMachineError(Exception):
     """Raised when an invalid state transition or authorization failure occurs."""
     pass
+
+
+class ApprovalNotFound(StateMachineError):
+    """No approval with this id exists for this job (the API answers 404; it does not say whether the id exists for another job)."""
+
+
+class EscalationNotFound(StateMachineError):
+    """No escalation with this id exists for this job (the API answers 404)."""
+
+
+class ApprovalConflict(StateMachineError):
+    """The approval exists but cannot be decided now: already decided, expired, withdrawn or changed after staging (the API answers 409)."""
 
 
 class JobStateMachine:
@@ -416,14 +446,13 @@ class JobStateMachine:
         try:
             now_iso = current_iso_time()
             appr_id = f"APPR-{step_id}-{hashlib.sha256(now_iso.encode()).hexdigest()[:6]}"
-            token_material = f"{appr_id}:{job_id}:{step_id}:{action_type}"
-            token = "hmac_" + hmac.new(
-                HMAC_SECRET.encode("utf-8"),
-                token_material.encode("utf-8"),
-                hashlib.sha256,
-            ).hexdigest()[:24]
-
             payload_json = json.dumps(proposed_payload)
+            payload_hash = payload_hash_of(payload_json)
+            token = approval_token_for(appr_id, job_id, step_id, action_type, payload_hash)
+            from amber.core.signing import approval_code
+
+            code_hash = code_hash_of(approval_code(appr_id, job_id, payload_hash))
+            expires_at = (datetime.now(timezone.utc) + timedelta(hours=APPROVAL_TTL_HOURS)).strftime("%Y-%m-%dT%H:%M:%SZ")
 
             with transaction_context(conn) as cursor:
                 # 1. Block step
@@ -441,10 +470,10 @@ class JobStateMachine:
                     """
                     INSERT INTO human_approvals (
                         approval_id, job_id, step_id, action_type, action_tier,
-                        proposed_payload_json, risk_level, status, approval_token, created_at
-                    ) VALUES (?, ?, ?, ?, 3, ?, ?, 'PENDING', ?, ?)
+                        proposed_payload_json, payload_hash, risk_level, status, approval_token, approval_code_hash, expires_at, created_at
+                    ) VALUES (?, ?, ?, ?, 3, ?, ?, ?, 'PENDING', ?, ?, ?, ?)
                     """,
-                    (appr_id, job_id, step_id, action_type, payload_json, risk_level, token, now_iso),
+                    (appr_id, job_id, step_id, action_type, payload_json, payload_hash, risk_level, token, code_hash, expires_at, now_iso),
                 )
                 # 4. Audit log
                 cursor.execute(
@@ -455,7 +484,7 @@ class JobStateMachine:
                     """,
                     (
                         job_id,
-                        json.dumps({"approval_id": appr_id, "action_type": action_type}),
+                        json.dumps({"approval_id": appr_id, "action_type": action_type, "payload_hash": payload_hash, "expires_at": expires_at}),
                         now_iso,
                         now_iso,
                     ),
@@ -482,12 +511,15 @@ class JobStateMachine:
         self,
         approval_id: str,
         action: str,  # 'APPROVE', 'REJECT', 'MODIFY'
-        approval_token: str,
+        approval_token: Optional[str],
         user_id: str,
         decision_reason: str,
         modified_payload: Optional[Dict[str, Any]] = None,
         apply_to_steps: bool = True,
         on_resolved: Optional[Callable[[sqlite3.Cursor], None]] = None,
+        job_id: Optional[str] = None,
+        human_code: Optional[str] = None,
+        require_code: bool = False,
     ) -> HumanApprovalRequest:
         """Process user decision on staged approval gate.
 
@@ -502,14 +534,33 @@ class JobStateMachine:
             cursor.execute("SELECT * FROM human_approvals WHERE approval_id = ?", (approval_id,))
             row = cursor.fetchone()
             if not row:
-                raise StateMachineError(f"Approval request '{approval_id}' not found")
+                raise ApprovalNotFound(f"Approval request '{approval_id}' not found")
 
-            # Verify token
-            if row["approval_token"] != approval_token:
+            if job_id is not None and row["job_id"] != job_id:
+                raise ApprovalNotFound(f"Approval '{approval_id}' not found for job '{job_id}'")
+            if row["status"] != "PENDING":
+                raise ApprovalConflict(f"Approval is already resolved with status '{row['status']}'")
+
+            # The approval must still be exactly what was staged: the payload hash and the server-side signature are recomputed.
+            stored_hash = row["payload_hash"] or payload_hash_of(row["proposed_payload_json"])
+            if payload_hash_of(row["proposed_payload_json"]) != stored_hash:
+                raise ApprovalConflict("The payload of this approval changed after it was staged; it cannot be approved")
+            if row["approval_token"] != approval_token_for(approval_id, row["job_id"], row["step_id"], row["action_type"], stored_hash):
+                raise StateMachineError("Invalid cryptographic approval token")
+            if approval_token is not None and approval_token != row["approval_token"]:
                 raise StateMachineError("Invalid cryptographic approval token")
 
-            if row["status"] != "PENDING":
-                raise StateMachineError(f"Approval is already resolved with status '{row['status']}'")
+            if require_code:
+                self._check_code(conn, row, human_code)
+
+            if action == "APPROVE" and row["expires_at"] and row["expires_at"] < datetime.now(timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ"):
+                with transaction_context(conn) as cur:
+                    cur.execute("UPDATE human_approvals SET status = 'EXPIRED' WHERE approval_id = ?", (approval_id,))
+                    cur.execute(
+                        "INSERT INTO action_audit_log (job_id, event_type, action_tier, actor_type, actor_id, event_data, virtual_date, created_at) "
+                        "VALUES (?, 'APPROVAL_EXPIRED', 3, 'SYSTEM', 'APPROVAL_GATE', ?, ?, ?)",
+                        (row["job_id"], json.dumps({"approval_id": approval_id, "expired_at": row["expires_at"]}), current_iso_time(), current_iso_time()))
+                raise ApprovalConflict(f"This approval expired at {row['expires_at']} and can no longer be approved; reject it or ask for a new one")
 
             now_iso = current_iso_time()
             new_status = "APPROVED" if action == "APPROVE" else ("REJECTED" if action == "REJECT" else "MODIFIED")
@@ -565,6 +616,8 @@ class JobStateMachine:
                             "approval_id": approval_id,
                             "decision": new_status,
                             "reason": decision_reason,
+                            "payload_hash": stored_hash,
+                            "decided_via": "human_code" if require_code else "ui",
                         }),
                         now_iso,
                         now_iso,
@@ -582,7 +635,7 @@ class JobStateMachine:
                 proposed_payload_json=row["proposed_payload_json"],
                 risk_level=row["risk_level"],
                 status=new_status,  # type: ignore
-                approval_token=approval_token,
+                approval_token=row["approval_token"],
                 decided_by=user_id,
                 decision_reason=decision_reason,
                 decided_at=now_iso,
@@ -591,6 +644,27 @@ class JobStateMachine:
         finally:
             if close_after:
                 conn.close()
+
+    def _check_code(self, conn: sqlite3.Connection, row: sqlite3.Row, human_code: Optional[str]) -> None:
+        """An agent (MCP) may only record a decision with the code the person read in the approval card. Wrong codes are counted and logged;
+        after MAX_CODE_ATTEMPTS the approval can only be decided from the UI."""
+        wrong = 0
+        for r in conn.execute("SELECT event_data FROM action_audit_log WHERE job_id = ? AND event_type = 'APPROVAL_CODE_REJECTED'", (row["job_id"],)):
+            try:
+                wrong += json.loads(r[0]).get("approval_id") == row["approval_id"]
+            except (TypeError, ValueError):
+                continue
+        if wrong >= MAX_CODE_ATTEMPTS:
+            raise StateMachineError("Too many wrong human codes for this approval; it can only be decided in the approval card now")
+        supplied = code_hash_of(human_code or "") if human_code else ""
+        if not supplied or not hmac.compare_digest(supplied, row["approval_code_hash"] or ""):
+            with transaction_context(conn) as cur:
+                cur.execute(
+                    "INSERT INTO action_audit_log (job_id, event_type, action_tier, actor_type, actor_id, event_data, virtual_date, created_at) "
+                    "VALUES (?, 'APPROVAL_CODE_REJECTED', 3, 'SYSTEM', 'APPROVAL_GATE', ?, ?, ?)",
+                    (row["job_id"], json.dumps({"approval_id": row["approval_id"], "code_given": bool(human_code)}), current_iso_time(), current_iso_time()))
+            raise StateMachineError("A human approval code is required: it is shown to the person in the approval card, and only they can give it to you"
+                                    if not human_code else "The human approval code does not match")
 
     # =========================================================================
     # Crash Recovery & Step Rehydration Protocol

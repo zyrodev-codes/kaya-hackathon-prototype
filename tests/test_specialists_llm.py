@@ -1,4 +1,4 @@
-"""Specialists that read the proposal with an LLM (Execution_Plan 3.1): documents are sent, quotes are verified, bad output falls back. No network."""
+"""Specialists that read the proposal with an LLM: documents are sent, quotes are verified, bad output falls back. No network."""
 
 from __future__ import annotations
 

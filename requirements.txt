@@ -1,12 +1,14 @@
-fastapi>=0.115.0
-uvicorn[standard]>=0.30.0
-websockets>=13.0
-pydantic>=2.8.0
-networkx>=3.3
-mcp>=1.0.0
-python-multipart>=0.0.9
-httpx>=0.27.0
-python-dotenv>=1.0.0
-pytest>=8.0.0
-pytest-asyncio>=0.23.0
-pytest-timeout>=2.3.0
+# Runtime dependencies, pinned to the versions the test suite and the eval passed on (Python 3.11 or newer).
+# networkx 3.7 needs Python 3.12+, so Python 3.11 gets networkx 3.6.1, the last release that supports it.
+# Test tools are in requirements-dev.txt. Browser checks (scripts/qa) also need playwright, see scripts/qa/README.md.
+fastapi==0.162.5
+uvicorn[standard]==0.54.0
+websockets==17.4
+pydantic==2.13.4
+networkx==3.7; python_version >= "3.12"
+networkx==3.6.1; python_version < "3.12"
+mcp==2.3.0
+python-multipart==0.0.33
+httpx==0.28.1
+python-dotenv==1.2.4
+pyyaml==6.0.3

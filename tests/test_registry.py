@@ -1,4 +1,4 @@
-"""Tool registry: catalogue, tiers, schemas, enforcement of approvals and idempotency (Execution_Plan 2.2)."""
+"""Tool registry: catalogue, tiers, schemas, enforcement of approvals and idempotency."""
 
 from __future__ import annotations
 
@@ -17,7 +17,7 @@ PKG_ID = PKG["package_id"]
 REGISTRY = get_registry()
 
 EXPECTED_TIERS = {
-    1: {"find_package", "read_spec", "read_bids", "read_submittal_log", "read_schedule", "read_mailbox", "spec_audit", "level_bids",
+    1: {"search_documents", "find_package", "read_spec", "read_bids", "read_submittal_log", "read_schedule", "read_mailbox", "spec_audit", "level_bids",
         "forecast_schedule", "track_submittals", "select_vendor", "match_vendor_replies", "assess_submittal_risk", "ask_human", "report"},
     2: {"update_submittal_log", "record_vendor_update", "draft_email", "draft_chase_emails", "draft_po", "draft_rfi", "create_followup_task"},
     3: {"send_email", "send_rfi", "create_po"},

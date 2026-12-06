@@ -1,4 +1,4 @@
-"""Plan versions in the `job_plans` table (Execution_Plan 2.3 step 5, section 5.7)."""
+"""Plan versions in the `job_plans` table."""
 
 from __future__ import annotations
 

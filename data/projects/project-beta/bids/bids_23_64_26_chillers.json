@@ -1,0 +1,384 @@
+{
+  "document_id": "DOC-BIDS-23-64-26",
+  "document_title": "Bid Set: Rotary-Screw Water Chiller Package (23 64 26)",
+  "notice": "SYNTHETIC SAMPLE DATA written for the Kaya hackathon. Vendors, people, prices and quotes are fictional. See DATA_SOURCES.md.",
+  "package_name": "Rotary-Screw Water Chiller Package",
+  "csi_code": "23 64 26",
+  "bids": [
+    {
+      "bid_id": "BID-CTE-2027-01",
+      "doc_id": "DOC-BID-CTE-2027-01",
+      "doc_title": "Cascade_Thermal_Equipment_Quote_C27-3104.pdf",
+      "vendor_name": "Cascade Thermal Equipment",
+      "proposal_date": "2027-03-22",
+      "contact_person": "Owen Gallagher, Applied HVAC Sales",
+      "contact_email": "owen.gallagher@cascade-thermal.example.com",
+      "base_equipment_price_usd": {
+        "value": 910000.0,
+        "source": {
+          "page": 1,
+          "quote": "Total firm base price for the chiller package: $910,000.00."
+        }
+      },
+      "lead_time_weeks": {
+        "optimistic": 29,
+        "most_likely": 31,
+        "pessimistic": 33,
+        "source": {
+          "page": 1,
+          "quote": "Factory lead time: 31 weeks from approved shop drawings (range 29 to 33 weeks)."
+        }
+      },
+      "freight_terms": {
+        "value": "FOB Jobsite Delivered",
+        "source": {
+          "page": 1,
+          "quote": "Freight terms: FOB Jobsite Delivered."
+        }
+      },
+      "warranty_months": {
+        "value": 24,
+        "unit": "months",
+        "source": {
+          "page": 1,
+          "quote": "Standard warranty: 24 months from substantial completion."
+        }
+      },
+      "parameters": {
+        "cooling_capacity_tons": {
+          "value": 500,
+          "unit": "tons",
+          "source": {
+            "page": 2,
+            "quote": "Net cooling capacity: 500 tons at AHRI 550/590 conditions."
+          }
+        },
+        "full_load_efficiency_kw_ton": {
+          "value": 0.64,
+          "unit": "kW/ton",
+          "source": {
+            "page": 2,
+            "quote": "Full-load efficiency: 0.64 kW/ton."
+          }
+        },
+        "iplv_kw_ton": {
+          "value": 0.42,
+          "unit": "kW/ton",
+          "source": {
+            "page": 2,
+            "quote": "Part-load IPLV.IP: 0.42 kW/ton."
+          }
+        },
+        "refrigerant_type": {
+          "value": "R-513A",
+          "source": {
+            "page": 2,
+            "quote": "Refrigerant: R-513A."
+          }
+        },
+        "power_supply_voltage": {
+          "value": "480V, 3-phase, 60 Hz",
+          "source": {
+            "page": 2,
+            "quote": "Power supply: 480V, 3-phase, 60 Hz."
+          }
+        },
+        "sound_pressure_dba": {
+          "value": 82,
+          "unit": "dBA",
+          "source": {
+            "page": 2,
+            "quote": "Sound pressure level: 82 dBA at 1 meter."
+          }
+        },
+        "factory_witness_testing_included": {
+          "value": true,
+          "source": {
+            "page": 2,
+            "quote": "Factory witness testing included: Yes."
+          }
+        },
+        "seismic_certification_included": {
+          "value": true,
+          "source": {
+            "page": 2,
+            "quote": "Seismic certification included: Yes."
+          }
+        }
+      },
+      "exclusions_and_options": [],
+      "proposal_pages": [
+        {
+          "page": 1,
+          "section": "Commercial Summary",
+          "text": "Cascade Thermal Equipment proposal C27-3104 dated 2027-03-22 for the Rotary-Screw Water Chiller Package (23 64 26), Project Beta: two (2) chillers, each as described on page 2. Total firm base price for the chiller package: $910,000.00. Freight terms: FOB Jobsite Delivered. Factory lead time: 31 weeks from approved shop drawings (range 29 to 33 weeks). Standard warranty: 24 months from substantial completion."
+        },
+        {
+          "page": 2,
+          "section": "Technical Data",
+          "text": "Net cooling capacity: 500 tons at AHRI 550/590 conditions. Full-load efficiency: 0.64 kW/ton. Part-load IPLV.IP: 0.42 kW/ton. Refrigerant: R-513A. Power supply: 480V, 3-phase, 60 Hz. Sound pressure level: 82 dBA at 1 meter. Factory witness testing included: Yes. Seismic certification included: Yes."
+        },
+        {
+          "page": 3,
+          "section": "Exclusions, Options and Commercial Terms",
+          "text": "No exclusions taken. Payment terms: Net 30 days on shipment. Startup supervision: 3 days included."
+        }
+      ]
+    },
+    {
+      "bid_id": "BID-BCW-2027-02",
+      "doc_id": "DOC-BID-BCW-2027-02",
+      "doc_title": "Boreal_Chiller_Works_Proposal_B27-8820.pdf",
+      "vendor_name": "Boreal Chiller Works",
+      "proposal_date": "2027-03-24",
+      "contact_person": "Leila Haddad, Mission-Critical Cooling",
+      "contact_email": "leila.haddad@boreal-chillers.example.com",
+      "base_equipment_price_usd": {
+        "value": 1020000.0,
+        "source": {
+          "page": 1,
+          "quote": "Total firm base price for the chiller package: $1,020,000.00."
+        }
+      },
+      "lead_time_weeks": {
+        "optimistic": 30,
+        "most_likely": 32,
+        "pessimistic": 35,
+        "source": {
+          "page": 1,
+          "quote": "Factory lead time: 32 weeks from approved shop drawings (range 30 to 35 weeks)."
+        }
+      },
+      "freight_terms": {
+        "value": "FOB Factory (Freight Collect)",
+        "source": {
+          "page": 1,
+          "quote": "Freight terms: FOB Factory (Freight Collect)."
+        }
+      },
+      "warranty_months": {
+        "value": 24,
+        "unit": "months",
+        "source": {
+          "page": 1,
+          "quote": "Standard warranty: 24 months from substantial completion."
+        }
+      },
+      "parameters": {
+        "cooling_capacity_tons": {
+          "value": 500,
+          "unit": "tons",
+          "source": {
+            "page": 2,
+            "quote": "Net cooling capacity: 500 tons at AHRI 550/590 conditions."
+          }
+        },
+        "full_load_efficiency_kw_ton": {
+          "value": 0.55,
+          "unit": "kW/ton",
+          "source": {
+            "page": 2,
+            "quote": "Full-load efficiency: 0.55 kW/ton."
+          }
+        },
+        "iplv_kw_ton": {
+          "value": 0.36,
+          "unit": "kW/ton",
+          "source": {
+            "page": 2,
+            "quote": "Part-load IPLV.IP: 0.36 kW/ton."
+          }
+        },
+        "refrigerant_type": {
+          "value": "R-513A",
+          "source": {
+            "page": 2,
+            "quote": "Refrigerant: R-513A."
+          }
+        },
+        "power_supply_voltage": {
+          "value": "480V, 3-phase, 60 Hz",
+          "source": {
+            "page": 2,
+            "quote": "Power supply: 480V, 3-phase, 60 Hz."
+          }
+        },
+        "sound_pressure_dba": {
+          "value": 81,
+          "unit": "dBA",
+          "source": {
+            "page": 2,
+            "quote": "Sound pressure level: 81 dBA at 1 meter."
+          }
+        },
+        "factory_witness_testing_included": {
+          "value": false,
+          "source": {
+            "page": 2,
+            "quote": "Factory witness testing included: No."
+          }
+        },
+        "seismic_certification_included": {
+          "value": true,
+          "source": {
+            "page": 2,
+            "quote": "Seismic certification included: Yes."
+          }
+        }
+      },
+      "exclusions_and_options": [
+        {
+          "parameter_key": "factory_witness_testing_included",
+          "title": "Factory witness testing at manufacturer facility",
+          "add_price_usd": 24000.0,
+          "quote": "Exclusion: witnessed factory AHRI performance testing is excluded from base price; available as an option: add $24,000.00.",
+          "page": 3
+        },
+        {
+          "parameter_key": "freight_to_jobsite",
+          "title": "Prepaid heavy-haul freight to jobsite",
+          "add_price_usd": 18000.0,
+          "quote": "Option: prepaid heavy-haul freight to jobsite: add $18,000.00.",
+          "page": 3
+        }
+      ],
+      "proposal_pages": [
+        {
+          "page": 1,
+          "section": "Commercial Summary",
+          "text": "Boreal Chiller Works proposal B27-8820 dated 2027-03-24 for the Rotary-Screw Water Chiller Package (23 64 26), Project Beta: two (2) chillers, each as described on page 2. Total firm base price for the chiller package: $1,020,000.00. Freight terms: FOB Factory (Freight Collect). Factory lead time: 32 weeks from approved shop drawings (range 30 to 35 weeks). Standard warranty: 24 months from substantial completion."
+        },
+        {
+          "page": 2,
+          "section": "Technical Data",
+          "text": "Net cooling capacity: 500 tons at AHRI 550/590 conditions. Full-load efficiency: 0.55 kW/ton. Part-load IPLV.IP: 0.36 kW/ton. Refrigerant: R-513A. Power supply: 480V, 3-phase, 60 Hz. Sound pressure level: 81 dBA at 1 meter. Factory witness testing included: No. Seismic certification included: Yes."
+        },
+        {
+          "page": 3,
+          "section": "Exclusions, Options and Commercial Terms",
+          "text": "Exclusion: witnessed factory AHRI performance testing is excluded from base price; available as an option: add $24,000.00. Option: prepaid heavy-haul freight to jobsite: add $18,000.00. Payment terms: 15% submittal approval, 75% delivery, 10% commissioning."
+        }
+      ]
+    },
+    {
+      "bid_id": "BID-KCC-2027-03",
+      "doc_id": "DOC-BID-KCC-2027-03",
+      "doc_title": "Kestrel_Cooling_Corp_Bid_K27-5519.pdf",
+      "vendor_name": "Kestrel Cooling Corp.",
+      "proposal_date": "2027-03-26",
+      "contact_person": "Soren Bergstrom, Data Center Solutions",
+      "contact_email": "soren.bergstrom@kestrel-cooling.example.com",
+      "base_equipment_price_usd": {
+        "value": 1095000.0,
+        "source": {
+          "page": 1,
+          "quote": "Total firm base price for the chiller package: $1,095,000.00."
+        }
+      },
+      "lead_time_weeks": {
+        "optimistic": 35,
+        "most_likely": 37,
+        "pessimistic": 41,
+        "source": {
+          "page": 1,
+          "quote": "Factory lead time: 37 weeks from approved shop drawings (range 35 to 41 weeks)."
+        }
+      },
+      "freight_terms": {
+        "value": "FOB Jobsite Delivered",
+        "source": {
+          "page": 1,
+          "quote": "Freight terms: FOB Jobsite Delivered."
+        }
+      },
+      "warranty_months": {
+        "value": 24,
+        "unit": "months",
+        "source": {
+          "page": 1,
+          "quote": "Standard warranty: 24 months from substantial completion."
+        }
+      },
+      "parameters": {
+        "cooling_capacity_tons": {
+          "value": 520,
+          "unit": "tons",
+          "source": {
+            "page": 2,
+            "quote": "Net cooling capacity: 520 tons at AHRI 550/590 conditions."
+          }
+        },
+        "full_load_efficiency_kw_ton": {
+          "value": 0.54,
+          "unit": "kW/ton",
+          "source": {
+            "page": 2,
+            "quote": "Full-load efficiency: 0.54 kW/ton."
+          }
+        },
+        "iplv_kw_ton": {
+          "value": 0.35,
+          "unit": "kW/ton",
+          "source": {
+            "page": 2,
+            "quote": "Part-load IPLV.IP: 0.35 kW/ton."
+          }
+        },
+        "refrigerant_type": {
+          "value": "R-1234ze",
+          "source": {
+            "page": 2,
+            "quote": "Refrigerant: R-1234ze."
+          }
+        },
+        "power_supply_voltage": {
+          "value": "480V, 3-phase, 60 Hz",
+          "source": {
+            "page": 2,
+            "quote": "Power supply: 480V, 3-phase, 60 Hz."
+          }
+        },
+        "sound_pressure_dba": {
+          "value": 79,
+          "unit": "dBA",
+          "source": {
+            "page": 2,
+            "quote": "Sound pressure level: 79 dBA at 1 meter."
+          }
+        },
+        "factory_witness_testing_included": {
+          "value": true,
+          "source": {
+            "page": 2,
+            "quote": "Factory witness testing included: Yes."
+          }
+        },
+        "seismic_certification_included": {
+          "value": true,
+          "source": {
+            "page": 2,
+            "quote": "Seismic certification included: Yes."
+          }
+        }
+      },
+      "exclusions_and_options": [],
+      "proposal_pages": [
+        {
+          "page": 1,
+          "section": "Commercial Summary",
+          "text": "Kestrel Cooling Corp. proposal K27-5519 dated 2027-03-26 for the Rotary-Screw Water Chiller Package (23 64 26), Project Beta: two (2) chillers, each as described on page 2. Total firm base price for the chiller package: $1,095,000.00. Freight terms: FOB Jobsite Delivered. Factory lead time: 37 weeks from approved shop drawings (range 35 to 41 weeks). Standard warranty: 24 months from substantial completion."
+        },
+        {
+          "page": 2,
+          "section": "Technical Data",
+          "text": "Net cooling capacity: 520 tons at AHRI 550/590 conditions. Full-load efficiency: 0.54 kW/ton. Part-load IPLV.IP: 0.35 kW/ton. Refrigerant: R-1234ze. Power supply: 480V, 3-phase, 60 Hz. Sound pressure level: 79 dBA at 1 meter. Factory witness testing included: Yes. Seismic certification included: Yes."
+        },
+        {
+          "page": 3,
+          "section": "Exclusions, Options and Commercial Terms",
+          "text": "No exclusions taken. Payment terms: Milestone progression. Startup supervision: 4 days included."
+        }
+      ]
+    }
+  ]
+}

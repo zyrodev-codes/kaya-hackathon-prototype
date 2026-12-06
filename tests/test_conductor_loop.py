@@ -1,4 +1,4 @@
-"""Conductor loop (Execution_Plan 2.4): one generic loop, state in SQLite, gates, retries, re-plan, escalation. No network."""
+"""Conductor loop: one generic loop, state in SQLite, gates, retries, re-plan, escalation. No network."""
 
 from __future__ import annotations
 
