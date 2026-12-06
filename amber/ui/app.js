@@ -95,15 +95,16 @@ class AmberMissionControlUI {
       testingGuideBanner: document.getElementById("testing-guide-banner"),
       btnMcpConnect: document.getElementById("btn-mcp-connect"),
       btnMcpClose: document.getElementById("btn-mcp-close"),
-      mcpConnectBanner: document.getElementById("mcp-connect-banner"),
+      mcpModalOverlay: document.getElementById("mcp-modal-overlay"),
       mcpHttpUrl: document.getElementById("mcp-http-url"),
       mcpSseUrl: document.getElementById("mcp-sse-url"),
       mcpSnippetHttp: document.getElementById("mcp-snippet-http"),
       mcpSnippetSse: document.getElementById("mcp-snippet-sse"),
+      mcpTabHttp: document.getElementById("mcp-tab-http"),
+      mcpTabSse: document.getElementById("mcp-tab-sse"),
       btnCopyMcpHttp: document.getElementById("btn-copy-mcp-http"),
       btnCopyMcpSse: document.getElementById("btn-copy-mcp-sse"),
-      btnCopyMcpSnippetHttp: document.getElementById("btn-copy-mcp-snippet-http"),
-      btnCopyMcpSnippetSse: document.getElementById("btn-copy-mcp-snippet-sse"),
+      btnCopyMcpSnippet: document.getElementById("btn-copy-mcp-snippet"),
       btnTestMcpLive: document.getElementById("btn-test-mcp-live"),
       mcpLiveStatus: document.getElementById("mcp-live-status"),
       confidenceFill: document.getElementById("confidence-meter-fill"),
@@ -623,17 +624,34 @@ class AmberMissionControlUI {
     if (this.dom.btnMcpClose) {
       this.dom.btnMcpClose.addEventListener("click", () => this.toggleMcpGuide(false));
     }
+    if (this.dom.mcpModalOverlay) {
+      this.dom.mcpModalOverlay.addEventListener("click", (e) => {
+        if (e.target === this.dom.mcpModalOverlay) this.toggleMcpGuide(false);
+      });
+    }
+    document.addEventListener("keydown", (e) => {
+      if (e.key === "Escape" && this.dom.mcpModalOverlay && this.dom.mcpModalOverlay.classList.contains("open")) {
+        this.toggleMcpGuide(false);
+      }
+    });
+    if (this.dom.mcpTabHttp) {
+      this.dom.mcpTabHttp.addEventListener("click", () => this._switchMcpTab("http"));
+    }
+    if (this.dom.mcpTabSse) {
+      this.dom.mcpTabSse.addEventListener("click", () => this._switchMcpTab("sse"));
+    }
     if (this.dom.btnCopyMcpHttp && this.dom.mcpHttpUrl) {
       this.dom.btnCopyMcpHttp.addEventListener("click", () => this.copyMcpText(this.dom.mcpHttpUrl.textContent, "Streamable HTTP MCP URL"));
     }
     if (this.dom.btnCopyMcpSse && this.dom.mcpSseUrl) {
       this.dom.btnCopyMcpSse.addEventListener("click", () => this.copyMcpText(this.dom.mcpSseUrl.textContent, "SSE MCP URL"));
     }
-    if (this.dom.btnCopyMcpSnippetHttp && this.dom.mcpSnippetHttp) {
-      this.dom.btnCopyMcpSnippetHttp.addEventListener("click", () => this.copyMcpText(this.dom.mcpSnippetHttp.textContent, "Remote MCP config"));
-    }
-    if (this.dom.btnCopyMcpSnippetSse && this.dom.mcpSnippetSse) {
-      this.dom.btnCopyMcpSnippetSse.addEventListener("click", () => this.copyMcpText(this.dom.mcpSnippetSse.textContent, "Claude Desktop config"));
+    if (this.dom.btnCopyMcpSnippet) {
+      this.dom.btnCopyMcpSnippet.addEventListener("click", () => {
+        const useSse = this.dom.mcpTabSse && this.dom.mcpTabSse.classList.contains("active");
+        const el = useSse ? this.dom.mcpSnippetSse : this.dom.mcpSnippetHttp;
+        if (el) this.copyMcpText(el.textContent, useSse ? "Claude Desktop config" : "Remote MCP config");
+      });
     }
     if (this.dom.btnTestMcpLive) {
       this.dom.btnTestMcpLive.addEventListener("click", () => this.testLiveMcpConnection());
@@ -1938,7 +1956,7 @@ class AmberMissionControlUI {
     const shouldOpen = forceOpen !== null ? forceOpen : !isCurrentlyOpen;
     const toggleBtn = this.dom.btnSopToggle || this.dom.btnGuideToggle;
     if (shouldOpen) {
-      if (this.dom.mcpConnectBanner && !this.dom.mcpConnectBanner.classList.contains("hidden")) {
+      if (this.dom.mcpModalOverlay && this.dom.mcpModalOverlay.classList.contains("open")) {
         this.toggleMcpGuide(false);
       }
       this.dom.testingGuideBanner.classList.remove("hidden");
@@ -1947,6 +1965,20 @@ class AmberMissionControlUI {
       this.dom.testingGuideBanner.classList.add("hidden");
       if (toggleBtn) toggleBtn.classList.remove("active");
     }
+  }
+
+  _switchMcpTab(which) {
+    const isSse = which === "sse";
+    if (this.dom.mcpTabHttp) {
+      this.dom.mcpTabHttp.classList.toggle("active", !isSse);
+      this.dom.mcpTabHttp.setAttribute("aria-selected", String(!isSse));
+    }
+    if (this.dom.mcpTabSse) {
+      this.dom.mcpTabSse.classList.toggle("active", isSse);
+      this.dom.mcpTabSse.setAttribute("aria-selected", String(isSse));
+    }
+    if (this.dom.mcpSnippetHttp) this.dom.mcpSnippetHttp.classList.toggle("hidden", isSse);
+    if (this.dom.mcpSnippetSse) this.dom.mcpSnippetSse.classList.toggle("hidden", !isSse);
   }
 
   _populateMcpDrawer() {
@@ -1966,18 +1998,18 @@ class AmberMissionControlUI {
   }
 
   toggleMcpGuide(forceOpen = null) {
-    if (!this.dom.mcpConnectBanner) return;
-    const isOpen = !this.dom.mcpConnectBanner.classList.contains("hidden");
+    if (!this.dom.mcpModalOverlay) return;
+    const isOpen = this.dom.mcpModalOverlay.classList.contains("open");
     const shouldOpen = forceOpen !== null ? forceOpen : !isOpen;
     if (shouldOpen) {
       if (this.dom.testingGuideBanner && !this.dom.testingGuideBanner.classList.contains("hidden")) {
         this.toggleTestingGuide(false);
       }
       this._populateMcpDrawer();
-      this.dom.mcpConnectBanner.classList.remove("hidden");
+      this.dom.mcpModalOverlay.classList.add("open");
       if (this.dom.btnMcpConnect) this.dom.btnMcpConnect.classList.add("active");
     } else {
-      this.dom.mcpConnectBanner.classList.add("hidden");
+      this.dom.mcpModalOverlay.classList.remove("open");
       if (this.dom.btnMcpConnect) this.dom.btnMcpConnect.classList.remove("active");
     }
   }

@@ -2681,41 +2681,103 @@ button:disabled {
   padding-bottom: 48px !important;
 }
 
-/* Connect MCP Drawer Utilities */
+/* Connect MCP Floating Modal */
+.mcp-modal-card {
+  max-width: 600px;
+  max-height: 86vh;
+}
+.mcp-pill-badge {
+  font-size: 10px;
+  font-weight: 600;
+  padding: 2px 8px;
+  border-radius: 999px;
+  background: var(--amber-subtle);
+  color: var(--amber-primary);
+  border: 1px solid rgba(245, 158, 11, 0.35);
+}
+.mcp-modal-body {
+  padding: 16px 20px 20px;
+  overflow-y: auto;
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+.mcp-section-box {
+  background: var(--bg-surface);
+  border: 1px solid var(--border-default);
+  border-radius: var(--radius-md);
+  padding: 12px 14px;
+}
+.mcp-section-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  margin-bottom: 8px;
+}
+.mcp-section-title {
+  font-size: 11px;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+  color: var(--text-primary);
+}
+.mcp-section-sub {
+  font-size: 11px;
+  color: var(--text-muted);
+}
+.mcp-tab-group {
+  display: flex;
+  gap: 4px;
+}
+.mcp-tab-btn {
+  background: transparent;
+  color: var(--text-secondary);
+  border: 1px solid var(--border-default);
+  border-radius: var(--radius-sm);
+  padding: 4px 10px;
+  font-size: 11px;
+  font-weight: 600;
+  cursor: pointer;
+}
+.mcp-tab-btn.active {
+  background: var(--amber-subtle);
+  border-color: var(--amber-primary);
+  color: var(--amber-primary);
+}
 .mcp-url-row {
   display: flex;
   align-items: center;
-  gap: 6px;
+  gap: 8px;
   margin-top: 6px;
-  flex-wrap: wrap;
 }
 .mcp-url-label {
   font-size: 10px;
   font-weight: 700;
   color: var(--text-muted);
   text-transform: uppercase;
-  min-width: 96px;
+  width: 98px;
+  flex-shrink: 0;
 }
 .mcp-code-inline {
   flex: 1;
   min-width: 0;
   font-family: "JetBrains Mono", monospace;
-  font-size: 10px;
-  padding: 3px 6px;
+  font-size: 11px;
+  padding: 5px 8px;
   border-radius: var(--radius-sm);
   background: var(--bg-surface-elevated);
   border: 1px solid var(--border-default);
   color: var(--text-primary);
-  overflow: hidden;
-  text-overflow: ellipsis;
+  overflow-x: auto;
   white-space: nowrap;
 }
 .mcp-code-block {
   font-family: "JetBrains Mono", monospace;
-  font-size: 10px;
-  line-height: 1.4;
-  padding: 8px;
-  margin: 6px 0;
+  font-size: 11px;
+  line-height: 1.45;
+  padding: 10px 12px;
+  margin: 0;
   border-radius: var(--radius-sm);
   background: var(--bg-surface-elevated);
   border: 1px solid var(--border-default);
@@ -2723,15 +2785,20 @@ button:disabled {
   overflow-x: auto;
   white-space: pre;
 }
+.mcp-code-block.hidden {
+  display: none;
+}
 .mcp-copy-btn {
   background: var(--bg-surface-elevated);
   color: var(--text-primary);
   border: 1px solid var(--border-default);
   border-radius: var(--radius-sm);
-  padding: 3px 8px;
-  font-size: 10px;
+  padding: 4px 10px;
+  font-size: 11px;
   font-weight: 600;
   cursor: pointer;
+  white-space: nowrap;
+  flex-shrink: 0;
 }
 .mcp-copy-btn:hover {
   border-color: var(--amber-primary);
@@ -2740,14 +2807,16 @@ button:disabled {
 .mcp-test-row {
   display: flex;
   align-items: center;
-  gap: 8px;
+  gap: 10px;
   margin-top: 10px;
+  padding-top: 10px;
+  border-top: 1px solid var(--border-default);
 }
 .mcp-test-btn {
   border-color: var(--amber-primary);
   color: var(--amber-primary);
 }
 .mcp-live-status {
-  font-size: 10px;
+  font-size: 11px;
   color: var(--text-secondary);
 }

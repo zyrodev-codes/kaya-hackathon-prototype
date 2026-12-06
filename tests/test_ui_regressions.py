@@ -170,10 +170,12 @@ def test_a_question_shows_the_quoted_passages_with_source_chips(browser_page_fac
 def test_connect_mcp_drawer_verifies_live_tools(browser_page_factory):
     page = browser_page_factory()
     page.click("#btn-mcp-connect")
-    page.wait_for_selector("#mcp-connect-banner:not(.hidden)", timeout=5000)
+    page.wait_for_selector("#mcp-modal-overlay.open", timeout=5000)
     assert page.inner_text("#mcp-http-url").endswith("/mcp/http")
     assert page.inner_text("#mcp-sse-url").endswith("/mcp/sse")
     assert '"amber-computer"' in page.inner_text("#mcp-snippet-http")
+    page.click("#mcp-tab-sse")
+    assert '"mcp-remote"' in page.inner_text("#mcp-snippet-sse")
     page.click("#btn-test-mcp-live")
     page.wait_for_function(
         "() => document.getElementById('mcp-live-status').textContent.includes('Verified live:')",
@@ -181,4 +183,12 @@ def test_connect_mcp_drawer_verifies_live_tools(browser_page_factory):
     )
     status_text = page.inner_text("#mcp-live-status")
     assert "19 tools ready" in status_text and "amber_plan_job" in status_text
+    # Clicking outside the modal card closes the modal
+    page.mouse.click(10, 10)
+    page.wait_for_function("() => !document.getElementById('mcp-modal-overlay').classList.contains('open')", timeout=5000)
+    # Re-open and verify X button closes it too
+    page.click("#btn-mcp-connect")
+    page.wait_for_selector("#mcp-modal-overlay.open", timeout=5000)
+    page.click("#btn-mcp-close")
+    page.wait_for_function("() => !document.getElementById('mcp-modal-overlay').classList.contains('open')", timeout=5000)
     page.close()
