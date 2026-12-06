@@ -75,7 +75,7 @@ async def open_session(args: argparse.Namespace):
     if args.transport == "streamable-http":
         from mcp.client.streamable_http import streamable_http_client
 
-        async with streamable_http_client(args.url) as (read, write, _):
+        async with streamable_http_client(args.url) as (read, write):
             async with ClientSession(read, write) as session:
                 await session.initialize()
                 yield session

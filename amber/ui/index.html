@@ -58,6 +58,12 @@
           <span class="system-status-text">Live</span>
         </div>
 
+        <!-- Connect MCP Button -->
+        <button id="btn-mcp-connect" class="sop-btn" title="Connect an AI assistant or client via Model Context Protocol (MCP)" aria-label="Connect MCP Server">
+          <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M10 13a5 5 0 0 0 7.54.54l3-3a5 5 0 0 0-7.07-7.07l-1.72 1.71"/><path d="M14 11a5 5 0 0 0-7.54-.54l-3 3a5 5 0 0 0 7.07 7.07l1.71-1.71"/></svg>
+          <span>Connect MCP</span>
+        </button>
+
         <!-- Workstation Operating SOP / Help Button -->
         <button id="btn-sop-toggle" class="sop-btn" title="View Workstation Standard Operating Procedures (SOP)" aria-label="Toggle Workstation Standard Operating Procedures" data-testid="btn-guide-toggle">
           <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><circle cx="12" cy="12" r="10"/><path d="M9.09 9a3 3 0 0 1 5.83 1c0 2-3 3-3 3"/><line x1="12" x2="12.01" y1="17" y2="17"/></svg>
@@ -166,6 +172,60 @@
           <div class="guide-step-heading">Telemetry, Mailbox & Audit Trail</div>
           <p class="guide-step-desc">
             Live agent thoughts stream in real-time. As vendor responses arrive in the Mailbox, transactional integrity is preserved in the verified project ledger.
+          </p>
+        </div>
+      </div>
+    </div>
+
+    <!-- ====================================================================
+         CONNECT MCP SERVER DRAWER
+         Closed by default; opened via Connect MCP header button
+         ==================================================================== -->
+    <div id="mcp-connect-banner" class="testing-guide-banner hidden" role="region" aria-label="Connect MCP Server">
+      <div class="testing-guide-header">
+        <div class="testing-guide-title">
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="var(--amber-primary)" stroke-width="2" aria-hidden="true"><path d="M10 13a5 5 0 0 0 7.54.54l3-3a5 5 0 0 0-7.07-7.07l-1.72 1.71"/><path d="M14 11a5 5 0 0 0-7.54-.54l-3 3a5 5 0 0 0 7.07 7.07l1.71-1.71"/></svg>
+          <span>Connect via Model Context Protocol (MCP) — 19 Tools &amp; 8 Resources Live</span>
+        </div>
+        <button id="btn-mcp-close" class="guide-close-btn" title="Close Connect MCP" aria-label="Close Connect MCP">&times;</button>
+      </div>
+      <div class="testing-guide-grid">
+        <div class="guide-step-card">
+          <div class="guide-step-num">ENDPOINTS</div>
+          <div class="guide-step-heading">Fixed Hosted MCP URLs</div>
+          <p class="guide-step-desc">No login or key is needed on the client side; connect directly to either transport:</p>
+          <div class="mcp-url-row">
+            <span class="mcp-url-label">Streamable HTTP</span>
+            <code id="mcp-http-url" class="mcp-code-inline">/mcp/http</code>
+            <button type="button" id="btn-copy-mcp-http" class="mcp-copy-btn">Copy</button>
+          </div>
+          <div class="mcp-url-row">
+            <span class="mcp-url-label">HTTP + SSE</span>
+            <code id="mcp-sse-url" class="mcp-code-inline">/mcp/sse</code>
+            <button type="button" id="btn-copy-mcp-sse" class="mcp-copy-btn">Copy</button>
+          </div>
+          <div class="mcp-test-row">
+            <button type="button" id="btn-test-mcp-live" class="mcp-copy-btn mcp-test-btn">Verify Live MCP</button>
+            <span id="mcp-live-status" class="mcp-live-status">Click to test live tool discovery</span>
+          </div>
+        </div>
+        <div class="guide-step-card">
+          <div class="guide-step-num">CURSOR / VS CODE</div>
+          <div class="guide-step-heading">Remote URL Config (mcp.json)</div>
+          <pre id="mcp-snippet-http" class="mcp-code-block"></pre>
+          <button type="button" id="btn-copy-mcp-snippet-http" class="mcp-copy-btn">Copy Config</button>
+        </div>
+        <div class="guide-step-card">
+          <div class="guide-step-num">CLAUDE DESKTOP</div>
+          <div class="guide-step-heading">Remote SSE Bridge or Local Stdio</div>
+          <pre id="mcp-snippet-sse" class="mcp-code-block"></pre>
+          <button type="button" id="btn-copy-mcp-snippet-sse" class="mcp-copy-btn">Copy Config</button>
+        </div>
+        <div class="guide-step-card">
+          <div class="guide-step-num">APPROVAL GATE</div>
+          <div class="guide-step-heading">Human-in-the-Loop over MCP</div>
+          <p class="guide-step-desc">
+            External assistants can plan jobs, run steps, and read approval cards over MCP. To issue a purchase order or send an e-mail, the agent must submit the 6-character human approval code shown in this Workstation's Approval card.
           </p>
         </div>
       </div>

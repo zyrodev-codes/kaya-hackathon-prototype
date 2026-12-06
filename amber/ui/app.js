@@ -93,6 +93,19 @@ class AmberMissionControlUI {
       btnGuideToggle: document.getElementById("btn-sop-toggle") || document.getElementById("btn-guide-toggle"),
       btnGuideClose: document.getElementById("btn-guide-close"),
       testingGuideBanner: document.getElementById("testing-guide-banner"),
+      btnMcpConnect: document.getElementById("btn-mcp-connect"),
+      btnMcpClose: document.getElementById("btn-mcp-close"),
+      mcpConnectBanner: document.getElementById("mcp-connect-banner"),
+      mcpHttpUrl: document.getElementById("mcp-http-url"),
+      mcpSseUrl: document.getElementById("mcp-sse-url"),
+      mcpSnippetHttp: document.getElementById("mcp-snippet-http"),
+      mcpSnippetSse: document.getElementById("mcp-snippet-sse"),
+      btnCopyMcpHttp: document.getElementById("btn-copy-mcp-http"),
+      btnCopyMcpSse: document.getElementById("btn-copy-mcp-sse"),
+      btnCopyMcpSnippetHttp: document.getElementById("btn-copy-mcp-snippet-http"),
+      btnCopyMcpSnippetSse: document.getElementById("btn-copy-mcp-snippet-sse"),
+      btnTestMcpLive: document.getElementById("btn-test-mcp-live"),
+      mcpLiveStatus: document.getElementById("mcp-live-status"),
       confidenceFill: document.getElementById("confidence-meter-fill"),
       confidenceScore: document.getElementById("confidence-score-val"),
       scheduleRiskBadge: document.getElementById("schedule-risk-badge"),
@@ -603,6 +616,27 @@ class AmberMissionControlUI {
     }
     if (this.dom.btnGuideClose) {
       this.dom.btnGuideClose.addEventListener("click", () => this.toggleTestingGuide(false));
+    }
+    if (this.dom.btnMcpConnect) {
+      this.dom.btnMcpConnect.addEventListener("click", () => this.toggleMcpGuide());
+    }
+    if (this.dom.btnMcpClose) {
+      this.dom.btnMcpClose.addEventListener("click", () => this.toggleMcpGuide(false));
+    }
+    if (this.dom.btnCopyMcpHttp && this.dom.mcpHttpUrl) {
+      this.dom.btnCopyMcpHttp.addEventListener("click", () => this.copyMcpText(this.dom.mcpHttpUrl.textContent, "Streamable HTTP MCP URL"));
+    }
+    if (this.dom.btnCopyMcpSse && this.dom.mcpSseUrl) {
+      this.dom.btnCopyMcpSse.addEventListener("click", () => this.copyMcpText(this.dom.mcpSseUrl.textContent, "SSE MCP URL"));
+    }
+    if (this.dom.btnCopyMcpSnippetHttp && this.dom.mcpSnippetHttp) {
+      this.dom.btnCopyMcpSnippetHttp.addEventListener("click", () => this.copyMcpText(this.dom.mcpSnippetHttp.textContent, "Remote MCP config"));
+    }
+    if (this.dom.btnCopyMcpSnippetSse && this.dom.mcpSnippetSse) {
+      this.dom.btnCopyMcpSnippetSse.addEventListener("click", () => this.copyMcpText(this.dom.mcpSnippetSse.textContent, "Claude Desktop config"));
+    }
+    if (this.dom.btnTestMcpLive) {
+      this.dom.btnTestMcpLive.addEventListener("click", () => this.testLiveMcpConnection());
     }
 
     // Staged Approval Pulsing Banner Trigger
@@ -1904,11 +1938,101 @@ class AmberMissionControlUI {
     const shouldOpen = forceOpen !== null ? forceOpen : !isCurrentlyOpen;
     const toggleBtn = this.dom.btnSopToggle || this.dom.btnGuideToggle;
     if (shouldOpen) {
+      if (this.dom.mcpConnectBanner && !this.dom.mcpConnectBanner.classList.contains("hidden")) {
+        this.toggleMcpGuide(false);
+      }
       this.dom.testingGuideBanner.classList.remove("hidden");
       if (toggleBtn) toggleBtn.classList.add("active");
     } else {
       this.dom.testingGuideBanner.classList.add("hidden");
       if (toggleBtn) toggleBtn.classList.remove("active");
+    }
+  }
+
+  _populateMcpDrawer() {
+    const origin = (window.location && window.location.origin && window.location.origin !== "null")
+      ? window.location.origin
+      : "http://localhost:8000";
+    const httpUrl = origin + "/mcp/http";
+    const sseUrl = origin + "/mcp/sse";
+    if (this.dom.mcpHttpUrl) this.dom.mcpHttpUrl.textContent = httpUrl;
+    if (this.dom.mcpSseUrl) this.dom.mcpSseUrl.textContent = sseUrl;
+    if (this.dom.mcpSnippetHttp) {
+      this.dom.mcpSnippetHttp.textContent = JSON.stringify({ mcpServers: { "amber-computer": { url: httpUrl } } }, null, 2);
+    }
+    if (this.dom.mcpSnippetSse) {
+      this.dom.mcpSnippetSse.textContent = JSON.stringify({ mcpServers: { "amber-computer": { command: "npx", args: ["-y", "mcp-remote", sseUrl] } } }, null, 2);
+    }
+  }
+
+  toggleMcpGuide(forceOpen = null) {
+    if (!this.dom.mcpConnectBanner) return;
+    const isOpen = !this.dom.mcpConnectBanner.classList.contains("hidden");
+    const shouldOpen = forceOpen !== null ? forceOpen : !isOpen;
+    if (shouldOpen) {
+      if (this.dom.testingGuideBanner && !this.dom.testingGuideBanner.classList.contains("hidden")) {
+        this.toggleTestingGuide(false);
+      }
+      this._populateMcpDrawer();
+      this.dom.mcpConnectBanner.classList.remove("hidden");
+      if (this.dom.btnMcpConnect) this.dom.btnMcpConnect.classList.add("active");
+    } else {
+      this.dom.mcpConnectBanner.classList.add("hidden");
+      if (this.dom.btnMcpConnect) this.dom.btnMcpConnect.classList.remove("active");
+    }
+  }
+
+  async copyMcpText(value, label) {
+    try {
+      await navigator.clipboard.writeText(value);
+      this.showToast(`Copied ${label}.`, "success");
+    } catch (_) {
+      this.showToast(`Copy manually from the ${label} box.`, "info");
+    }
+  }
+
+  _parseMcpPayload(rawText) {
+    const dataLine = rawText.split(/\r?\n/).find((l) => l.startsWith("data: "));
+    return JSON.parse(dataLine ? dataLine.slice(6) : rawText);
+  }
+
+  async testLiveMcpConnection() {
+    const statusEl = this.dom.mcpLiveStatus;
+    if (statusEl) statusEl.textContent = "Testing handshake...";
+    try {
+      const headers = { "Content-Type": "application/json", Accept: "application/json, text/event-stream" };
+      const initRes = await fetch("/mcp/http", {
+        method: "POST",
+        headers,
+        body: JSON.stringify({
+          jsonrpc: "2.0",
+          id: 1,
+          method: "initialize",
+          params: { protocolVersion: "2025-03-26", capabilities: {}, clientInfo: { name: "amber-ui", version: "1.0.0" } },
+        }),
+      });
+      if (!initRes.ok) throw new Error(`HTTP ${initRes.status}`);
+      const sid = initRes.headers.get("mcp-session-id");
+      const sessHeaders = sid ? { ...headers, "mcp-session-id": sid, "mcp-protocol-version": "2025-03-26" } : headers;
+      await fetch("/mcp/http", {
+        method: "POST",
+        headers: sessHeaders,
+        body: JSON.stringify({ jsonrpc: "2.0", method: "notifications/initialized" }),
+      });
+      const listRes = await fetch("/mcp/http", {
+        method: "POST",
+        headers: sessHeaders,
+        body: JSON.stringify({ jsonrpc: "2.0", id: 2, method: "tools/list", params: {} }),
+      });
+      const parsed = this._parseMcpPayload(await listRes.text());
+      const tools = (parsed.result && parsed.result.tools) ? parsed.result.tools : [];
+      if (statusEl) {
+        statusEl.textContent = `Verified live: ${tools.length} tools ready (${tools.slice(0, 3).map((t) => t.name).join(", ")})`;
+      }
+      this.showToast(`MCP server live: ${tools.length} tools active.`, "success");
+    } catch (err) {
+      if (statusEl) statusEl.textContent = `Check failed: ${err.message}`;
+      this.showToast("MCP check failed. Verify the server is running.", "error");
     }
   }
 

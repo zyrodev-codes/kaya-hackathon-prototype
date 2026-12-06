@@ -164,3 +164,21 @@ def test_a_question_shows_the_quoted_passages_with_source_chips(browser_page_fac
     page.wait_for_timeout(1200)
     assert page.locator("#source-panel mark").count() >= 1, "the chip opens the document with the quoted words highlighted"
     page.close()
+
+
+@pytest.mark.timeout(60)
+def test_connect_mcp_drawer_verifies_live_tools(browser_page_factory):
+    page = browser_page_factory()
+    page.click("#btn-mcp-connect")
+    page.wait_for_selector("#mcp-connect-banner:not(.hidden)", timeout=5000)
+    assert page.inner_text("#mcp-http-url").endswith("/mcp/http")
+    assert page.inner_text("#mcp-sse-url").endswith("/mcp/sse")
+    assert '"amber-computer"' in page.inner_text("#mcp-snippet-http")
+    page.click("#btn-test-mcp-live")
+    page.wait_for_function(
+        "() => document.getElementById('mcp-live-status').textContent.includes('Verified live:')",
+        timeout=15000,
+    )
+    status_text = page.inner_text("#mcp-live-status")
+    assert "19 tools ready" in status_text and "amber_plan_job" in status_text
+    page.close()
