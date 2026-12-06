@@ -53,7 +53,7 @@ def test_html_structural_elements():
     # Header bar & Brand
     assert "AMBER" in html_content
     assert "AGI WORKSTATION" in html_content
-    assert "Project Alpha" in html_content
+    assert "current-project-name" in html_content and "project-select" in html_content
 
     # Simulation stepper buttons
     assert "btn-sim-reset" in html_content
@@ -286,7 +286,8 @@ def test_v2_calm_ergonomic_layout_and_technical_trace():
     assert "command-hero" in html_content
     assert "prompt-hero-box" in html_content
     assert "prompt-input" in html_content
-    assert "Tell Amber what you need on the project today" in html_content
+    assert 'placeholder="Ask Amber what you need on the project..."' in html_content
+    assert 'value="Get the 480 V switchgear' not in html_content
     assert "starter-cards-grid" in html_content
 
     # 5. Thought Stream: Clear Executive Summaries & Collapsed Technical Trace Accordion

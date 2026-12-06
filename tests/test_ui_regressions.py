@@ -169,6 +169,7 @@ def test_a_question_shows_the_quoted_passages_with_source_chips(browser_page_fac
 @pytest.mark.timeout(60)
 def test_connect_mcp_drawer_verifies_live_tools(browser_page_factory):
     page = browser_page_factory()
+    assert page.input_value("#prompt-input") == ""
     page.click("#btn-mcp-connect")
     page.wait_for_selector("#mcp-modal-overlay.open", timeout=5000)
     assert page.inner_text("#mcp-http-url").endswith("/mcp/http")

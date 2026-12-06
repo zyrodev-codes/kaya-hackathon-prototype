@@ -1006,6 +1006,7 @@ body.production-mode .sandbox-nav-tab {
 }
 .prompt-input::placeholder {
   color: var(--text-muted);
+  font-size: 11px;
 }
 
 .run-prompt-btn {
