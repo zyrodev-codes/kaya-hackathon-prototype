@@ -192,4 +192,9 @@ def test_connect_mcp_drawer_verifies_live_tools(browser_page_factory):
     page.wait_for_selector("#mcp-modal-overlay.open", timeout=5000)
     page.click("#btn-mcp-close")
     page.wait_for_function("() => !document.getElementById('mcp-modal-overlay').classList.contains('open')", timeout=5000)
+    # Toggle to light mode and verify project dropdown stays light-themed (no dark fallback)
+    page.click("#btn-theme-toggle")
+    bg_rgb = page.evaluate("() => getComputedStyle(document.getElementById('project-select')).backgroundColor")
+    fg_rgb = page.evaluate("() => getComputedStyle(document.getElementById('project-select')).color")
+    assert bg_rgb != "rgb(27, 34, 48)" and bg_rgb != fg_rgb, f"bad light-mode contrast: bg={bg_rgb}, fg={fg_rgb}"
     page.close()

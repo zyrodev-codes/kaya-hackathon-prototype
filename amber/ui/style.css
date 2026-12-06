@@ -10,6 +10,7 @@
    -------------------------------------------------------------------------- */
 :root,
 [data-theme="dark"] {
+  color-scheme: dark;
   /* Surfaces & Backgrounds (Minimalistic Linear / Stripe Calm Slate Palette) */
   --bg-app:               #0B0F19; /* Deep calm slate (#090D16 blueprint abyss) */
   --bg-surface:           #111827; /* Clean surface (#0F172A slate 900) */
@@ -74,6 +75,7 @@
 }
 
 [data-theme="light"] {
+  color-scheme: light;
   --bg-app:               #F9FAFB; /* Clean off-white */
   --bg-surface:           #FFFFFF; /* Pure white cards */
   --bg-surface-elevated:  #FFFFFF; /* White */
@@ -287,6 +289,28 @@ button:focus-visible, input:focus-visible, textarea:focus-visible, select:focus-
   background: var(--amber-primary);
 }
 .project-pill strong {
+  color: var(--text-primary);
+}
+.project-select {
+  margin-left: 6px;
+  padding: 2px 6px;
+  background: var(--bg-surface-input);
+  color: var(--text-primary);
+  border: 1px solid var(--border-default);
+  border-radius: 6px;
+  font-size: 11px;
+  font-family: inherit;
+  cursor: pointer;
+}
+.project-select:hover {
+  border-color: var(--border-highlight);
+}
+.project-select:focus {
+  outline: none;
+  border-color: var(--border-focus);
+}
+.project-select option {
+  background: var(--bg-surface-elevated);
   color: var(--text-primary);
 }
 
