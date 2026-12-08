@@ -567,14 +567,16 @@
       $('#audit-filters').querySelectorAll('button').forEach((b) => b.addEventListener('click', () => { S.auditFilter = b.dataset.g; loadAudit(); }));
       const rows = (j.entries || []).filter((e) => S.auditFilter === 'all' || GROUP(e.event) === S.auditFilter);
       $('#audit-table').innerHTML = `<table class="tbl" style="margin-top:0"><thead><tr><th>#</th><th>Time (UTC)</th><th>Event</th><th>Tier</th><th>Actor</th><th>Step</th><th>Detail</th></tr></thead><tbody>
-        ${rows.map((e) => { const g = GROUP(e.event); const cls = g === 'approvals' ? 'warn' : g === 'problems' ? 'bad' : g === 'actions' ? 'ok' : ''; return `<tr><td class="num muted">${esc(e.seq ?? '')}</td><td class="num">${esc(String(e.timestamp || '').slice(11, 19))}</td><td><span class="tag ${cls}">${esc(String(e.event).replace(/_/g, ' '))}</span></td><td class="num">T${esc(e.tier)}</td><td class="small muted">${esc(e.actor_type)} · ${esc(e.actor_id)}</td><td class="num">${esc(e.step_id || '')}</td><td class="small">${esc(shorten(e.summary && e.summary !== e.event ? e.summary : auditDetail(e.data), 160))}</td></tr>`; }).join('')}
+        ${rows.map((e) => { const g = GROUP(e.event); const cls = g === 'approvals' ? 'warn' : g === 'problems' ? 'bad' : g === 'actions' ? 'ok' : ''; return `<tr><td class="num muted">${esc(e.seq ?? '')}</td><td class="num">${esc(String(e.timestamp || '').slice(11, 19))}</td><td><span class="tag ${cls}">${esc(String(e.event).replace(/_/g, ' '))}</span></td><td class="num">T${esc(e.tier)}</td><td class="small muted">${esc(e.actor_type)} · ${esc(e.actor_id)}</td><td class="num">${esc(e.step_id || '')}</td><td class="small">${esc(shorten(e.summary && e.summary !== e.event ? e.summary : safeDetail(e.data), 160))}</td></tr>`; }).join('')}
         </tbody></table>`;
     } catch (e) { $('#audit-table').innerHTML = `<div class="empty">${esc(e.message)}</div>`; }
   }
+  function safeDetail(d) { try { return auditDetail(d); } catch (_) { return ''; } }
   function auditDetail(d) {
     if (!d) return '';
     if (d.prompt) return d.prompt;
-    if (d.steps) return 'Plan: ' + d.steps.join(' → ');
+    if (Array.isArray(d.steps)) return 'Plan: ' + d.steps.join(' → ');
+    if (typeof d.steps === 'number') return `${d.steps} step(s) run`;
     return Object.entries(d).filter(([, v]) => typeof v !== 'object').slice(0, 4).map(([k, v]) => `${human(k)}: ${v}`).join(' · ');
   }
 
