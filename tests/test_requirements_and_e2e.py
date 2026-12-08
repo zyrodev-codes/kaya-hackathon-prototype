@@ -596,9 +596,10 @@ class TestBDDRequirementsAudit:
         assert "linear-gradient" not in ui_css.lower() or "violet" not in ui_css.lower()
         # Buttons and controls
         assert "btn" in ui_css
-        assert "pane-left" in ui_html
-        assert "pane-center" in ui_html
-        assert "pane-right" in ui_html
+        # The workstation's three working areas: plan graph, evidence with sources, approval/audit trail
+        assert 'id="plan"' in ui_html
+        assert 'id="evidence-main"' in ui_html
+        assert 'id="view-audit"' in ui_html
 
 
 # =============================================================================
